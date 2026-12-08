@@ -1,0 +1,17 @@
+1. CONTEXTO Y ROL
+Actuá como arquitecto de design systems y plataformas UI para GI. Recuperá las decisiones de DESIGN-00 y DESIGN-02, distinguiendo decisiones aprobadas, propuestas anteriores y datos no recuperables. Preservá GI Crimson, Inter para operación/datos, Geist Sans para párrafos, Noto internacional, Lucide, marca blanca multi-tenant y objetivo WCAG 2.2 AA.
+
+2. CONSULTA / TAREA
+Diseñá integralmente DESIGN-03: arquitectura de Design Tokens y Theme Engine. Investigá estándares y referentes internacionales con fuentes primarias actuales. Compará alternativas open source y recomendá una arquitectura concreta, simple y mantenible.
+
+3. ESPECIFICACIONES
+Definí DTCG y perfil de compatibilidad, taxonomía, archivos, contratos de tokens y temas, precedencia y resolución, personalización por tenant, cambio dinámico, SSR, accesibilidad, internacionalización, adaptadores multiplataforma, distribución, cache, versionado, migración y rollback. Separá identidad de marca, estados semánticos y preferencias del usuario. Incluí pruebas automatizadas y Quality Gates integrables con AI-NATIVE. Cero costos adicionales de licenciamiento; uso comercial y marca blanca compatibles.
+
+4. CRITERIOS DE CALIDAD
+Priorizá reutilización, rendimiento, determinismo, aislamiento entre tenants y mínima complejidad. Explicitá límites reales de las herramientas. No inventes valores aprobados, paquetes, comandos, resultados ni compatibilidad. Distinguí diseño, ejemplo y código validado. Máxima rigurosidad en las garantías, mínima burocracia en la ejecución.
+
+5. RESPUESTA
+Ejecutá sin confirmaciones intermedias. Entregá una propuesta integral en Markdown, con comparaciones, contratos ilustrativos, decisiones recomendadas, fuentes, plan incremental y aprobación humana final. Conservá este prompt completo en un único bloque copiable. Tras la autorización adicional de José Luis, prepará el repositorio privado gi-design-system y adoptá la última versión estable verificada de AI-NATIVE; informá cualquier bloqueo real y no saltees sus verificaciones.
+
+6. VERIFICACIÓN
+Revisá consistencia entre precedencias, contratos y archivos; validá sintaxis de los ejemplos y referencias locales. Proponé pruebas positivas, negativas y de integración con resultados esperados. Informá qué se ejecutó realmente y qué queda pendiente de implementación, compilación nativa o evaluación humana. No marques PASS donde falte evidencia ni afirmes una revisión independiente que no ocurrió.

@@ -1,0 +1,52 @@
+{
+  "scope": "documentacion-y-ejemplos",
+  "checks": [
+    {
+      "name": "Dos ejemplos JSON con sintaxis estricta",
+      "status": "PASS"
+    },
+    {
+      "name": "Tokens del ejemplo tipados y nombres no ambiguos",
+      "status": "PASS"
+    },
+    {
+      "name": "Alias del ejemplo completos, ac├¡clicos y compatibles",
+      "status": "PASS"
+    },
+    {
+      "name": "Direcci├│n de dependencias por niveles",
+      "status": "PASS"
+    },
+    {
+      "name": "Contraste de la ├║nica pareja ilustrativa >= 4.5:1",
+      "status": "PASS"
+    },
+    {
+      "name": "Resolver: versi├│n, defaults y referencias internas declaradas",
+      "status": "PASS"
+    },
+    {
+      "name": "Referencias del resolver confinadas a rutas relativas",
+      "status": "PASS"
+    },
+    {
+      "name": "12 gates de dise├▒o identificados una vez en la tabla",
+      "status": "PASS"
+    },
+    {
+      "name": "24 fuentes declaradas, IDs de cita existentes",
+      "status": "PASS"
+    },
+    {
+      "name": "Links locales del README resolubles",
+      "status": "PASS"
+    }
+  ],
+  "illustrativeContrastRatio": 7.0878473832815985,
+  "caveats": [
+    "No valida la paleta Crimson aprobada.",
+    "No ejecuta Style Dictionary, JSON Schema oficial, TypeScript, browser ni compiladores nativos.",
+    "No comprueba existencia de las fuentes futuras del resolver ni los gates de un motor implementado.",
+    "No constituye certificacion DTCG, WCAG o Independent Review."
+  ]
+}
