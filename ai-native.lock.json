@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "platform": {
+    "repo": "github:jlbellonGmail/ai-native",
+    "version": "v4.0.2",
+    "commit": "d08531e149e11100200400206da55436694e8ea7",
+    "digest": "sha256:959dfe18a890a4bc0bcf0812371ba244ed185166bc6560154234de63fc59a399",
+    "channel": "stable"
+  },
+  "profiles": [
+    "static-site"
+  ],
+  "mcpProfiles": [],
+  "packs": [],
+  "overrides": {}
+}
