@@ -177,7 +177,7 @@ Las últimas capas prevalecen sólo dentro de su ownership. Un intento de escrib
 
 El resolver DTCG describe fuentes y modificadores; GI agrega límites de personalización y validación. Cada manifiesto se genera por revisión de marca. No se crea un modifier con todos los tenants del sistema. Las fuentes son locales al build y acotadas al paquete; se rechazan URLs remotas, rutas ascendentes, duplicados inesperados, ciclos y alias inexistentes. El orden es explícito y reproducible. [S2]
 
-Ejemplo DTCG Resolver válido como estructura, con sólo foundation/scheme/contrast para mostrar el contrato. Los archivos de las demás capas se agregarán según el caso. Las rutas representan archivos futuros, no artefactos ya implementados.
+Ejemplo de estructura DTCG Resolver, con sólo foundation/scheme/contrast para mostrar el contrato. Su sintaxis y sus referencias internas se comprueban en esta entrega; la conformidad con el esquema oficial se verificará en E1. Los archivos de las demás capas se agregarán según el caso. Las rutas representan archivos futuros, no artefactos ya implementados.
 
 ```json
 {
