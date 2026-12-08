@@ -2,12 +2,15 @@
 
 ## Contexto
 
-Leer README.md, docs/design/BASELINE.md y docs/design/DESIGN-03.md. DESIGN-03 es una propuesta pendiente de aprobación humana, no una implementación publicada.
+Leer README.md, docs/design/BASELINE.md y docs/design/DESIGN-03.md. DESIGN-03 revisión 0.2 tiene aprobación humana con correcciones obligatorias; no es una implementación publicada.
 
 ## Reglas del proyecto
 
 - Preservar las decisiones aprobadas de DESIGN-02: GI Crimson, Inter UI/datos, Geist Sans lectura, Noto internacional, Lucide y accesibilidad.
 - No atribuir a la paleta aprobada los valores ilustrativos de los ejemplos. Recuperar la tabla exacta antes de la primera release.
+- Recuperar la fuente estratégica original desde DESIGN-01, tal como indicó José Luis; la recuperación parcial no demuestra ausencia en ese chat.
+- DTCG 2025.10 debe estar completo: matriz normativa de Format, Color y Resolver con todas las obligaciones aplicables probadas. Las convenciones GI no recortan el estándar. Style Dictionary es un candidato condicionado a cerrar sus brechas.
+- El repositorio definitivo debe estar en D:\Proyectos\gi-design-system. No cambiar ese destino por conveniencia; registrar cualquier bloqueo técnico de la sesión y conservar la copia provisional.
 - Cero costos adicionales de licenciamiento; no introducir dependencias premium obligatorias. Verificar licencia de las versiones efectivamente distribuidas.
 - Validar aislamiento multi-tenant y accesibilidad en comportamientos observables.
 - Mantener separadas las decisiones aprobadas, propuestas, ejemplos y resultados ejecutados.

@@ -1,14 +1,14 @@
 # DESIGN-03 — Arquitectura de Design Tokens y Theme Engine
 
-Fecha: 8 de diciembre de 2026. Revisión: 0.1. Estado: propuesta para aprobación de José Luis.
+Fecha: 8 de diciembre de 2026. Revisión: 0.2. Estado: arquitectura aprobada por José Luis, con las correcciones obligatorias registradas en esta revisión. Implementación y conformidad aún no acreditadas.
 
 ## 1. Decisión recomendada
 
 GI tendrá una fuente canónica de tokens en JSON DTCG 2025.10, un compilador que genera artefactos por plataforma y un Theme Engine pequeño que selecciona temas ya validados. Los componentes consumirán roles semánticos estables. Una marca podrá cambiar su identidad sin duplicar componentes ni debilitar las garantías de accesibilidad.
 
-Recomendación tecnológica: Style Dictionary como transformador de build, JSON Schema con Ajv para contratos, TypeScript para las interfaces del motor y CSS Custom Properties para web. Una capa acotada de GI seleccionará los conjuntos y aplicará las políticas. El trabajo de transformación se realizará al compilar o al guardar una marca, evitando resolver el grafo durante cada render.
+Recomendación tecnológica: JSON Schema con Ajv para contratos GI, TypeScript para las interfaces del motor y CSS Custom Properties para web. Style Dictionary queda como candidato a transformador, sujeto a demostrar conformidad completa de la solución con DTCG 2025.10. GI aplicará políticas de marca y accesibilidad sin recortar el estándar. El trabajo de transformación se realizará al compilar o al guardar una marca, evitando resolver el grafo durante cada render.
 
-La documentación de Style Dictionary advierte soporte incompleto de DTCG 2025.10. Por eso GI publicará un perfil de autoría explícito y fixtures de compatibilidad. La recomendación no presupone conformidad completa de la herramienta. Si el perfil inicial no supera los fixtures con una versión estable, esa versión queda descartada antes de desarrollar los componentes. [S1–S4]
+La documentación de Style Dictionary advierte soporte incompleto de DTCG 2025.10. Por orden de José Luis, esa limitación no se traslada al contrato de GI: se exige soporte completo de Format, Color y Resolver 2025.10, con todas sus obligaciones normativas aplicables. El proveedor sólo se confirma después de demostrarlo con una matriz de conformidad. Se prioriza reutilización open source; una integración o complemento deberá cerrar las brechas y probarse, o se elegirá otra solución. No se publicará GI como compatible completo mientras exista una obligación sin implementar o verificar. [S1–S4]
 
 El núcleo será independiente de React, Vue, Angular, Tailwind, Supabase y cualquier editor visual. Los adaptadores se incorporarán cuando exista un consumidor real. La primera implementación verificable será web; móvil y desktop compartirán contratos, pero tendrán validación propia.
 
@@ -27,7 +27,7 @@ El núcleo será independiente de React, Vue, Angular, Tailwind, Supabase y cual
 | Plataformas | Web, Android, iOS, desktop y canales conversacionales según sus capacidades. |
 | Licencias | Cero costos adicionales; uso comercial y marca blanca compatibles; sin funciones premium necesarias. |
 
-La recuperación no aportó la tabla exacta de Crimson ni el documento completo de DESIGN-00. Se conserva el alcance referido por José Luis y se registra la limitación en BASELINE.md. El #C8102E de la propuesta inicial no se adopta por inferencia como el Crimson final. La arquitectura puede aprobarse ahora; publicar la primera paleta estable requiere recuperar sus valores exactos y contrastarlos.
+José Luis aclaró que el documento estratégico referido como DESIGN-00 y las definiciones de colores están en el chat DESIGN-01: Diseño UI UX transversal. Ésa es la fuente a recuperar; DESIGN-02 contiene la aprobación posterior de GI Crimson y las decisiones tipográficas. La búsqueda automática recuperó fragmentos estratégicos, pero todavía no el texto íntegro ni la tabla exacta Crimson. Esto es una limitación de recuperación de esta sesión, no una afirmación de que falten en el chat. El #C8102E de la propuesta inicial no se adopta por inferencia como el Crimson final. La arquitectura queda aprobada; publicar la primera paleta estable requiere verificar sus valores originales.
 
 ## 3. Referentes internacionales y decisiones de GI
 
@@ -47,12 +47,12 @@ GI adopta los patrones. La identidad de los referentes no sustituye la identidad
 
 | Alternativa | Licencia / condición observada | Evaluación y decisión |
 | --- | --- | --- |
-| Style Dictionary | Apache-2.0. | Recomendado para transformaciones y salidas multiplataforma. Compatibilidad 2025.10 parcial documentada; fijar versión y validar el perfil. [S4, S10] |
-| Terrazzo | MIT. | Alternativa orientada a DTCG y generación. Evaluarla contra los mismos fixtures si Style Dictionary no resuelve el perfil. No sumar dos compiladores en producción. [S11] |
+| Style Dictionary | Apache-2.0. | Candidato para transformaciones y salidas multiplataforma. Soporte 2025.10 parcial documentado: su adopción exige cerrar y verificar todas las brechas normativas en la solución completa. [S4, S10] |
+| Terrazzo | MIT. | Alternativa orientada a DTCG y generación. Evaluarla contra la misma matriz completa; no se presume conformidad ni se suman compiladores sin necesidad. [S11] |
 | @tokens-studio/sd-transforms | MIT para ese paquete. | Sólo si una importación real lo necesita. Su licencia no prueba que todas las funciones del producto Tokens Studio sean gratuitas. [S12] |
 | Material Color Utilities | Apache-2.0. | Opcional, fuera del runtime inicial. GI Crimson existente no se regenera con otro algoritmo. [S7] |
 | CSS Custom Properties + JS mínimo | Estándares de plataforma; código GI. | Recomendado para web, sin una librería de theming obligatoria. |
-| Motor completo propio | Código GI. | Descartado: duplicaría parsers, formatos y mantenimiento. GI sólo implementa política y orquestación del perfil. |
+| Motor completo propio | Código GI. | Evitar duplicar parsers, formatos y mantenimiento. Reutilizar primero; los complementos necesarios para DTCG completo deberán tener pruebas y mantenimiento definidos. |
 | Tema ligado a framework o CSS-in-JS | Depende de la librería. | Puede ser un adaptador consumidor; no será fuente canónica ni requisito transversal. |
 | Editor o sincronización comercial | Funciones y planes variables. | Fuera de la cadena obligatoria. JSON + Git deben permitir todo el flujo. |
 
@@ -85,13 +85,15 @@ Nombres en inglés, segmentos kebab-case y rutas con puntos. Ejemplo: sys.color.
 
 Breakpoints no se interpolan mediante var() en media queries convencionales: se generan constantes o consultas CSS en build. Logos, traducciones, monedas, zonas horarias y reglas de negocio no son tokens. Los activos de marca van en un manifiesto de activos.
 
-## 6. Perfil DTCG GI v1
+## 6. Convenciones GI v1 sobre DTCG 2025.10 completo
 
 DTCG 2025.10 es un informe final de Community Group; no debe presentarse como una W3C Recommendation. GI fija esa edición para intercambio y usa JSON estricto, tokens tipados y alias explícitos. Las dimensiones y los colores utilizan sus representaciones estructuradas. [S1–S3]
 
-El perfil inicial admite color sRGB, dimension en px/rem, number, fontFamily, fontWeight, duration, cubicBezier y composiciones de typography, border, shadow y transition que hayan superado los fixtures. Los tipos no incorporados se rechazan con diagnóstico de capacidad, no se convierten silenciosamente. En autoría inicial se exige $type en cada token y alias a token completo con llaves; se restringen $extends y referencias a subpropiedades para reducir diferencias entre herramientas. Esto es una restricción de autoría GI; no una implementación completa del estándar.
+Se retira el perfil técnico reducido propuesto en la revisión 0.1. La solución debe procesar los tipos, estructuras y comportamientos obligatorios de Format, Color y Resolver 2025.10: tipos e herencia, grupos y extensiones, referencias y subpropiedades cuando la especificación las exige, reglas de resolución, espacios de color, contextos, orden y diagnósticos. La matriz de conformidad se deriva de los textos normativos, sin sustituirlos por esta enumeración resumida. Las funciones que el estándar define como opcionales se identifican como tales y se declara su soporte; no se presenta una obligación como opcional para eludirla.
 
-Cada importador debe informar funciones fuera del perfil. Los documentos exportados siguen el formato DTCG; no se afirma que un importador GI acepte cualquier documento DTCG válido. El perfil se amplía con fixtures y una nueva revisión de capacidades, sin alterar manualmente cientos de tokens.
+Las convenciones GI v1 describen nombres, ownership, roles, personalización, accesibilidad y versionado del producto. No son una variante ni un recorte de DTCG. Un documento DTCG válido puede ser leído por el procesador aunque no cumpla las convenciones de autoría GI; al incorporarlo al catálogo oficial, se aplican las reglas de gobierno por separado. La falta de capacidad de un destino, como un espacio de color no disponible en una plataforma, se resuelve en su adaptador mediante conversión/fallback declarado y probado, conservando la fuente canónica sin degradarla silenciosamente.
+
+Antes de E1 terminado, contracts/dtcg-conformance-matrix.json vinculará cada requisito normativo de los tres módulos con casos válidos, inválidos, resultado esperado y evidencia. Ninguna obligación aplicable puede quedar omitida, pendiente o marcada PASS sin ejecución. La validación sintáctica con Ajv no reemplaza pruebas de resolución, semántica, color ni conformidad. Esta revisión fija un requisito de implementación; no afirma que ya exista soporte completo ni una certificación oficial.
 
 Los metadatos GI se ubican en $extensions, bajo una clave propia. Se propone org.gi.design como identificador del esquema interno, sin afirmar titularidad de ese dominio. Los campos describen ownership, exposición pública, personalización y deprecación; su validación pertenece a GI.
 
@@ -175,7 +177,7 @@ Forced colors es una capacidad del sistema, distinta del tema high de GI. Cuando
 
 Las últimas capas prevalecen sólo dentro de su ownership. Un intento de escribir fuera del conjunto permitido es un error, aunque una capa posterior fuera a corregirlo. Después del ordenamiento se resuelven todos los alias contra el grafo final. Así, un botón apunta al color accesible finalmente elegido, sin quedar ligado al valor anterior.
 
-El resolver DTCG describe fuentes y modificadores; GI agrega límites de personalización y validación. Cada manifiesto se genera por revisión de marca. No se crea un modifier con todos los tenants del sistema. Las fuentes son locales al build y acotadas al paquete; se rechazan URLs remotas, rutas ascendentes, duplicados inesperados, ciclos y alias inexistentes. El orden es explícito y reproducible. [S2]
+El resolver DTCG describe fuentes y modificadores; GI agrega límites de personalización y validación. Cada manifiesto se genera por revisión de marca. No se crea un modifier con todos los tenants del sistema. Las referencias externas admitidas por el estándar se gestionan mediante una política de procedencia y un catálogo/cache de recursos autorizados; el build publicado no depende de descargas flotantes. Se preservan las reglas normativas de referencias y se bloquea acceso a recursos no autorizados con un diagnóstico de seguridad, separado de la validez DTCG. El orden es explícito y reproducible. [S2]
 
 Ejemplo de estructura DTCG Resolver, con sólo foundation/scheme/contrast para mostrar el contrato. Su sintaxis y sus referencias internas se comprueban en esta entrega; la conformidad con el esquema oficial se verificará en E1. Los archivos de las demás capas se agregarán según el caso. Las rutas representan archivos futuros, no artefactos ya implementados.
 
@@ -205,7 +207,7 @@ Ejemplo de estructura DTCG Resolver, con sólo foundation/scheme/contrast para m
 }
 ```
 
-La capa GI soportará este subconjunto de selección y ordenamiento antes de invocar al transformador. No implementará extensiones genéricas del resolver no usadas por GI. Un adaptador deberá convertir el grafo normalizado a la representación de la versión fijada de Style Dictionary, sin modificar los documentos fuente.
+Este ejemplo pequeño no limita el soporte del resolver. El procesador seleccionado debe cubrir las obligaciones completas de DTCG Resolver 2025.10, aunque los temas GI iniciales no utilicen todas sus posibilidades. Si Style Dictionary forma parte de la solución, su adaptador recibirá el grafo normalizado sin perder semántica ni modificar los documentos fuente; la matriz probará todo el recorrido, no sólo una herramienta aislada.
 
 Un mismo resultado deberá producir igual hash sin importar sistema operativo, orden de lectura de archivos o fecha. Ordenar claves al serializar; fijar redondeo y conversión de color; excluir timestamps de los artefactos funcionales y conservarlos en la evidencia.
 
@@ -348,7 +350,7 @@ Los tokens ayudan, pero no certifican por sí solos WCAG. Formularios, navegaci�
 | Escalado y reflow | 200% de texto; reflow a 320 CSS px y override de espaciado sin pérdida. Tablas genuinamente bidimensionales se evalúan con su excepción específica. |
 | Movimiento | reduced elimina animación decorativa y respeta comportamiento funcional; evitar depender de transitionend para completar operaciones. |
 
-Estos criterios se contrastan con WCAG 2.2 [S20]. Se calculará contraste sobre el color final sRGB después de conversión y composición de alpha, no sobre la semilla ni sobre OKLCH sin transformar. El perfil inicial usa sRGB para limitar diferencias; wide gamut se incorpora por capacidad y con fallback verificado.
+Estos criterios se contrastan con WCAG 2.2 [S20]. Se calculará contraste sobre la representación final correspondiente a la prueba, después de conversión y composición de alpha, no sobre la semilla ni sobre coordenadas OKLCH sin transformar. El procesador conserva los espacios de color exigidos por DTCG; los primeros artefactos web pueden usar un fallback sRGB expresamente generado y comprobado. La prueba de contraste de ese fallback no acredita por sí sola los otros modos de salida.
 
 En forced-colors se usan colores de sistema cuando corresponda y bordes reales: algunas sombras desaparecen. No se aplica forced-color-adjust:none global. La cobertura automatizada se complementa con una comprobación en Windows real. [S9]
 
@@ -387,14 +389,14 @@ Se propone un solo repositorio gi-design-system. Los archivos de esta tabla son 
 
 | Ruta | Contenido |
 | --- | --- |
-| docs/design/ | DESIGN-00, DESIGN-02, DESIGN-03, baseline y decisiones; conservar aprobaciones sin editarlas retroactivamente. |
+| docs/design/ | Fuente estratégica DESIGN-01 (referida antes como DESIGN-00), DESIGN-02, DESIGN-03, baseline y decisiones; conservar aprobaciones y su historial. |
 | tokens/ref/ | color, typography, spacing, sizing, shape y motion en *.tokens.json. |
 | tokens/sys/ | Roles semánticos de base. |
 | tokens/comp/ | Overrides de componentes justificados. |
 | themes/gi/ | Paleta GI aprobada, schemes, contrast y manifiesto base. |
 | themes/fixtures/ | Marcas ficticias para pruebas; nunca configuración privada de clientes. |
-| resolvers/ | *.resolver.json generados o fuentes declarativas del perfil. |
-| contracts/ | theme-spec.schema.json, theme-manifest.schema.json, token-profile.json, ownership.json, contrast-pairs.json y capabilities.json. |
+| resolvers/ | *.resolver.json generados o fuentes declarativas DTCG completas. |
+| contracts/ | theme-spec.schema.json, theme-manifest.schema.json, gi-conventions.json, dtcg-conformance-matrix.json, ownership.json, contrast-pairs.json y capabilities.json. |
 | packages/tokens/ | Distribución estática; sin dependencia del runtime. |
 | packages/theme-engine/ | Selección, contratos y API portable; DOM en adaptador web. |
 | adapters/ | web, android, ios y otros a medida que se implementan. |
@@ -412,7 +414,7 @@ Las revisiones privadas de tenants viven en la persistencia autorizada y su alma
 | Objeto | Versionado |
 | --- | --- |
 | Formato externo | DTCG 2025.10 fijado, independiente del release GI. |
-| Perfil y esquema GI | schemaVersion y profileVersion explícitos; rechazar mayores desconocidas. |
+| Convenciones y esquema GI | schemaVersion y profileVersion explícitos; profileVersion identifica convenciones propias, no un subconjunto DTCG. Rechazar mayores desconocidas del esquema GI. |
 | Tokens + motor | SemVer; inicialmente release coordinada para reducir combinaciones. |
 | Marca de tenant | Revisión inmutable entera y hash; referencia exacta al release de tokens. |
 | Artefactos | Dirección por contenido y manifiesto con versión/capacidades del adaptador. |
@@ -431,7 +433,7 @@ Las filas son requisitos de aceptación para implementar; no se declaran ejecuta
 
 | Gate propuesto | Prueba y resultado requerido |
 | --- | --- |
-| G01 Contratos | JSON estricto, esquemas y perfil; rechazar propiedades extra, color inválido, tamaño excesivo y versión desconocida. Fixtures positivos y negativos. |
+| G01 Contratos y conformidad DTCG completa | Matriz de todas las obligaciones aplicables de Format/Color/Resolver 2025.10, sin pendientes ni exclusiones encubiertas; casos positivos/negativos y evidencia. JSON Schema valida estructura; otras pruebas validan semántica, referencias, composición y color. Las propiedades extra prohibidas lo son por el esquema GI o por el estándar correspondiente, no por confundir ambos. |
 | G02 Grafo | Cero ciclos, alias faltantes, tipos incompatibles o colisiones de nombres; comp→sys→ref; oráculo muestra valor final correcto tras override. |
 | G03 Resolución | Precedencia exacta; modos no declarados se rechazan; brand no puede escribir status/focus protegido. Dos contextos con diferencias conocidas y defaults explícitos. |
 | G04 Accesibilidad de tokens | Todas las parejas declaradas cumplen el umbral aplicable en cada color-contexto publicable; fallo bloquea publicación del tenant. Reporte con ratio sin redondear antes de comparar. |
@@ -479,7 +481,7 @@ En esta sesión, Windows rechazó crear D:\Proyectos\gi-design-system por permis
 | Entrega | Alcance | Salida verificable |
 | --- | --- | --- |
 | E0 — esta etapa | Baseline, investigación, arquitectura, repo y adopción verificable donde el entorno lo permita. | Propuesta revisable y estado real, sin publicar un motor ficticio. |
-| E1 — contrato y build | Perfil DTCG, tabla Crimson recuperada, esquemas, ownership, resolver acotado y CSS/JSON. | Fixtures de conformance del perfil + build reproducible + cuatro temas GI accesibles. |
+| E1 — contrato y build | Conformidad completa DTCG 2025.10, tabla Crimson recuperada, esquemas GI, ownership, resolver completo y CSS/JSON. | Matriz normativa completa en PASS + build reproducible + cuatro temas GI accesibles. |
 | E2 — motor web | Runtime, SSR, preferencias, scopes, cache y fallback. | Dos marcas simultáneas, cuatro contextos de color y pruebas de aislamiento/cambio/fallo. |
 | E3 — branding | Borrador, preview, revisión publicada y rollback en backend existente. | Aislamiento por tenant y publicación accesible, atómica y auditable. |
 | E4 — consumidor piloto | Botón, campo, tabla ARS/USD y diálogo en un módulo GI. | Consumo del paquete real, accesibilidad y compatibilidad con versión previa. |
@@ -487,11 +489,11 @@ En esta sesión, Windows rechazó crear D:\Proyectos\gi-design-system por permis
 
 No es necesario desarrollar todos los componentes, un editor visual ni todas las plataformas para cerrar E1/E2. Sí es necesario que las garantías declaradas tengan evidencia del alcance implementado.
 
-## 18. Propuesta concreta para aprobación final
+## 18. Aprobación humana y correcciones obligatorias
 
-Se solicita aprobar en conjunto: tres niveles ref/sys/comp; fuente DTCG 2025.10 con perfil GI explícito; Style Dictionary detrás de una frontera verificable; runtime pequeño con CSS precompilado; personalización acotada por tenant; scheme/contrast/motion/density independientes; accesibilidad protegida; distribución/versionado inmutables; rollout web primero; gates G01–G12 y AI-NATIVE estable por referencia.
+José Luis aprobó la arquitectura en esta conversación, con tres correcciones obligatorias: DTCG 2025.10 completo; repositorio definitivo en D:\Proyectos\gi-design-system; recuperar el documento estratégico y las definiciones originales desde DESIGN-01. Se preservan tres niveles ref/sys/comp, runtime pequeño con CSS precompilado, personalización acotada por tenant, ejes independientes, accesibilidad protegida, distribución/versionado inmutables, web primero, gates G01–G12 y AI-NATIVE estable por referencia. Style Dictionary queda sujeto a la demostración de conformidad completa de la solución.
 
-La aprobación de arquitectura no aprueba los valores ilustrativos de color, no declara terminado un adaptador ni sustituye la aceptación del consumidor piloto. La primera release queda condicionada a recuperar la tabla exacta de GI Crimson y a superar las pruebas implementadas.
+La aprobación de arquitectura no aprueba los valores ilustrativos de color, no declara terminado un adaptador ni sustituye la aceptación del consumidor piloto. La primera release queda condicionada a verificar la tabla exacta GI Crimson en sus fuentes y a superar las pruebas implementadas, incluyendo DTCG completo. La copia C:\workspace es provisional; no reemplaza la ubicación D: ordenada. Un bloqueo de permisos de esta sesión no implica falta de autorización del usuario.
 
 ## 19. Fuentes primarias consultadas
 
