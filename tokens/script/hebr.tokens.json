@@ -1,0 +1,30 @@
+{
+  "$extensions": {
+    "org.gi.design": {
+      "layer": "script",
+      "script": "hebr"
+    }
+  },
+  "sys": {
+    "typography": {
+      "family": {
+        "$type": "fontFamily",
+        "ui": {
+          "$value": "{ref.font.noto-hebrew}"
+        },
+        "reading": {
+          "$value": "{ref.font.noto-hebrew}"
+        },
+        "international": {
+          "$value": "{ref.font.noto-hebrew}"
+        }
+      },
+      "line-height": {
+        "$type": "number",
+        "body": {
+          "$value": "{ref.line-height.relaxed}"
+        }
+      }
+    }
+  }
+}

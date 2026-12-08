@@ -1,0 +1,94 @@
+{
+  "$extensions": {
+    "org.gi.design": {
+      "layer": "contrast",
+      "contrast": "high"
+    }
+  },
+  "sys": {
+    "color": {
+      "$type": "color",
+      "text": {
+        "secondary": {
+          "$value": "{ref.color.scheme.high.text-secondary}"
+        },
+        "placeholder": {
+          "$value": "{ref.color.scheme.high.placeholder}"
+        },
+        "link": {
+          "$value": "{ref.color.scheme.high.link}"
+        }
+      },
+      "border": {
+        "default": {
+          "$value": "{ref.color.scheme.high.divider}"
+        },
+        "interactive": {
+          "$value": "{ref.color.scheme.high.interactive}"
+        }
+      },
+      "action": {
+        "primary": {
+          "background": {
+            "$value": "{ref.color.scheme.high.action-primary.background}"
+          },
+          "background-hover": {
+            "$value": "{ref.color.scheme.high.action-primary.background-hover}"
+          },
+          "background-pressed": {
+            "$value": "{ref.color.scheme.high.action-primary.background-pressed}"
+          },
+          "foreground": {
+            "$value": "{ref.color.scheme.high.action-primary.foreground}"
+          }
+        }
+      },
+      "status": {
+        "danger": {
+          "text": {
+            "$value": "{ref.color.scheme.high.danger-text}"
+          },
+          "solid": {
+            "$value": "{ref.color.scheme.high.danger-solid}"
+          },
+          "on-solid": {
+            "$value": "{ref.color.scheme.high.danger-on-solid}"
+          }
+        },
+        "success": {
+          "text": {
+            "$value": "{ref.color.scheme.high.success-text}"
+          },
+          "solid": {
+            "$value": "{ref.color.scheme.high.success-solid}"
+          },
+          "on-solid": {
+            "$value": "{ref.color.scheme.high.success-on-solid}"
+          }
+        },
+        "warning": {
+          "text": {
+            "$value": "{ref.color.scheme.high.warning-text}"
+          },
+          "solid": {
+            "$value": "{ref.color.scheme.high.warning-solid}"
+          },
+          "on-solid": {
+            "$value": "{ref.color.scheme.high.warning-on-solid}"
+          }
+        },
+        "info": {
+          "text": {
+            "$value": "{ref.color.scheme.high.info-text}"
+          },
+          "solid": {
+            "$value": "{ref.color.scheme.high.info-solid}"
+          },
+          "on-solid": {
+            "$value": "{ref.color.scheme.high.info-on-solid}"
+          }
+        }
+      }
+    }
+  }
+}

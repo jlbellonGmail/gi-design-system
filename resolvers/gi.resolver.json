@@ -1,0 +1,65 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
+  "version": "2025.10",
+  "name": "GI theme",
+  "description": "Resolver GI por revisión de marca. El set brand apunta a la marca GI (paleta PROVISIONAL); el build de cada tenant reemplaza sólo ese set. Orden: foundation, brand-ref (incluye brand-role), scheme, density, script, contrast, motion (DESIGN-03 §7).",
+  "sets": {
+    "foundation": {
+      "description": "Referencias, roles no cromáticos y bindings de componentes de GI.",
+      "sources": [
+        { "$ref": "../tokens/ref/color.tokens.json" },
+        { "$ref": "../tokens/ref/roles.tokens.json" },
+        { "$ref": "../tokens/ref/dimension.tokens.json" },
+        { "$ref": "../tokens/ref/typography.tokens.json" },
+        { "$ref": "../tokens/ref/motion.tokens.json" },
+        { "$ref": "../tokens/sys/base.tokens.json" },
+        { "$ref": "../tokens/comp/components.tokens.json" }
+      ]
+    },
+    "brand": {
+      "description": "Revisión de marca: paleta, roles de marca por scheme y forma. Ownership brand-ref.",
+      "sources": [{ "$ref": "../themes/gi/brand.tokens.json" }]
+    }
+  },
+  "modifiers": {
+    "scheme": {
+      "description": "Roles semánticos de color por esquema.",
+      "contexts": {
+        "light": [{ "$ref": "../tokens/sys/color.light.tokens.json" }],
+        "dark": [{ "$ref": "../tokens/sys/color.dark.tokens.json" }]
+      },
+      "default": "light"
+    },
+    "density": {
+      "contexts": { "comfortable": [], "compact": [{ "$ref": "../tokens/density/compact.tokens.json" }] },
+      "default": "comfortable"
+    },
+    "script": {
+      "description": "Familias y métricas por sistema de escritura (ISO 15924 en minúsculas).",
+      "contexts": {
+        "latn": [],
+        "arab": [{ "$ref": "../tokens/script/arab.tokens.json" }],
+        "hebr": [{ "$ref": "../tokens/script/hebr.tokens.json" }],
+        "jpan": [{ "$ref": "../tokens/script/jpan.tokens.json" }]
+      },
+      "default": "latn"
+    },
+    "contrast": {
+      "contexts": { "standard": [], "high": [{ "$ref": "../tokens/contrast/high.tokens.json" }] },
+      "default": "standard"
+    },
+    "motion": {
+      "contexts": { "standard": [], "reduced": [{ "$ref": "../tokens/motion/reduced.tokens.json" }] },
+      "default": "standard"
+    }
+  },
+  "resolutionOrder": [
+    { "$ref": "#/sets/foundation" },
+    { "$ref": "#/sets/brand" },
+    { "$ref": "#/modifiers/scheme" },
+    { "$ref": "#/modifiers/density" },
+    { "$ref": "#/modifiers/script" },
+    { "$ref": "#/modifiers/contrast" },
+    { "$ref": "#/modifiers/motion" }
+  ]
+}

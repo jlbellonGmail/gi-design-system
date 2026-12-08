@@ -1,0 +1,4159 @@
+{
+  "gate": "G01",
+  "status": "PASS",
+  "edition": "2025.10",
+  "subject": {
+    "commit": "7ddd8316ee1531ea578819d7abd242d54358c020",
+    "workingTreeDirty": true,
+    "sources": {
+      "packages/dtcg/src/color.ts": "b82feb9d260b6487830dd344b32d270f3ce08c44716e6f9cf9b584285b2b3854",
+      "packages/dtcg/src/diagnostics.ts": "81eb117e70aaac5aef98b508fa91bfef5de620bec7eb4603a3e0ab4834aa2538",
+      "packages/dtcg/src/format.ts": "5ae09fa0e870003a717b75073093a75428ef787124f06f337718f5af237f8c36",
+      "packages/dtcg/src/index.ts": "2bb3ce573b3d6c5b8d160d44431f637b168de193ecdd76af5aa2ce7e95bc14a9",
+      "packages/dtcg/src/io.ts": "16182cf1283389d6092a3995638b6035d0dfd55820085fd175500a5a2138ed54",
+      "packages/dtcg/src/pointer.ts": "79af69ec63a5ec74add79eaa4782ff1ff104dffdd0e57194a188b01f50a4476e",
+      "packages/dtcg/src/resolver.ts": "5bf99b3a7dedca9deea4a017aff6f251f7270d59fdd24314be7c5219f1b3e777",
+      "packages/dtcg/src/types.ts": "d00085b1a34c7b1a4a02ea7e02ef91c4c215e23f62429b247cf1b3506c553658",
+      "packages/dtcg/test/color.test.ts": "fb442fc1d7747a05a41e8cde4af95ca40821c9213b9ee1a1ccc861120372f394",
+      "packages/dtcg/test/format.test.ts": "5081ed5a59fbfd867a8ec993310433673a09b121fc663e0d6c2b5da036fe5fbe",
+      "packages/dtcg/test/official-suite.test.ts": "c243f2cbec64dd8cd1466cd42de3732cb99a2a675cf1770cdc41e7dc92b191d6",
+      "packages/dtcg/test/resolver.test.ts": "7ab7ca4dc626d808ef75801a654c1bea02e989e8ce1ae1e35b1a5610af1f2d94",
+      "packages/theme-build/test/compile.test.ts": "4cf842ba4059243b4aa2fe975906612108e9a0e15aa498388478df7105524bc3",
+      "packages/tokens/test/artifacts.test.ts": "364fc22218abf2439b0501d65758268a520764408a57b2af4a01a571355c5771"
+    }
+  },
+  "environment": {
+    "node": "v26.12.1",
+    "platform": "win32"
+  },
+  "generatedAt": "2026-12-08T23:00:13.260Z",
+  "summary": {
+    "statements": 173,
+    "PASS": 153,
+    "FAIL": 0,
+    "NOT_SUPPORTED": 3,
+    "NOT_APPLICABLE": 4,
+    "INFORMATIVE": 13,
+    "testsExecuted": 339,
+    "testsFailed": 0
+  },
+  "failures": [],
+  "requirements": [
+    {
+      "id": "FMT.x1-conformance.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "definition",
+      "status": "INFORMATIVE",
+      "tests": []
+    },
+    {
+      "id": "FMT.x3-7-group.1",
+      "level": "SHOULD",
+      "normative": true,
+      "applicability": "recommended",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-2-type.3][FMT.x3-7-group.1][FMT.x6-groups.1][FMT.x9-2-groups-versus-composite-tokens.1] types are never guessed from values or group names",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x4-1-media-type-mime-type.1",
+      "level": "SHOULD",
+      "normative": true,
+      "applicability": "recommended",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x4-1-media-type-mime-type.1][FMT.x4-1-media-type-mime-type.2] token files are served as application/design-tokens+json",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x4-1-media-type-mime-type.2",
+      "level": "SHOULD",
+      "normative": true,
+      "applicability": "recommended",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x4-1-media-type-mime-type.1][FMT.x4-1-media-type-mime-type.2] token files are served as application/design-tokens+json",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x4-1-media-type-mime-type.3",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x4-1-media-type-mime-type.3] opening tools accept both token media types and nothing else",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x4-2-file-extensions.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x4-2-file-extensions.1][FMT.x4-2-file-extensions.2] token files are recognized and saved with a recommended extension",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x4-2-file-extensions.2",
+      "level": "SHOULD",
+      "normative": true,
+      "applicability": "recommended",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x4-2-file-extensions.1][FMT.x4-2-file-extensions.2] token files are recognized and saved with a recommended extension",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x5-1-name-and-value.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-1-name-and-value.1] names are any JSON string; invalid JSON is rejected",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x5-1-name-and-value.2",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[G02][FMT.x5-1-name-and-value.2][FMT.x6-10-3-translation-tools.1] names derive from full paths; collisions after transformation block the build",
+          "file": "packages/theme-build/test/compile.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x5-1-name-and-value.3",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-1-name-and-value.3] names differing only in case produce a warning",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x5-1-1-character-restrictions.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-1-1-character-restrictions.1][FMT.x6-8-migration-and-compatibility.4] names must not begin with \"$\" (reserved properties)",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:token-name-curly-brace",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:token-name-period",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:token-name-starts-with-dollar",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x5-1-1-character-restrictions.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-1-1-character-restrictions.2] names must not contain \"{\", \"}\" or \".\"",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x5-2-additional-properties.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-additional-properties.1][FMT.x5-2-1-description.1][FMT.x6-3-group-properties.1] optional properties are read and exposed",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:metadata-deprecated-boolean",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:metadata-deprecated-number",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:metadata-deprecated-object",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:metadata-deprecated-string",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:metadata-description-not-string",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:metadata-extensions-not-object",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:metadata-token-missing-type",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:metadata-type-not-string",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:metadata-type-unknown",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:metadata-unsupported-dollar-property",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:metadata-value-null",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:metadata-with-extensions",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-to-description",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-to-metadata",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x5-2-1-description.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-additional-properties.1][FMT.x5-2-1-description.1][FMT.x6-3-group-properties.1] optional properties are read and exposed",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x5-2-1-description.2",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "not-supported",
+      "status": "NOT_SUPPORTED",
+      "tests": [],
+      "reason": "GI no incluye todavía un generador de guías de estilo; la demo E4 no lo sustituye."
+    },
+    {
+      "id": "FMT.x5-2-1-description.3",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "not-applicable",
+      "status": "NOT_APPLICABLE",
+      "tests": [],
+      "reason": "GI no publica una integración de IDE."
+    },
+    {
+      "id": "FMT.x5-2-1-description.4",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "not-applicable",
+      "status": "NOT_APPLICABLE",
+      "tests": [],
+      "reason": "GI no es una herramienta de diseño visual."
+    },
+    {
+      "id": "FMT.x5-2-1-description.5",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-1-description.5] descriptions are rendered as doc comments next to the exported constants",
+          "file": "packages/theme-build/test/compile.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x5-2-1-description.6",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-1-description.6] $description must be a plain string",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x5-2-2-type.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-2-type.1] type comes from $type, else the referenced token, else the closest parent group",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:group-type-inheritance",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:metadata-token-missing-type",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x5-2-2-type.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-2-type.2][FMT.x8-types.3] a token whose type cannot be determined is invalid",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x5-2-2-type.3",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-2-type.3][FMT.x3-7-group.1][FMT.x6-groups.1][FMT.x9-2-groups-versus-composite-tokens.1] types are never guessed from values or group names",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x5-2-2-type.4",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-2-type.4] $type values are case-sensitive and from the spec",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x5-2-3-extensions.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-3-extensions.1][FMT.x5-2-3-extensions.2] vendor keys are required; non reverse-domain keys warn",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x5-2-3-extensions.2",
+      "level": "SHOULD",
+      "normative": true,
+      "applicability": "recommended",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-3-extensions.1][FMT.x5-2-3-extensions.2] vendor keys are required; non reverse-domain keys warn",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x5-2-3-extensions.3",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-3-extensions.3][FMT.x6-3-2-extensions.1][FMT.x6-3-group-properties.2] unknown extension data is preserved through processing and saving",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x5-2-3-extensions.4",
+      "level": "SHOULD",
+      "normative": true,
+      "applicability": "recommended",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-3-extensions.4] extension data never changes how a value is understood",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x5-2-4-deprecated.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-4-deprecated.1][FMT.x6-3-1-deprecated.1] $deprecated on tokens and groups, inherited unless overridden",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x5-2-4-deprecated.2",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "not-supported",
+      "status": "NOT_SUPPORTED",
+      "tests": [],
+      "reason": "Los mensajes de deprecación se conservan tal como se escribieron; no se reescriben."
+    },
+    {
+      "id": "FMT.x6-groups.1",
+      "level": "SHOULD",
+      "normative": true,
+      "applicability": "recommended",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-2-type.3][FMT.x3-7-group.1][FMT.x6-groups.1][FMT.x9-2-groups-versus-composite-tokens.1] types are never guessed from values or group names",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-1-group-structure.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-1-group-structure.1][FMT.x6-5-empty-groups.1][FMT.x6-8-migration-and-compatibility.1] groups nest tokens and groups, and may be empty",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:group-both-value-and-children",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:group-circular-extends",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:group-empty-group",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:group-extends",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:group-extends-nested-override",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:group-extends-nonexistent",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:group-extends-token",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:group-multi-level-extends",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:group-nested-groups",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:group-root-token",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:group-type-inheritance",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-1-group-structure.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-1-group-structure.2] an object cannot be a token and a group",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-2-root-tokens-in-groups.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-2-root-tokens-in-groups.1][FMT.x6-7-1-token-resolution-order.1] $root tokens; local, root, extended and nested tokens",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-3-group-properties.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-additional-properties.1][FMT.x5-2-1-description.1][FMT.x6-3-group-properties.1] optional properties are read and exposed",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-3-group-properties.2",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-3-extensions.3][FMT.x6-3-2-extensions.1][FMT.x6-3-group-properties.2] unknown extension data is preserved through processing and saving",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-3-1-deprecated.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-4-deprecated.1][FMT.x6-3-1-deprecated.1] $deprecated on tokens and groups, inherited unless overridden",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-3-2-extensions.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-3-extensions.3][FMT.x6-3-2-extensions.1][FMT.x6-3-group-properties.2] unknown extension data is preserved through processing and saving",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-4-extending-groups.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-4-extending-groups.1][FMT.x6-4-6-error-conditions.1] $extends must target an existing group",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:group-circular-extends",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:group-extends",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:group-extends-nested-override",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:group-extends-nonexistent",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:group-extends-token",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:group-multi-level-extends",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ],
+      "note": "$extends acepta la sintaxis de alias \"{grupo}\" y un objeto {\"$ref\": \"#/…\"} (§6.4.5: mismos formatos que los alias)."
+    },
+    {
+      "id": "FMT.x6-4-4-circular-reference-prevention.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-4-4-circular-reference-prevention.1][FMT.x6-7-4-circular-reference-detection.1][FMT.x6-7-4-circular-reference-detection.2][FMT.x6-7-4-circular-reference-detection.3] $extends cycles are errors naming every group",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-4-6-error-conditions.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-4-extending-groups.1][FMT.x6-4-6-error-conditions.1] $extends must target an existing group",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-4-7-implementation-guidance.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-4-7-implementation-guidance.1][FMT.x6-4-7-implementation-guidance.2][FMT.x6-4-8-relationship-to-json-schema-specifications.1][FMT.x6-4-8-relationship-to-json-schema-specifications.2] $extends deep merge: override replaces whole tokens, new paths are added, multi-level chains apply",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-4-7-implementation-guidance.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-4-7-implementation-guidance.1][FMT.x6-4-7-implementation-guidance.2][FMT.x6-4-8-relationship-to-json-schema-specifications.1][FMT.x6-4-8-relationship-to-json-schema-specifications.2] $extends deep merge: override replaces whole tokens, new paths are added, multi-level chains apply",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-4-8-relationship-to-json-schema-specifications.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-4-7-implementation-guidance.1][FMT.x6-4-7-implementation-guidance.2][FMT.x6-4-8-relationship-to-json-schema-specifications.1][FMT.x6-4-8-relationship-to-json-schema-specifications.2] $extends deep merge: override replaces whole tokens, new paths are added, multi-level chains apply",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-4-8-relationship-to-json-schema-specifications.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-4-7-implementation-guidance.1][FMT.x6-4-7-implementation-guidance.2][FMT.x6-4-8-relationship-to-json-schema-specifications.1][FMT.x6-4-8-relationship-to-json-schema-specifications.2] $extends deep merge: override replaces whole tokens, new paths are added, multi-level chains apply",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-5-empty-groups.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-1-group-structure.1][FMT.x6-5-empty-groups.1][FMT.x6-8-migration-and-compatibility.1] groups nest tokens and groups, and may be empty",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-5-empty-groups.2",
+      "level": "SHOULD",
+      "normative": true,
+      "applicability": "recommended",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-5-empty-groups.2] an object that looks like an incomplete token gets a clear message",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-6-references-and-json-pointer-integration.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-6-references-and-json-pointer-integration.1][FMT.x6-6-2-json-pointer-support.1][FMT.x7-1-2-json-pointer-syntax-required-support.1] JSON Pointer references at token and property level",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-6-2-json-pointer-support.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-6-references-and-json-pointer-integration.1][FMT.x6-6-2-json-pointer-support.1][FMT.x7-1-2-json-pointer-syntax-required-support.1] JSON Pointer references at token and property level",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ],
+      "note": "El ejemplo 6.6.2 ({\"$ref\": \"#/base\"}) contradice §7.1.2 (\"explicit full path required\") y el caso oficial reference-json-pointer-missing-value. Se sigue la regla normativa: un puntero al objeto token es REF_NOT_TOKEN; se usa #/base/$value."
+    },
+    {
+      "id": "FMT.x6-7-1-token-resolution-order.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-2-root-tokens-in-groups.1][FMT.x6-7-1-token-resolution-order.1] $root tokens; local, root, extended and nested tokens",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-7-4-circular-reference-detection.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-4-4-circular-reference-prevention.1][FMT.x6-7-4-circular-reference-detection.1][FMT.x6-7-4-circular-reference-detection.2][FMT.x6-7-4-circular-reference-detection.3] $extends cycles are errors naming every group",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "[FMT.x7-2-3-circular-references.1][FMT.x7-2-3-circular-references.2][FMT.x6-7-4-circular-reference-detection.1] alias and $ref cycles are errors that name every token in the chain",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-7-4-circular-reference-detection.2",
+      "level": "SHOULD",
+      "normative": true,
+      "applicability": "recommended",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-4-4-circular-reference-prevention.1][FMT.x6-7-4-circular-reference-detection.1][FMT.x6-7-4-circular-reference-detection.2][FMT.x6-7-4-circular-reference-detection.3] $extends cycles are errors naming every group",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-7-4-circular-reference-detection.3",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-4-4-circular-reference-prevention.1][FMT.x6-7-4-circular-reference-detection.1][FMT.x6-7-4-circular-reference-detection.2][FMT.x6-7-4-circular-reference-detection.3] $extends cycles are errors naming every group",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-8-migration-and-compatibility.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-1-group-structure.1][FMT.x6-5-empty-groups.1][FMT.x6-8-migration-and-compatibility.1] groups nest tokens and groups, and may be empty",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-8-migration-and-compatibility.2",
+      "level": "SHOULD",
+      "normative": true,
+      "applicability": "recommended",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-8-migration-and-compatibility.2] deprecated pre-2025.10 patterns are reported as warnings",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-8-migration-and-compatibility.3",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "not-applicable",
+      "status": "NOT_APPLICABLE",
+      "tests": [],
+      "reason": "Habilitación para implementar por partes; GI implementa el módulo completo."
+    },
+    {
+      "id": "FMT.x6-8-migration-and-compatibility.4",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-1-1-character-restrictions.1][FMT.x6-8-migration-and-compatibility.4] names must not begin with \"$\" (reserved properties)",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x6-10-2-gui-tools.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "not-applicable",
+      "status": "NOT_APPLICABLE",
+      "tests": [],
+      "reason": "GI no ofrece un editor gráfico de tokens."
+    },
+    {
+      "id": "FMT.x6-10-3-translation-tools.1",
+      "level": "SHOULD",
+      "normative": true,
+      "applicability": "recommended",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[G02][FMT.x5-1-name-and-value.2][FMT.x6-10-3-translation-tools.1] names derive from full paths; collisions after transformation block the build",
+          "file": "packages/theme-build/test/compile.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x7-1-2-json-pointer-syntax-required-support.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x6-6-references-and-json-pointer-integration.1][FMT.x6-6-2-json-pointer-support.1][FMT.x7-1-2-json-pointer-syntax-required-support.1] JSON Pointer references at token and property level",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-color-components-array-ref",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-color-components-ref-hsl",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-composite-json-pointer-missing-required",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-composite-subvalue-refs",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-array-as-string",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-basic",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-circular-with-ref",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-double-slash",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-empty-path",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-incomplete-dimension",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-malformed-syntax",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-missing-hash",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-missing-value",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-mixed-ref-syntax",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-negative-array-index",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-nonexistent",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-space-in-path",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-subproperty",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-to-description",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-to-group",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-to-metadata",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-trailing-slash",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-type-mismatch",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-wrong-array-index",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-wrong-property",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-wrong-separator",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-strokestyle-dasharray-ref",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x7-2-reference-resolution.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x7-2-reference-resolution.1][FMT.x7-5-1-for-tool-authors.1] references are resolved for values, preserved as authored, and changes propagate",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x7-2-2-chained-references.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x7-2-2-chained-references.1] chained aliases are followed to an explicit value",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x7-2-3-circular-references.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x7-2-3-circular-references.1][FMT.x7-2-3-circular-references.2][FMT.x6-7-4-circular-reference-detection.1] alias and $ref cycles are errors that name every token in the chain",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x7-2-3-circular-references.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x7-2-3-circular-references.1][FMT.x7-2-3-circular-references.2][FMT.x6-7-4-circular-reference-detection.1] alias and $ref cycles are errors that name every token in the chain",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x7-4-5-error-conditions.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x7-4-5-error-conditions.1][FMT.x7-5-3-error-conditions.1] reference errors: syntax, unresolvable, non-token, cycles, type mismatch, invalid property path",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x7-5-1-for-tool-authors.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x7-2-reference-resolution.1][FMT.x7-5-1-for-tool-authors.1] references are resolved for values, preserved as authored, and changes propagate",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-chained-reference",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-circular-reference-chain",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-color-components-array-ref",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-color-components-ref-hsl",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-color-curly-brace-in-subvalue",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-composite-json-pointer-missing-required",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-composite-ref-to-number-for-dimension",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-composite-ref-to-partial-color",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-composite-ref-wrong-subvalue-type",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-composite-subvalue-refs",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-composite-with-refs",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-cross-composite-refs",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-cubicBezier-curly-brace-in-subvalue",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-curly-brace-alias",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-dimension-curly-brace-in-subvalue",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-duration-curly-brace-in-subvalue",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-empty",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-gradient-array-refs",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-gradient-ref-to-non-gradient-stop",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-array-as-string",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-basic",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-circular-with-ref",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-double-slash",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-empty-path",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-incomplete-dimension",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-malformed-syntax",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-missing-hash",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-missing-value",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-mixed-ref-syntax",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-negative-array-index",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-nonexistent",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-space-in-path",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-subproperty",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-to-description",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-to-group",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-to-metadata",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-trailing-slash",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-type-mismatch",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-wrong-array-index",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-wrong-property",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-json-pointer-wrong-separator",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-multi-source-composite",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-nested-composite-refs",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-nonexistent",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-ref-and-value-both-present",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-self-reference",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-stroke-dashArray-ref-wrong-type",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-strokestyle-dasharray-ref",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-syntax-missing-brace",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-to-wrong-subvalue",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-type-mismatch",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-typography-property-refs",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-with-spaces",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x7-5-3-error-conditions.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x7-4-5-error-conditions.1][FMT.x7-5-3-error-conditions.1] reference errors: syntax, unresolvable, non-token, cycles, type mismatch, invalid property path",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x8-types.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x8-types.1][FMT.x8-types.2][FMT.x8-types.4] each value follows its type; errors say what and where",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x8-types.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x8-types.1][FMT.x8-types.2][FMT.x8-types.4] each value follows its type; errors say what and where",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x8-types.3",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-2-type.2][FMT.x8-types.3] a token whose type cannot be determined is invalid",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x8-types.4",
+      "level": "SHOULD",
+      "normative": true,
+      "applicability": "recommended",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x8-types.1][FMT.x8-types.2][FMT.x8-types.4] each value follows its type; errors say what and where",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x8-2-dimension.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x8-2-dimension.1][FMT.x8-5-duration.1][FMT.x8-7-number.1] dimension, duration and number values",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:dimension-extreme-values",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:dimension-fractional-value",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:dimension-missing-unit",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:dimension-missing-value",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:dimension-px-basic",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:dimension-rem-basic",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:dimension-string-value",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:dimension-wrong-unit",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:dimension-zero-value",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-dimension-curly-brace-in-subvalue",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x8-2-1-validation.1",
+      "level": "SHOULD",
+      "normative": true,
+      "applicability": "recommended",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x8-2-1-validation.1][FMT.x8-2-1-validation.2] px→dp/pt one to one; rem→16dp/16sp (declared lossy conversion)",
+          "file": "packages/theme-build/test/compile.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x8-2-1-validation.2",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x8-2-1-validation.1][FMT.x8-2-1-validation.2] px→dp/pt one to one; rem→16dp/16sp (declared lossy conversion)",
+          "file": "packages/theme-build/test/compile.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x8-3-font-family.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x8-3-font-family.1][FMT.x8-4-font-weight.1][FMT.x8-4-font-weight.2] fontFamily and fontWeight values",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:fontFamily-array",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:fontFamily-array-with-number",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:fontFamily-number",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:fontFamily-single-element",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:fontFamily-string",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x8-4-font-weight.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x8-3-font-family.1][FMT.x8-4-font-weight.1][FMT.x8-4-font-weight.2] fontFamily and fontWeight values",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x8-4-font-weight.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x8-3-font-family.1][FMT.x8-4-font-weight.1][FMT.x8-4-font-weight.2] fontFamily and fontWeight values",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:fontWeight-black",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:fontWeight-extra-bold",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:fontWeight-extreme",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:fontWeight-hairline",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:fontWeight-numeric",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:fontWeight-out-of-range-high",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:fontWeight-out-of-range-low",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:fontWeight-string",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:fontWeight-thin",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:fontWeight-ultra-black",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:fontWeight-unknown-string",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:fontWeight-wrong-case",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x8-5-duration.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x8-2-dimension.1][FMT.x8-5-duration.1][FMT.x8-7-number.1] dimension, duration and number values",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:duration-fractional-seconds",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:duration-milliseconds",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:duration-missing-unit",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:duration-missing-value",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:duration-seconds",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:duration-wrong-unit",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:duration-zero-ms",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-duration-curly-brace-in-subvalue",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x8-6-cubic-bezier.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x8-6-cubic-bezier.1] cubicBezier: four numbers, x in [0, 1], y unbounded",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:cubicBezier-basic",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:cubicBezier-extreme-values",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:cubicBezier-negative-x",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:cubicBezier-string-value",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:cubicBezier-wrong-length",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:cubicBezier-x-out-of-range",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-cubicBezier-curly-brace-in-subvalue",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x8-7-number.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x8-2-dimension.1][FMT.x8-5-duration.1][FMT.x8-7-number.1] dimension, duration and number values",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:number-negative",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:number-object",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:number-positive",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:number-string",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:number-zero",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-2-groups-versus-composite-tokens.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x5-2-2-type.3][FMT.x3-7-group.1][FMT.x6-groups.1][FMT.x9-2-groups-versus-composite-tokens.1] types are never guessed from values or group names",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-2-groups-versus-composite-tokens.2",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-2-groups-versus-composite-tokens.2][FMT.x9-8-typography.6] composite tokens get specialized outputs; lineHeight is a fontSize multiplier",
+          "file": "packages/theme-build/test/compile.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-3-stroke-style.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-3-stroke-style.1][FMT.x9-3-1-string-value.1][FMT.x9-3-2-object-value.1] strokeStyle string and object forms",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:border-custom-dash",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:border-dashed",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-stroke-dashArray-ref-wrong-type",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-strokestyle-dasharray-ref",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:strokeStyle-custom-dash",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:strokeStyle-custom-dash-butt-cap",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:strokeStyle-custom-dash-square-cap",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:strokeStyle-dashArray-non-dimension",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:strokeStyle-dashed",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:strokeStyle-dotted",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:strokeStyle-double",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:strokeStyle-empty-dashArray",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:strokeStyle-groove",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:strokeStyle-inset",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:strokeStyle-missing-dashArray",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:strokeStyle-missing-lineCap",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:strokeStyle-outset",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:strokeStyle-ridge",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:strokeStyle-solid",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:strokeStyle-unknown-string",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:strokeStyle-wrong-lineCap",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-3-1-string-value.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-3-stroke-style.1][FMT.x9-3-1-string-value.1][FMT.x9-3-2-object-value.1] strokeStyle string and object forms",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-3-2-object-value.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-3-stroke-style.1][FMT.x9-3-1-string-value.1][FMT.x9-3-2-object-value.1] strokeStyle string and object forms",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-3-3-fallbacks.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-3-3-fallbacks.1] strokeStyle objects fall back to the closest CSS keyword",
+          "file": "packages/theme-build/test/compile.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-4-border.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-4-border.1][FMT.x9-4-border.2][FMT.x9-4-border.3][FMT.x9-4-border.4] border: color, width and style, explicit or by alias",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:border-basic",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:border-composite-color-wrong-type",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:border-custom-dash",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:border-dashed",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:border-missing-color",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:border-missing-style",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:border-missing-width",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:border-style-wrong-type",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:border-wrong-color-type",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-4-border.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-4-border.1][FMT.x9-4-border.2][FMT.x9-4-border.3][FMT.x9-4-border.4] border: color, width and style, explicit or by alias",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-4-border.3",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-4-border.1][FMT.x9-4-border.2][FMT.x9-4-border.3][FMT.x9-4-border.4] border: color, width and style, explicit or by alias",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-4-border.4",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-4-border.1][FMT.x9-4-border.2][FMT.x9-4-border.3][FMT.x9-4-border.4] border: color, width and style, explicit or by alias",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-5-transition.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-5-transition.1][FMT.x9-5-transition.2][FMT.x9-5-transition.3][FMT.x9-5-transition.4] transition: duration, delay, timingFunction",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:transition-basic",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:transition-missing-delay",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:transition-missing-duration",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:transition-missing-timingFunction",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:transition-with-delay",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-5-transition.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-5-transition.1][FMT.x9-5-transition.2][FMT.x9-5-transition.3][FMT.x9-5-transition.4] transition: duration, delay, timingFunction",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-5-transition.3",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-5-transition.1][FMT.x9-5-transition.2][FMT.x9-5-transition.3][FMT.x9-5-transition.4] transition: duration, delay, timingFunction",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-5-transition.4",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-5-transition.1][FMT.x9-5-transition.2][FMT.x9-5-transition.3][FMT.x9-5-transition.4] transition: duration, delay, timingFunction",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-6-shadow.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-6-shadow.1][FMT.x9-6-shadow.2][FMT.x9-6-shadow.3][FMT.x9-6-shadow.4][FMT.x9-6-shadow.5][FMT.x9-6-shadow.6][FMT.x9-6-shadow.7] shadow: object, array, aliases to single shadows",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:shadow-array",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:shadow-array-with-non-object",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:shadow-basic",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:shadow-missing-blur",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:shadow-missing-color",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:shadow-missing-offsetX",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:shadow-missing-offsetY",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:shadow-missing-spread",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:shadow-with-inset",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:shadow-wrong-inset-type",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ],
+      "note": "Igual criterio que gradient: una referencia dentro del array no aplana arrays; debe resolver a una sola sombra."
+    },
+    {
+      "id": "FMT.x9-6-shadow.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-6-shadow.1][FMT.x9-6-shadow.2][FMT.x9-6-shadow.3][FMT.x9-6-shadow.4][FMT.x9-6-shadow.5][FMT.x9-6-shadow.6][FMT.x9-6-shadow.7] shadow: object, array, aliases to single shadows",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-6-shadow.3",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-6-shadow.1][FMT.x9-6-shadow.2][FMT.x9-6-shadow.3][FMT.x9-6-shadow.4][FMT.x9-6-shadow.5][FMT.x9-6-shadow.6][FMT.x9-6-shadow.7] shadow: object, array, aliases to single shadows",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-6-shadow.4",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-6-shadow.1][FMT.x9-6-shadow.2][FMT.x9-6-shadow.3][FMT.x9-6-shadow.4][FMT.x9-6-shadow.5][FMT.x9-6-shadow.6][FMT.x9-6-shadow.7] shadow: object, array, aliases to single shadows",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-6-shadow.5",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-6-shadow.1][FMT.x9-6-shadow.2][FMT.x9-6-shadow.3][FMT.x9-6-shadow.4][FMT.x9-6-shadow.5][FMT.x9-6-shadow.6][FMT.x9-6-shadow.7] shadow: object, array, aliases to single shadows",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-6-shadow.6",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-6-shadow.1][FMT.x9-6-shadow.2][FMT.x9-6-shadow.3][FMT.x9-6-shadow.4][FMT.x9-6-shadow.5][FMT.x9-6-shadow.6][FMT.x9-6-shadow.7] shadow: object, array, aliases to single shadows",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-6-shadow.7",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-6-shadow.1][FMT.x9-6-shadow.2][FMT.x9-6-shadow.3][FMT.x9-6-shadow.4][FMT.x9-6-shadow.5][FMT.x9-6-shadow.6][FMT.x9-6-shadow.7] shadow: object, array, aliases to single shadows",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-7-gradient.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-7-gradient.1][FMT.x9-7-gradient.2][FMT.x9-7-gradient.3][FMT.x9-7-gradient.4] gradient stops; positions outside [0, 1] are clamped",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:gradient-basic",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:gradient-empty-array",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:gradient-missing-color",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:gradient-missing-position",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:gradient-missing-start",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:gradient-position-string",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:gradient-single-stop",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:gradient-three-stop",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-gradient-array-refs",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-gradient-ref-to-non-gradient-stop",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ],
+      "note": "Una referencia como elemento del array resuelve a un único objeto y no aplana arrays: el token referido debe contener exactamente un stop."
+    },
+    {
+      "id": "FMT.x9-7-gradient.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-7-gradient.1][FMT.x9-7-gradient.2][FMT.x9-7-gradient.3][FMT.x9-7-gradient.4] gradient stops; positions outside [0, 1] are clamped",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-7-gradient.3",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-7-gradient.1][FMT.x9-7-gradient.2][FMT.x9-7-gradient.3][FMT.x9-7-gradient.4] gradient stops; positions outside [0, 1] are clamped",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-7-gradient.4",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-7-gradient.1][FMT.x9-7-gradient.2][FMT.x9-7-gradient.3][FMT.x9-7-gradient.4] gradient stops; positions outside [0, 1] are clamped",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-8-typography.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-8-typography.1][FMT.x9-8-typography.2][FMT.x9-8-typography.3][FMT.x9-8-typography.4][FMT.x9-8-typography.5][FMT.x9-8-typography.6] typography: five required properties, aliases allowed",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-typography-property-refs",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:typography-basic",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:typography-composite-dimension-wrong-type",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:typography-lineHeight-wrong-type",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:typography-missing-fontFamily",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:typography-missing-fontSize",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:typography-missing-fontWeight",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:typography-missing-letterSpacing",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:typography-missing-lineHeight",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:typography-negative-letterspacing",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:typography-rem-fontsize",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:typography-string-weight",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-8-typography.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-8-typography.1][FMT.x9-8-typography.2][FMT.x9-8-typography.3][FMT.x9-8-typography.4][FMT.x9-8-typography.5][FMT.x9-8-typography.6] typography: five required properties, aliases allowed",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-8-typography.3",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-8-typography.1][FMT.x9-8-typography.2][FMT.x9-8-typography.3][FMT.x9-8-typography.4][FMT.x9-8-typography.5][FMT.x9-8-typography.6] typography: five required properties, aliases allowed",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-8-typography.4",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-8-typography.1][FMT.x9-8-typography.2][FMT.x9-8-typography.3][FMT.x9-8-typography.4][FMT.x9-8-typography.5][FMT.x9-8-typography.6] typography: five required properties, aliases allowed",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-8-typography.5",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-8-typography.1][FMT.x9-8-typography.2][FMT.x9-8-typography.3][FMT.x9-8-typography.4][FMT.x9-8-typography.5][FMT.x9-8-typography.6] typography: five required properties, aliases allowed",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "FMT.x9-8-typography.6",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[FMT.x9-8-typography.1][FMT.x9-8-typography.2][FMT.x9-8-typography.3][FMT.x9-8-typography.4][FMT.x9-8-typography.5][FMT.x9-8-typography.6] typography: five required properties, aliases allowed",
+          "file": "packages/dtcg/test/format.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "[FMT.x9-2-groups-versus-composite-tokens.2][FMT.x9-8-typography.6] composite tokens get specialized outputs; lineHeight is a fontSize multiplier",
+          "file": "packages/theme-build/test/compile.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "COL.x1-conformance.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "definition",
+      "status": "INFORMATIVE",
+      "tests": []
+    },
+    {
+      "id": "COL.x4-1-format.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[COL.x4-1-format.1] color tokens use $type \"color\" and the object value form",
+          "file": "packages/dtcg/test/color.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "COL.x4-1-format.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[COL.x4-1-format.2][COL.x4-1-1-1-using-the-none-keyword.1][COL.x4-2-supported-color-spaces.1] all 14 color spaces with their component ranges; \"none\" allowed",
+          "file": "packages/dtcg/test/color.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-a98-rgb",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-alpha-fully-transparent",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-alpha-out-of-range",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-component-out-of-range",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-components-not-array",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-display-p3",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-hex-not-string",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-hex-with-alpha",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-hex-wrong-format",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-hsl-basic",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-hsl-hue-equals-360",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-hsl-negative-lightness",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-hsl-saturation-over-100",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-hsl-with-none",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-hwb-basic",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-lab-basic",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-lab-lightness-over-100",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-lch-basic",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-lch-negative-chroma",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-missing-colorSpace",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-missing-components",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-mixed-none-and-invalid",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-negative-alpha",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-negative-component",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-oklab-basic",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-oklab-lightness-over-1",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-oklch-basic",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-oklch-hue-equals-360",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-prophoto-rgb",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-rec2020",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-srgb-basic",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-srgb-linear",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-srgb-with-alpha",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-unknown-colorSpace",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-wrong-component-count",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-xyz-d50",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:color-xyz-d65",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-color-components-array-ref",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-color-components-ref-hsl",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:format:reference-color-curly-brace-in-subvalue",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "COL.x4-1-format.3",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[COL.x4-1-format.3] alpha defaults to 1 and must be within [0, 1]",
+          "file": "packages/dtcg/test/color.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "COL.x4-1-format.4",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[COL.x4-1-format.4] hex fallback must be 6-digit CSS hex",
+          "file": "packages/dtcg/test/color.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "COL.x4-1-1-the-none-keyword.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[COL.x4-1-1-the-none-keyword.1] \"none\" is kept as authored and treated as a missing (zero) component when converting",
+          "file": "packages/dtcg/test/color.test.ts",
+          "status": "PASS"
+        }
+      ],
+      "note": "\"none\" se conserva en el valor; al convertir se trata como componente faltante igual a cero (CSS Color 4)."
+    },
+    {
+      "id": "COL.x4-1-1-1-using-the-none-keyword.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[COL.x4-1-format.2][COL.x4-1-1-1-using-the-none-keyword.1][COL.x4-2-supported-color-spaces.1] all 14 color spaces with their component ranges; \"none\" allowed",
+          "file": "packages/dtcg/test/color.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "COL.x4-2-supported-color-spaces.1",
+      "level": "MUST",
+      "normative": false,
+      "applicability": "informative",
+      "status": "INFORMATIVE",
+      "tests": [
+        {
+          "name": "[COL.x4-1-format.2][COL.x4-1-1-1-using-the-none-keyword.1][COL.x4-2-supported-color-spaces.1] all 14 color spaces with their component ranges; \"none\" allowed",
+          "file": "packages/dtcg/test/color.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "COL.x5-gamut-mapping.1",
+      "level": "MAY",
+      "normative": false,
+      "applicability": "informative",
+      "status": "INFORMATIVE",
+      "tests": []
+    },
+    {
+      "id": "COL.x6-interpolation.1",
+      "level": "MAY",
+      "normative": false,
+      "applicability": "informative",
+      "status": "INFORMATIVE",
+      "tests": []
+    },
+    {
+      "id": "COL.x7-1-2-alias.1",
+      "level": "MAY",
+      "normative": false,
+      "applicability": "informative",
+      "status": "INFORMATIVE",
+      "tests": []
+    },
+    {
+      "id": "COL.x7-2-1-base-tokens.1",
+      "level": "MAY",
+      "normative": false,
+      "applicability": "informative",
+      "status": "INFORMATIVE",
+      "tests": []
+    },
+    {
+      "id": "COL.x7-2-1-2-3-computer-generated-scales.1",
+      "level": "MAY",
+      "normative": false,
+      "applicability": "informative",
+      "status": "INFORMATIVE",
+      "tests": []
+    },
+    {
+      "id": "RES.x2-1-orthogonality.1",
+      "level": "MAY",
+      "normative": false,
+      "applicability": "informative",
+      "status": "INFORMATIVE",
+      "tests": []
+    },
+    {
+      "id": "RES.x3-1-format.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x3-1-format.1][RES.x3-1-format.2] resolver documents are strict JSON (JSONC/JSON5 not accepted)",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x3-1-format.2",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "not-supported",
+      "status": "NOT_SUPPORTED",
+      "tests": [
+        {
+          "name": "[RES.x3-1-format.1][RES.x3-1-format.2] resolver documents are strict JSON (JSONC/JSON5 not accepted)",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ],
+      "reason": "Sólo JSON estricto (RFC 8259): evita ambigüedad en artefactos versionados."
+    },
+    {
+      "id": "RES.x3-2-file-extension.1",
+      "level": "SHOULD",
+      "normative": true,
+      "applicability": "recommended",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x3-3-mime-type.1][RES.x3-2-file-extension.1] resolver documents are served as application/json under *.resolver.json",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x3-3-mime-type.1",
+      "level": "SHOULD",
+      "normative": true,
+      "applicability": "recommended",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x3-3-mime-type.1][RES.x3-2-file-extension.1] resolver documents are served as application/json under *.resolver.json",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-1-1-name.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-1-name.1][RES.x4-1-3-description.1][RES.x4-1-2-version.1] name/description are optional; version must be 2025.10",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-1-2-version.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-1-name.1][RES.x4-1-3-description.1][RES.x4-1-2-version.1] name/description are optional; version must be 2025.10",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-1-3-description.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-1-name.1][RES.x4-1-3-description.1][RES.x4-1-2-version.1] name/description are optional; version must be 2025.10",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-1-4-sets.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-4-sets.1][RES.x4-1-4-sets.2][RES.x4-1-4-sets.3] sets hold sources merged in array order (last wins)",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:circular-reference-in-sets",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:inline-set-missing-name",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:inline-set-missing-type",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:minimal-resolver",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-modifier-referencing-set",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-defs",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-empty-context-array",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-extensions",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-inline-set",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-modifiers",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-sets",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:set-missing-sources",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:set-referencing-modifier",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:set-with-additional-properties",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-1-4-sets.2",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-4-sets.1][RES.x4-1-4-sets.2][RES.x4-1-4-sets.3] sets hold sources merged in array order (last wins)",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-1-4-sets.3",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-4-sets.1][RES.x4-1-4-sets.2][RES.x4-1-4-sets.3] sets hold sources merged in array order (last wins)",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-1-5-1-contexts.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-5-1-contexts.1][RES.x4-1-5-1-contexts.2][RES.x4-1-5-2-description.1] contexts map to source arrays; zero or one context is an error",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:inline-modifier-missing-name",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:inline-modifier-missing-type",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:modifier-empty-contexts",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:modifier-missing-contexts",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:modifier-referencing-modifier",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:modifier-single-context",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:modifier-with-additional-properties",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-modifier-referencing-set",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-empty-context-array",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-extensions",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-inline-modifier",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-modifiers",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-multiple-modifiers",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-1-5-1-contexts.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-5-1-contexts.1][RES.x4-1-5-1-contexts.2][RES.x4-1-5-2-description.1] contexts map to source arrays; zero or one context is an error",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:modifier-empty-contexts",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:modifier-missing-contexts",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:modifier-referencing-modifier",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:modifier-single-context",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-modifier-referencing-set",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-empty-context-array",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-extensions",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-inline-modifier",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-modifiers",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-multiple-modifiers",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-1-5-1-contexts.3",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-5-1-contexts.3][RES.x6-2-ordering.1] context sources and resolutionOrder are applied in order; later occurrences win",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-1-5-1-contexts.4",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-5-1-contexts.4][RES.x4-2-1-invalid-pointers.1][RES.x4-2-1-invalid-pointers.2][RES.x4-2-1-invalid-pointers.4] contexts may reference sets but never modifiers",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-1-5-1-contexts.5",
+      "level": "MAY",
+      "normative": false,
+      "applicability": "informative",
+      "status": "INFORMATIVE",
+      "tests": []
+    },
+    {
+      "id": "RES.x4-1-5-2-description.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-5-1-contexts.1][RES.x4-1-5-1-contexts.2][RES.x4-1-5-2-description.1] contexts map to source arrays; zero or one context is an error",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-1-5-3-default.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-5-3-default.1][RES.x5-inputs.1][RES.x5-inputs.3] defaults fill missing inputs; a modifier without default needs an input",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-1-6-resolution-order.1",
+      "level": "MAY",
+      "normative": false,
+      "applicability": "informative",
+      "status": "INFORMATIVE",
+      "tests": []
+    },
+    {
+      "id": "RES.x4-1-6-1-inline-sets-and-modifiers.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-6-1-inline-sets-and-modifiers.1][RES.x4-1-6-1-inline-sets-and-modifiers.2][RES.x4-1-6-1-inline-sets-and-modifiers.3][RES.x4-1-6-1-inline-sets-and-modifiers.4] inline items need a unique name and type",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-1-6-1-inline-sets-and-modifiers.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-6-1-inline-sets-and-modifiers.1][RES.x4-1-6-1-inline-sets-and-modifiers.2][RES.x4-1-6-1-inline-sets-and-modifiers.3][RES.x4-1-6-1-inline-sets-and-modifiers.4] inline items need a unique name and type",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-1-6-1-inline-sets-and-modifiers.3",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-6-1-inline-sets-and-modifiers.1][RES.x4-1-6-1-inline-sets-and-modifiers.2][RES.x4-1-6-1-inline-sets-and-modifiers.3][RES.x4-1-6-1-inline-sets-and-modifiers.4] inline items need a unique name and type",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-1-6-1-inline-sets-and-modifiers.4",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-6-1-inline-sets-and-modifiers.1][RES.x4-1-6-1-inline-sets-and-modifiers.2][RES.x4-1-6-1-inline-sets-and-modifiers.3][RES.x4-1-6-1-inline-sets-and-modifiers.4] inline items need a unique name and type",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:duplicate-names-in-resolution-order",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:inline-modifier-missing-name",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:inline-modifier-missing-type",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:inline-set-missing-name",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:inline-set-missing-type",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:minimal-resolver",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-inline-modifier",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-inline-set",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-1-6-1-inline-sets-and-modifiers.5",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-6-1-inline-sets-and-modifiers.5][RES.x4-2-1-invalid-pointers.3] nothing may point into resolutionOrder",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-2-reference-objects.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-2-reference-objects.1][RES.x4-2-reference-objects.2][RES.x4-2-reference-objects.4] reference objects: same-document pointers resolve; external ones need an authorized loader",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-2-reference-objects.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-2-reference-objects.1][RES.x4-2-reference-objects.2][RES.x4-2-reference-objects.4] reference objects: same-document pointers resolve; external ones need an authorized loader",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:circular-reference-in-sets",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:modifier-referencing-modifier",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:reference-to-resolution-order-item",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-modifier-referencing-set",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-modifiers",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-multiple-modifiers",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-sets",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:set-referencing-modifier",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-2-reference-objects.3",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-2-reference-objects.3] reference objects must not be circular or point at a parent",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-2-reference-objects.4",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-2-reference-objects.1][RES.x4-2-reference-objects.2][RES.x4-2-reference-objects.4] reference objects: same-document pointers resolve; external ones need an authorized loader",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ],
+      "note": "Referencias externas sólo mediante un loader autorizado; GI bloquea orígenes fuera del catálogo con RESOLVER_FORBIDDEN_SOURCE (seguridad, separado de la validez DTCG)."
+    },
+    {
+      "id": "RES.x4-2-1-invalid-pointers.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-5-1-contexts.4][RES.x4-2-1-invalid-pointers.1][RES.x4-2-1-invalid-pointers.2][RES.x4-2-1-invalid-pointers.4] contexts may reference sets but never modifiers",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-2-1-invalid-pointers.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-5-1-contexts.4][RES.x4-2-1-invalid-pointers.1][RES.x4-2-1-invalid-pointers.2][RES.x4-2-1-invalid-pointers.4] contexts may reference sets but never modifiers",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-2-1-invalid-pointers.3",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-6-1-inline-sets-and-modifiers.5][RES.x4-2-1-invalid-pointers.3] nothing may point into resolutionOrder",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-2-1-invalid-pointers.4",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-5-1-contexts.4][RES.x4-2-1-invalid-pointers.1][RES.x4-2-1-invalid-pointers.2][RES.x4-2-1-invalid-pointers.4] contexts may reference sets but never modifiers",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-2-2-extending.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-2-2-extending.1][RES.x4-2-2-extending.2] keys alongside $ref override the target shallowly",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-2-2-extending.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-2-2-extending.1][RES.x4-2-2-extending.2] keys alongside $ref override the target shallowly",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-3-extensions.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-3-extensions.1][RES.x4-3-extensions.2][RES.x8-conformance.2] $extensions on sets/modifiers; token properties survive resolution",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-3-extensions.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-3-extensions.1][RES.x4-3-extensions.2][RES.x8-conformance.2] $extensions on sets/modifiers; token properties survive resolution",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:missing-version",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-defs",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-extensions",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-sets",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:root-with-additional-properties",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:wrong-version",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-4-schema.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-4-schema.1][RES.x4-5-defs.1] $schema and $defs are accepted without errors",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x4-5-defs.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-4-schema.1][RES.x4-5-defs.1] $schema and $defs are accepted without errors",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x5-inputs.1",
+      "level": "MAY",
+      "normative": true,
+      "applicability": "optional",
+      "support": "supported",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-5-3-default.1][RES.x5-inputs.1][RES.x5-inputs.3] defaults fill missing inputs; a modifier without default needs an input",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x5-inputs.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x5-inputs.2][RES.x5-2-enforcing-strings.1] inputs are a JSON object of strings",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x5-inputs.3",
+      "level": "SHOULD",
+      "normative": true,
+      "applicability": "recommended",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-5-3-default.1][RES.x5-inputs.1][RES.x5-inputs.3] defaults fill missing inputs; a modifier without default needs an input",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x5-inputs.4",
+      "level": "SHOULD",
+      "normative": false,
+      "applicability": "informative",
+      "status": "INFORMATIVE",
+      "tests": []
+    },
+    {
+      "id": "RES.x5-1-case-sensitivity.1",
+      "level": "SHOULD",
+      "normative": true,
+      "applicability": "recommended",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x5-1-case-sensitivity.1] inputs match modifiers and contexts case-insensitively",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x5-2-enforcing-strings.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x5-inputs.2][RES.x5-2-enforcing-strings.1] inputs are a JSON object of strings",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x6-resolution-logic.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x6-resolution-logic.1][RES.x6-1-input-validation.1][RES.x8-conformance.2] input validation reports every problem before resolving",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x6-1-input-validation.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x6-resolution-logic.1][RES.x6-1-input-validation.1][RES.x8-conformance.2] input validation reports every problem before resolving",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x6-2-ordering.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-1-5-1-contexts.3][RES.x6-2-ordering.1] context sources and resolutionOrder are applied in order; later occurrences win",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:duplicate-names-in-resolution-order",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:empty-resolution-order",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:inline-modifier-missing-name",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:inline-modifier-missing-type",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:inline-set-missing-name",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:inline-set-missing-type",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:minimal-resolver",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:missing-resolution-order",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:reference-to-resolution-order-item",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-modifier-referencing-set",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-defs",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-empty-context-array",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-extensions",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-inline-modifier",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-inline-set",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-modifiers",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-multiple-modifiers",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "suite:resolver:resolver-with-sets",
+          "file": "packages/dtcg/test/official-suite.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x6-3-aliases.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x6-3-aliases.1][RES.x8-conformance.2] aliases resolve only against the final flattened structure",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "RES.x8-conformance.1",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "definition",
+      "status": "INFORMATIVE",
+      "tests": []
+    },
+    {
+      "id": "RES.x8-conformance.2",
+      "level": "MUST",
+      "normative": true,
+      "applicability": "required",
+      "status": "PASS",
+      "tests": [
+        {
+          "name": "[RES.x4-3-extensions.1][RES.x4-3-extensions.2][RES.x8-conformance.2] $extensions on sets/modifiers; token properties survive resolution",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "[RES.x6-resolution-logic.1][RES.x6-1-input-validation.1][RES.x8-conformance.2] input validation reports every problem before resolving",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        },
+        {
+          "name": "[RES.x6-3-aliases.1][RES.x8-conformance.2] aliases resolve only against the final flattened structure",
+          "file": "packages/dtcg/test/resolver.test.ts",
+          "status": "PASS"
+        }
+      ]
+    }
+  ]
+}

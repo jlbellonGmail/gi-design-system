@@ -21,11 +21,11 @@ const fail = [];
 const extract = spawnSync(process.execPath, [join(root, 'scripts/conformance/extract-normative.mjs'), '--check'], { encoding: 'utf8' });
 if (extract.status !== 0) fail.push(extract.stderr.trim() || 'normative statements stale');
 
-const TEST_DIRS = ['packages/dtcg/test', 'packages/tokens/test', 'adapters/android/test', 'adapters/ios/test'];
+const TEST_DIRS = ['packages/dtcg/test', 'packages/theme-build/test', 'packages/tokens/test'];
 const files = TEST_DIRS.map((d) => join(root, d)).filter(existsSync)
   .flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.test.ts') || f.endsWith('.test.mjs')).map((f) => join(d, f)));
 const out = join(tmpdir(), `gi-g01-${process.pid}.jsonl`);
-const run = spawnSync(process.execPath, ['--test', `--test-reporter=${pathToFileURL(join(root, 'scripts/conformance/reporter.mjs')).href}`, `--test-reporter-destination=${out}`, ...files], { cwd: root, encoding: 'utf8' });
+const run = spawnSync(process.execPath, ['--conditions=gi-source', '--test', `--test-reporter=${pathToFileURL(join(root, 'scripts/conformance/reporter.mjs')).href}`, `--test-reporter-destination=${out}`, ...files], { cwd: root, encoding: 'utf8' });
 if (!existsSync(out)) { console.error(run.stderr || run.stdout); process.exit(1); }
 const results = readFileSync(out, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
 rmSync(out, { force: true });

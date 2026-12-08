@@ -1,0 +1,23 @@
+{
+  "$schema": "./schemas/gi-conventions.schema.json",
+  "version": 1,
+  "description": "Convenciones GI v1 de autoría (DESIGN-03 §5–§6). Son reglas de gobierno del catálogo, separadas de la validez DTCG.",
+  "extensionNamespace": "org.gi.design",
+  "tiers": ["ref", "sys", "comp"],
+  "segmentPattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+  "dependencies": { "ref": ["ref"], "sys": ["ref", "sys"], "comp": ["sys", "comp"] },
+  "public": ["sys", "comp"],
+  "forbiddenSegments": {
+    "tiers": ["sys", "comp"],
+    "description": "El nombre público no incluye esquema, tenant, hexadecimal ni empresa.",
+    "segments": ["light", "dark", "high", "tenant", "gi", "crimson"],
+    "patterns": ["^[0-9a-f]{6}$", "^[0-9a-f]{3}$"]
+  },
+  "output": {
+    "cssPrefix": "--gi-",
+    "cssScopeAttribute": "data-gi-theme",
+    "contextAttributes": { "scheme": "data-gi-scheme", "contrast": "data-gi-contrast", "density": "data-gi-density", "script": "data-gi-script", "motion": "data-gi-motion" },
+    "colorAxes": ["scheme", "contrast"],
+    "layerAxes": ["density", "script", "motion"]
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "$extensions": {
+    "org.gi.design": {
+      "layer": "brand-ref",
+      "brand": "gi",
+      "status": "provisional",
+      "note": "PROVISIONAL: valor técnico de desarrollo; NO es la tabla aprobada GI Crimson (DESIGN-01/DESIGN-02 pendiente de recuperar)."
+    }
+  },
+  "ref": {
+    "color": {
+      "brand": {
+        "50": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.992157,
+              0.94902,
+              0.956863
+            ],
+            "hex": "#fdf2f4"
+          }
+        },
+        "100": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.984314,
+              0.890196,
+              0.905882
+            ],
+            "hex": "#fbe3e7"
+          }
+        },
+        "200": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.964706,
+              0.764706,
+              0.8
+            ],
+            "hex": "#f6c3cc"
+          }
+        },
+        "300": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.933333,
+              0.580392,
+              0.643137
+            ],
+            "hex": "#ee94a4"
+          }
+        },
+        "400": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.890196,
+              0.364706,
+              0.462745
+            ],
+            "hex": "#e35d76"
+          }
+        },
+        "500": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.819608,
+              0.184314,
+              0.305882
+            ],
+            "hex": "#d12f4e"
+          }
+        },
+        "600": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.690196,
+              0.117647,
+              0.235294
+            ],
+            "hex": "#b01e3c"
+          }
+        },
+        "700": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.572549,
+              0.086275,
+              0.196078
+            ],
+            "hex": "#921632"
+          }
+        },
+        "800": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.454902,
+              0.070588,
+              0.164706
+            ],
+            "hex": "#74122a"
+          }
+        },
+        "900": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.352941,
+              0.058824,
+              0.133333
+            ],
+            "hex": "#5a0f22"
+          }
+        },
+        "950": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.227451,
+              0.031373,
+              0.082353
+            ],
+            "hex": "#3a0815"
+          }
+        },
+        "$type": "color"
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "@gi/tokens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Artefactos de tokens GI generados (CSS por scope, JSON, constantes TS y manifiestos). Paleta GI PROVISIONAL.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/tokens.d.ts",
+      "default": "./dist/tokens.js"
+    },
+    "./themes/*": "./dist/themes/*",
+    "./native/*": "./dist/native/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@gi/dtcg": "0.1.0",
+    "@gi/theme-build": "0.1.0"
+  }
+}

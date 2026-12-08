@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.gi.invalid/theme-spec/v1.json",
+  "title": "ThemeSpecV1",
+  "description": "Especificación de marca de un tenant (DESIGN-03 §8). Exactamente uno de seedSrgb o palette.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "tenantId", "revision", "baseTokenVersion", "brand", "defaults"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "tenantId": { "type": "string", "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$" },
+    "revision": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+    "baseTokenVersion": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+    "brand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["radiusPreset", "fontPreset"],
+      "properties": {
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "seedSrgb": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "palette": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"],
+          "patternProperties": { "^(50|100|200|300|400|500|600|700|800|900|950)$": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" } }
+        },
+        "primaryOn": {
+          "type": "object",
+          "description": "Ajuste brand-role opcional: tono de la paleta para el fondo primario y color del texto sobre él, por scheme.",
+          "additionalProperties": false,
+          "properties": {
+            "light": { "$ref": "#/$defs/role" },
+            "dark": { "$ref": "#/$defs/role" }
+          }
+        },
+        "radiusPreset": { "enum": ["subtle", "rounded"] },
+        "fontPreset": { "const": "gi" },
+        "logoLightAssetId": { "$ref": "#/$defs/assetId" },
+        "logoDarkAssetId": { "$ref": "#/$defs/assetId" }
+      },
+      "oneOf": [{ "required": ["seedSrgb"] }, { "required": ["palette"] }]
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scheme", "contrast", "density"],
+      "properties": {
+        "scheme": { "enum": ["light", "dark"] },
+        "contrast": { "enum": ["standard", "high"] },
+        "density": { "enum": ["comfortable", "compact"] }
+      }
+    }
+  },
+  "$defs": {
+    "assetId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+    "role": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tone", "foreground"],
+      "properties": {
+        "tone": { "enum": ["300", "400", "500", "600", "700", "800"] },
+        "foreground": { "enum": ["light", "dark"] }
+      }
+    }
+  }
+}

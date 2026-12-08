@@ -1,0 +1,28 @@
+{
+  "$schema": "./schemas/capabilities.schema.json",
+  "version": 1,
+  "description": "Capacidades por adaptador y fallbacks declarados. Un adaptador sólo declara 'supported' lo que su prueba ejecutada verifica; la fuente canónica no se degrada.",
+  "adapters": {
+    "web-css": {
+      "status": "implemented",
+      "types": { "color": "supported", "dimension": "supported", "fontFamily": "supported", "fontWeight": "supported", "duration": "supported", "cubicBezier": "supported", "number": "supported", "strokeStyle": "fallback", "border": "supported", "transition": "supported", "shadow": "supported", "gradient": "supported", "typography": "supported" },
+      "fallbacks": {
+        "color": "Gamut mapping CSS Color 4 a sRGB; #rrggbb si es opaco, rgb(r g b / a) si no.",
+        "strokeStyle": "Objeto {dashArray, lineCap} → 'dashed' (aproximación; CSS no admite patrones arbitrarios en border-style).",
+        "fontFamily": "Se agrega sans-serif si la lista no incluye una familia genérica.",
+        "gradient": "Lista de stops 'color pos%' para usar dentro de linear-gradient(<ángulo>, var(--…))."
+      }
+    },
+    "android-compose": {
+      "status": "implemented",
+      "units": { "px": "1px = 1dp", "rem": "1rem = 16dp; tamaños de fuente 1rem = 16sp (escala con preferencia del sistema)" },
+      "fallbacks": { "color": "Gamut mapping a sRGB (ARGB 8 bits).", "shadow": "Sólo la primera capa se expone como elevación aproximada; el resto se informa como pérdida." }
+    },
+    "ios-swiftui": {
+      "status": "implemented-unverified",
+      "units": { "px": "1px = 1pt", "rem": "1rem = 16pt; tamaños de fuente escalados con Dynamic Type en el consumidor" },
+      "fallbacks": { "color": "Gamut mapping a sRGB." },
+      "note": "Compilación de SwiftUI requiere macOS: G08 BLOCKED para iOS hasta disponer de runner macOS."
+    }
+  }
+}

@@ -6,12 +6,12 @@ Fuente única del estado del proyecto. Las seis etapas E0–E5 provienen de la s
 
 | Dato | Valor |
 | --- | --- |
-| Etapa actual | **Etapa 2 de 6 — E1 contrato y build** (E1 es la segunda etapa; E0 es la primera). Sin trabajo de E1 iniciado. |
+| Etapa actual | **Etapa 3 de 6 — E2 motor web**. E1 quedó con la parte técnica completa y bloqueada por la tabla Crimson aprobada. |
 | Terminadas | E0 (1 de 6). |
-| Pendientes | E1, E2, E3, E4, E5. |
-| Paso actual | Ninguno en curso. No hay un plan concreto de ejecución para E1, por eso no se usa «paso k de M». |
-| Próximo paso | Recuperar la tabla exacta GI Crimson y el texto de DESIGN-01 (ver [Inicio de E1](#inicio-de-e1)). |
-| Bloqueos | Ninguno técnico. Dependencia: acceso a los chats DESIGN-01/DESIGN-02 para recuperar las fuentes originales. |
+| Pendientes | E1 (bloqueada por la tabla Crimson), E2, E3, E4, E5. |
+| Paso actual | Ejecución autónoma E1–E5 en la rama `milestone/e1-e5-implementacion`; cierre con PR a `main` sin fusionar. |
+| Próximo paso | Theme Engine web (E2). |
+| Bloqueos | Tabla GI Crimson aprobada y texto de DESIGN-01: no encontrados en Drive, Gmail ni repositorios locales. La marca `gi` usa una paleta PROVISIONAL rotulada como tal. |
 | Último commit de referencia | Se consulta con `git log -1`; no se copia aquí para no desactualizarlo. |
 
 ## Tres planos que no se mezclan
@@ -20,7 +20,7 @@ Fuente única del estado del proyecto. Las seis etapas E0–E5 provienen de la s
 | --- | --- | --- |
 | Arquitectura aprobada | DESIGN-03 rev. 0.2, aprobada por José Luis con tres correcciones: DTCG 2025.10 completo, ubicación definitiva en D:\Proyectos\gi-design-system y fuente estratégica DESIGN-01. No aprueba valores ilustrativos de color ni declara terminado ningún adaptador. | Aprobada. |
 | Preparación operativa | Repositorio privado en GitHub, copia de respaldo, AI-NATIVE v4.0.2 con perfil `static-site`, validación documental. Detalle y evidencia en [ESTADO-ENTREGA](design/ESTADO-ENTREGA.md). | Completada. |
-| Implementación | Tokens, resolver, motor de temas, adaptadores, branding y consumidores. | No iniciada. No existe código de producto. |
+| Implementación | Tokens, resolver, motor de temas, adaptadores, branding y consumidores. | En curso en `milestone/e1-e5-implementacion`; nada fusionado en `main`. |
 
 Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de la adopción. No son pruebas del Theme Engine, de DTCG ni de WCAG. `validate-design.mjs` valida ejemplos e integridad documental, nada más.
 
@@ -29,8 +29,8 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
 | n | Etapa | Alcance (DESIGN-03 §17) | Salida verificable | Estado |
 | --- | --- | --- | --- | --- |
 | 1 | E0 — esta etapa | Baseline, investigación, arquitectura, repo y adopción verificable donde el entorno lo permita. | Propuesta revisable y estado real, sin publicar un motor ficticio. | Terminada |
-| 2 | E1 — contrato y build | Conformidad completa DTCG 2025.10, tabla Crimson recuperada, esquemas GI, ownership, resolver completo y CSS/JSON. | Matriz normativa completa en PASS + build reproducible + cuatro temas GI accesibles. | Pendiente, actual |
-| 3 | E2 — motor web | Runtime, SSR, preferencias, scopes, cache y fallback. | Dos marcas simultáneas, cuatro contextos de color y pruebas de aislamiento/cambio/fallo. | Pendiente |
+| 2 | E1 — contrato y build | Conformidad completa DTCG 2025.10, tabla Crimson recuperada, esquemas GI, ownership, resolver completo y CSS/JSON. | Matriz normativa completa en PASS + build reproducible + cuatro temas GI accesibles. | Bloqueada: técnica completa, falta la tabla Crimson |
+| 3 | E2 — motor web | Runtime, SSR, preferencias, scopes, cache y fallback. | Dos marcas simultáneas, cuatro contextos de color y pruebas de aislamiento/cambio/fallo. | En curso |
 | 4 | E3 — branding | Borrador, preview, revisión publicada y rollback en backend existente. | Aislamiento por tenant y publicación accesible, atómica y auditable. | Pendiente |
 | 5 | E4 — consumidor piloto | Botón, campo, tabla ARS/USD y diálogo en un módulo GI. | Consumo del paquete real, accesibilidad y compatibilidad con versión previa. | Pendiente |
 | 6 | E5 — nativo | Un adaptador y consumidor por plataforma requerida. | Build/test en su entorno y declaración honesta de capacidades. | Pendiente |
@@ -43,6 +43,14 @@ Para cerrar E1/E2 no hace falta desarrollar todos los componentes, un editor vis
 - AI-NATIVE v4.0.2: checksums, atestación, revocaciones, verificador oficial y gate L3 en PASS. Detalle en [ESTADO-ENTREGA](design/ESTADO-ENTREGA.md).
 - `node scripts/validate-design.mjs`: 10 PASS, con el alcance de [VERIFICACION.json](design/VERIFICACION.json).
 
+### Evidencia de E1
+
+- `@gi/dtcg`: procesador propio DTCG 2025.10. Suite oficial: Format 220/220 y Resolver 30/30. Herramientas evaluadas antes de decidir: Terrazzo 2.11.0 (190/220, 22/30) y Style Dictionary 5.8.0 (99/220, sin Resolver).
+- G01 (`node scripts/conformance/run.mjs`): 173 enunciados extraídos de las especificaciones vendorizadas. Resultado: 153 PASS con pruebas ejecutadas, 3 MAY no soportados con motivo, 4 no aplicables con motivo (ningún MUST) y 13 informativos. Evidencia en `acceptance/evidence/g01-dtcg-conformance.json`.
+- `@gi/theme-build`: ownership por capa, convenciones, colisiones (CSS/Kotlin/Swift), independencia de ejes contra las 64 permutaciones, contraste sobre el sRGB emitido y manifiesto con SRI.
+- `@gi/tokens`: tres marcas (`gi` provisional, `fixture-teal` y `fixture-sun` ficticias) × cuatro contextos de color en PASS de contraste; dos builds limpios byte a byte iguales.
+- Falta para cerrar E1: la tabla Crimson aprobada. La paleta `gi` actual no es identidad aprobada.
+
 ## Pendientes reales
 
 Se conservan todos; ninguno se da por resuelto sin evidencia.
@@ -50,14 +58,14 @@ Se conservan todos; ninguno se da por resuelto sin evidencia.
 | Pendiente | Etapa | Nota |
 | --- | --- | --- |
 | Recuperar la tabla exacta GI Crimson y el texto íntegro de DESIGN-01 | E1 | La recuperación parcial no prueba ausencia en el chat original. Ningún valor ilustrativo la sustituye. Bloquea la primera release. |
-| Matriz normativa DTCG 2025.10 completa (Format, Color, Resolver) | E1 | Style Dictionary sigue condicionado a cerrar sus brechas. |
-| Esquemas GI, ownership, resolver completo y build CSS/JSON | E1 | Sin implementar. |
+| Style Dictionary | — | No se adoptó: 99/220 en la suite Format y sin Resolver. La matriz completa la cubre `@gi/dtcg`. |
+| Reemplazar la paleta PROVISIONAL de `gi` por la tabla aprobada | E1 | La release estable queda bloqueada por G12 mientras siga provisional. |
 | Theme Engine, branding, consumidor piloto y adaptadores nativos | E2–E5 | Sin implementar. |
 | Integración continua | E1 | No se configuró el workflow reusable `l3-consumer.yml`. |
 | Protección de rama | — | GitHub responde HTTP 403 en repos privados sin plan de pago. No se contrata (cero costos). El gate humano depende del procedimiento. |
 | Independent Review | E1 en adelante | No realizada. Debe hacerla un revisor distinto del builder, con evidencia identificable. La revisión de consistencia propia no cuenta. |
 | Registro HITL formal de la adopción de AI-NATIVE | — | La aprobación humana fue una autorización explícita, no un evento de AI-NATIVE. |
-| Perfil de AI-NATIVE | E1 | Al crear paquetes JS, revisar si `static-site` sigue siendo adecuado y declarar comandos de producto. |
+| Perfil de AI-NATIVE | Decisión | Revisado con paquetes JS. En v4.0.2, `productTestCommand` sale solo del perfil fijado, y ningún perfil cubre Node/TypeScript (`static-site`, `supabase-service`, `factory` y `testing` lo tienen en null). Las `overrides` del lock no lo admiten. El control `product` del L3 da NOT_APPLICABLE y no se toma como prueba: las pruebas de producto corren en el CI propio. Requiere un perfil Node en un release estable de AI-NATIVE. |
 | Licencias | Continuo | Verificar la licencia de cada versión distribuida. Confirmar que los modelos por defecto de los adaptadores generados (Codex `gpt-5.5`, opencode `opencode-go/kimi-k2.7-code`) no obliguen a un servicio pago. |
 | AI-NATIVE v4.1.0 | — | El PR #190 estaba abierto y en draft el 8/12/2026. Solo se adopta como release estable verificada. |
 | Copia local `D:\Proyectos\ai-native` | — | Tiene cambios locales; no se tocó. |

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "adapters"],
+  "properties": {
+    "$schema": { "type": "string" }, "version": { "const": 1 }, "description": { "type": "string" },
+    "adapters": { "type": "object", "additionalProperties": { "type": "object", "required": ["status"], "properties": { "status": { "enum": ["implemented", "implemented-unverified", "planned"] }, "types": { "type": "object", "additionalProperties": { "enum": ["supported", "fallback", "unsupported"] } }, "units": { "type": "object" }, "fallbacks": { "type": "object" }, "note": { "type": "string" } } } }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "$extensions": {
+    "org.gi.design": {
+      "layer": "script",
+      "script": "arab"
+    }
+  },
+  "sys": {
+    "typography": {
+      "family": {
+        "$type": "fontFamily",
+        "ui": {
+          "$value": "{ref.font.noto-arabic}"
+        },
+        "reading": {
+          "$value": "{ref.font.noto-arabic}"
+        },
+        "international": {
+          "$value": "{ref.font.noto-arabic}"
+        }
+      },
+      "line-height": {
+        "$type": "number",
+        "body": {
+          "$value": "{ref.line-height.loose}"
+        }
+      }
+    }
+  }
+}

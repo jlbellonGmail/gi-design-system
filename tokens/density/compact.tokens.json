@@ -1,0 +1,36 @@
+{
+  "$extensions": {
+    "org.gi.design": {
+      "layer": "density",
+      "density": "compact"
+    }
+  },
+  "sys": {
+    "size": {
+      "$type": "dimension",
+      "control": {
+        "height": {
+          "$value": "{ref.size.9}"
+        },
+        "padding-inline": {
+          "$value": "{ref.space.3}"
+        },
+        "padding-block": {
+          "$value": "{ref.space.1}"
+        }
+      }
+    },
+    "spacing": {
+      "$type": "dimension",
+      "md": {
+        "$value": "{ref.space.3}"
+      },
+      "lg": {
+        "$value": "{ref.space.4}"
+      },
+      "gutter": {
+        "$value": "{ref.space.4}"
+      }
+    }
+  }
+}

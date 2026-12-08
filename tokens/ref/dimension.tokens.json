@@ -1,0 +1,219 @@
+{
+  "$extensions": {
+    "org.gi.design": {
+      "layer": "foundation"
+    }
+  },
+  "ref": {
+    "space": {
+      "0": {
+        "$value": {
+          "value": 0,
+          "unit": "rem"
+        }
+      },
+      "1": {
+        "$value": {
+          "value": 0.25,
+          "unit": "rem"
+        }
+      },
+      "2": {
+        "$value": {
+          "value": 0.5,
+          "unit": "rem"
+        }
+      },
+      "3": {
+        "$value": {
+          "value": 0.75,
+          "unit": "rem"
+        }
+      },
+      "4": {
+        "$value": {
+          "value": 1,
+          "unit": "rem"
+        }
+      },
+      "5": {
+        "$value": {
+          "value": 1.25,
+          "unit": "rem"
+        }
+      },
+      "6": {
+        "$value": {
+          "value": 1.5,
+          "unit": "rem"
+        }
+      },
+      "8": {
+        "$value": {
+          "value": 2,
+          "unit": "rem"
+        }
+      },
+      "10": {
+        "$value": {
+          "value": 2.5,
+          "unit": "rem"
+        }
+      },
+      "12": {
+        "$value": {
+          "value": 3,
+          "unit": "rem"
+        }
+      },
+      "16": {
+        "$value": {
+          "value": 4,
+          "unit": "rem"
+        }
+      },
+      "$type": "dimension"
+    },
+    "size": {
+      "6": {
+        "$value": {
+          "value": 1.5,
+          "unit": "rem"
+        }
+      },
+      "9": {
+        "$value": {
+          "value": 2.25,
+          "unit": "rem"
+        }
+      },
+      "10": {
+        "$value": {
+          "value": 2.5,
+          "unit": "rem"
+        }
+      },
+      "11": {
+        "$value": {
+          "value": 2.75,
+          "unit": "rem"
+        }
+      },
+      "$type": "dimension",
+      "icon-sm": {
+        "$value": {
+          "value": 1,
+          "unit": "rem"
+        }
+      },
+      "icon-md": {
+        "$value": {
+          "value": 1.25,
+          "unit": "rem"
+        }
+      },
+      "icon-lg": {
+        "$value": {
+          "value": 1.5,
+          "unit": "rem"
+        }
+      },
+      "measure-reading": {
+        "$value": {
+          "value": 42,
+          "unit": "rem"
+        }
+      },
+      "dialog-sm": {
+        "$value": {
+          "value": 28,
+          "unit": "rem"
+        }
+      },
+      "dialog-md": {
+        "$value": {
+          "value": 36,
+          "unit": "rem"
+        }
+      }
+    },
+    "radius": {
+      "$type": "dimension",
+      "none": {
+        "$value": {
+          "value": 0,
+          "unit": "px"
+        }
+      },
+      "xs": {
+        "$value": {
+          "value": 2,
+          "unit": "px"
+        }
+      },
+      "sm": {
+        "$value": {
+          "value": 4,
+          "unit": "px"
+        }
+      },
+      "md": {
+        "$value": {
+          "value": 6,
+          "unit": "px"
+        }
+      },
+      "lg": {
+        "$value": {
+          "value": 10,
+          "unit": "px"
+        }
+      },
+      "xl": {
+        "$value": {
+          "value": 16,
+          "unit": "px"
+        }
+      },
+      "full": {
+        "$value": {
+          "value": 9999,
+          "unit": "px"
+        }
+      }
+    },
+    "border-width": {
+      "$type": "dimension",
+      "thin": {
+        "$value": {
+          "value": 1,
+          "unit": "px"
+        }
+      },
+      "medium": {
+        "$value": {
+          "value": 2,
+          "unit": "px"
+        }
+      },
+      "focus": {
+        "$value": {
+          "value": 2,
+          "unit": "px"
+        }
+      }
+    },
+    "shape": {
+      "brand": {
+        "$type": "dimension",
+        "$description": "Radios según el preset de la marca (subtle por defecto).",
+        "control": {
+          "$value": "{ref.radius.sm}"
+        },
+        "container": {
+          "$value": "{ref.radius.md}"
+        }
+      }
+    }
+  }
+}

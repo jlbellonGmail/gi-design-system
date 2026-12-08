@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "layers", "protected"],
+  "properties": {
+    "$schema": { "type": "string" }, "version": { "const": 1 }, "description": { "type": "string" }, "brandRolePolicy": { "type": "string" },
+    "layers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false, "required": ["order", "owner", "may"],
+        "properties": {
+          "order": { "type": "integer", "minimum": 1 }, "owner": { "enum": ["gi", "tenant"] },
+          "may": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/pattern" } },
+          "required": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "protected": { "type": "object", "additionalProperties": false, "required": ["paths"], "properties": { "description": { "type": "string" }, "paths": { "type": "array", "items": { "$ref": "#/$defs/pattern" } } } }
+  },
+  "$defs": { "pattern": { "type": "string", "pattern": "^(ref|sys|comp)(\\.([a-z0-9-]+|\\*|\\*\\*))*$" } }
+}
