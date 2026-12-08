@@ -1,0 +1,40 @@
+{
+  "gate": "G10",
+  "environment": {
+    "browser": "chromium 159.0.8154.6",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36",
+    "logicalCores": 12,
+    "platform": "win32",
+    "node": "v26.12.1"
+  },
+  "engine": {
+    "file": "dist/browser/gi-theme-engine.min.js",
+    "bytes": 10456,
+    "gzipBytes": 4218,
+    "budgetGzipBytes": 8192,
+    "pass": true
+  },
+  "tokenCssGzipBytes": {
+    "gi light/standard": 2492,
+    "gi light/high": 2468,
+    "gi dark/standard": 2472,
+    "gi dark/high": 2465,
+    "fixture-teal light/standard": 2496,
+    "fixture-teal light/high": 2474,
+    "fixture-teal dark/standard": 2481,
+    "fixture-teal dark/high": 2472,
+    "fixture-sun light/standard": 2497,
+    "fixture-sun light/high": 2467,
+    "fixture-sun dark/standard": 2474,
+    "fixture-sun dark/high": 2468
+  },
+  "switch": {
+    "nodes": 1000,
+    "iterations": 60,
+    "jsP95Ms": 0.5,
+    "nextFrameP95Ms": 36.80000001192093,
+    "nextFrameMedianMs": 32.799999952316284,
+    "budgetP95Ms": 50,
+    "note": "desde setContext hasta el siguiente frame con artefactos precargados; JS = resolución de setContext"
+  }
+}

@@ -6,11 +6,11 @@ Fuente única del estado del proyecto. Las seis etapas E0–E5 provienen de la s
 
 | Dato | Valor |
 | --- | --- |
-| Etapa actual | **Etapa 3 de 6 — E2 motor web**. E1 quedó con la parte técnica completa y bloqueada por la tabla Crimson aprobada. |
-| Terminadas | E0 (1 de 6). |
-| Pendientes | E1 (bloqueada por la tabla Crimson), E2, E3, E4, E5. |
+| Etapa actual | **Etapa 4 de 6 — E3 branding**. E1 tiene la parte técnica completa y está bloqueada por la tabla Crimson; E2 terminó. |
+| Terminadas | E0 y E2 (2 de 6). |
+| Pendientes | E1 (bloqueada por la tabla Crimson), E3, E4, E5. |
 | Paso actual | Ejecución autónoma E1–E5 en la rama `milestone/e1-e5-implementacion`; cierre con PR a `main` sin fusionar. |
-| Próximo paso | Theme Engine web (E2). |
+| Próximo paso | Branding por tenant (E3). |
 | Bloqueos | Tabla GI Crimson aprobada y texto de DESIGN-01: no encontrados en Drive, Gmail ni repositorios locales. La marca `gi` usa una paleta PROVISIONAL rotulada como tal. |
 | Último commit de referencia | Se consulta con `git log -1`; no se copia aquí para no desactualizarlo. |
 
@@ -30,8 +30,8 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
 | --- | --- | --- | --- | --- |
 | 1 | E0 — esta etapa | Baseline, investigación, arquitectura, repo y adopción verificable donde el entorno lo permita. | Propuesta revisable y estado real, sin publicar un motor ficticio. | Terminada |
 | 2 | E1 — contrato y build | Conformidad completa DTCG 2025.10, tabla Crimson recuperada, esquemas GI, ownership, resolver completo y CSS/JSON. | Matriz normativa completa en PASS + build reproducible + cuatro temas GI accesibles. | Bloqueada: técnica completa, falta la tabla Crimson |
-| 3 | E2 — motor web | Runtime, SSR, preferencias, scopes, cache y fallback. | Dos marcas simultáneas, cuatro contextos de color y pruebas de aislamiento/cambio/fallo. | En curso |
-| 4 | E3 — branding | Borrador, preview, revisión publicada y rollback en backend existente. | Aislamiento por tenant y publicación accesible, atómica y auditable. | Pendiente |
+| 3 | E2 — motor web | Runtime, SSR, preferencias, scopes, cache y fallback. | Dos marcas simultáneas, cuatro contextos de color y pruebas de aislamiento/cambio/fallo. | Terminada |
+| 4 | E3 — branding | Borrador, preview, revisión publicada y rollback en backend existente. | Aislamiento por tenant y publicación accesible, atómica y auditable. | En curso |
 | 5 | E4 — consumidor piloto | Botón, campo, tabla ARS/USD y diálogo en un módulo GI. | Consumo del paquete real, accesibilidad y compatibilidad con versión previa. | Pendiente |
 | 6 | E5 — nativo | Un adaptador y consumidor por plataforma requerida. | Build/test en su entorno y declaración honesta de capacidades. | Pendiente |
 
@@ -50,6 +50,13 @@ Para cerrar E1/E2 no hace falta desarrollar todos los componentes, un editor vis
 - `@gi/theme-build`: ownership por capa, convenciones, colisiones (CSS/Kotlin/Swift), independencia de ejes contra las 64 permutaciones, contraste sobre el sRGB emitido y manifiesto con SRI.
 - `@gi/tokens`: tres marcas (`gi` provisional, `fixture-teal` y `fixture-sun` ficticias) × cuatro contextos de color en PASS de contraste; dos builds limpios byte a byte iguales.
 - Falta para cerrar E1: la tabla Crimson aprobada. La paleta `gi` actual no es identidad aprobada.
+
+### Evidencia de E2
+
+- `@gi/theme-engine` (sin dependencias): artefactos verificados por sha256, hojas construibles con conteo de referencias, commit atómico de atributos, la última solicitud gana, fallback a la última revisión válida del tenant o al bundle GI (nunca el CSS de otro tenant), espejo para portales, shadow roots, preferencias (usuario, SO y default del tenant) y SSR puro.
+- Playwright en Chromium, Firefox y WebKit: 36/36 (dos corridas estables). Cubre dos marcas simultáneas y anidadas, cuatro contextos de color contra el oráculo JSON, 30 cambios rápidos de tenant, integridad, cancelación, fallas de red, dispose sin fugas, CSP estricta, preferencias del SO y fallback sin JS por media queries.
+- SSR: 90 respuestas concurrentes de tres tenants sin cruces; hidratación con el mismo contexto y sin errores de consola.
+- G10 (Chromium 159, Windows, 12 núcleos): motor 4.218 B gzip (presupuesto 8 KiB); CSS por contexto ≈2,5 KiB gzip (presupuesto 20 KiB); cambio precargado con 1.000 nodos, p95 36,8 ms hasta el siguiente frame (presupuesto 50 ms). Evidencia en `acceptance/evidence/g10-performance.json`.
 
 ## Pendientes reales
 
