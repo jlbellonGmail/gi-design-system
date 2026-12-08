@@ -4,7 +4,7 @@ Estándar transversal de identidad, componentes y experiencia de usuario para el
 
 ## Estado
 
-Etapa actual: DESIGN-03 — Arquitectura de Design Tokens y Theme Engine. Arquitectura aprobada por José Luis con las correcciones registradas en la revisión 0.2; no es una implementación productiva.
+Etapa, pendientes y próximo paso: [Roadmap](docs/ROADMAP.md), única fuente del estado. DESIGN-03 (arquitectura de Design Tokens y Theme Engine) está aprobada por José Luis con las correcciones de la revisión 0.2; no es una implementación productiva.
 
 Decisiones recuperadas de DESIGN-02: GI Crimson; Inter Variable para operación y datos; Geist Sans para párrafos; Noto como respaldo internacional; Lucide; temas claro, oscuro y de alto contraste; objetivo WCAG 2.2 AA. Licenciamiento adicional: cero.
 
@@ -18,6 +18,7 @@ AI-NATIVE: plataforma v4.0.2 adoptada con el perfil oficial static-site, verific
 
 ## Documentación
 
+- [Roadmap y seguimiento](docs/ROADMAP.md)
 - [Propuesta DESIGN-03](docs/design/DESIGN-03.md)
 - [Prompt ejecutado](docs/design/DESIGN-03-prompt.txt)
 - [Trazabilidad de decisiones anteriores](docs/design/BASELINE.md)

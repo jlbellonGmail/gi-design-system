@@ -2,7 +2,7 @@
 
 Arquitectura DESIGN-03 aprobada por José Luis, con estas condiciones: DTCG 2025.10 completo, cero licencias adicionales, fuente estratégica DESIGN-01 y ningún valor inventado de GI Crimson ni resultado de prueba no ejecutado. La implementación (Theme Engine, tokens y paquetes) no comenzó.
 
-Este documento registra acciones ejecutadas y comprobadas. Las propuestas y los ejemplos siguen en [DESIGN-03](DESIGN-03.md).
+Este documento registra la evidencia de la preparación operativa (E0): acciones ejecutadas y comprobadas. El estado de etapas está en el [Roadmap](../ROADMAP.md). Las propuestas y los ejemplos siguen en [DESIGN-03](DESIGN-03.md).
 
 ## Repositorio
 
@@ -44,15 +44,7 @@ El gate humano resultó `required` para la adopción. Lo cubre la autorización 
 
 ## Pendientes reales
 
-- Recuperar la tabla exacta GI Crimson y el texto íntegro de DESIGN-01. Ningún valor ilustrativo los sustituye.
-- E1: matriz normativa completa de DTCG 2025.10 (Format, Color y Resolver), esquemas GI y build reproducible. Style Dictionary sigue condicionado.
-- Theme Engine y paquetes (E1–E5): sin implementar.
-- Independent Review: no realizada.
-- CI: no se configuró el workflow reusable `l3-consumer.yml`. Sin protección de rama, el gate humano depende del procedimiento.
-- Al crear paquetes JS, revisar si `static-site` sigue siendo el perfil adecuado y declarar los comandos de producto.
-- Licencias: AI-NATIVE es propietario, con todos los derechos reservados, y pertenece al mismo titular; no implica costo. Los adaptadores generados traen modelos por defecto para herramientas de desarrollo (opencode `opencode-go/kimi-k2.7-code`, Codex `gpt-5.5`). No son dependencias del producto, pero conviene confirmar que no impongan un servicio pago.
-- AI-NATIVE v4.1.0 (PR #190) sigue abierto y en draft. No se adopta hasta que se publique como estable.
-- La copia D:\Proyectos\ai-native tiene cambios locales que no se tocaron.
+Se mantienen en el [Roadmap](../ROADMAP.md), única fuente del estado; no se repiten aquí.
 
 ## Límites de la validación
 

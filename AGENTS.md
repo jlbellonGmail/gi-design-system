@@ -15,6 +15,7 @@ Leer README.md, docs/design/BASELINE.md y docs/design/DESIGN-03.md. DESIGN-03 re
 - Validar aislamiento multi-tenant y accesibilidad en comportamientos observables.
 - Mantener separadas las decisiones aprobadas, propuestas, ejemplos y resultados ejecutados.
 - No inventar comandos ni evidencias de AI-NATIVE. Está adoptado en v4.0.2 con el perfil static-site; `ai-native.lock.json` y `.ai-native/` los gestiona el bootstrap y no se editan a mano. Las actualizaciones se hacen con `ai-native upgrade` y solo a releases estables verificadas.
+- Seguimiento: docs/ROADMAP.md es la única fuente del estado de etapas (E0–E5) y pendientes; actualizarlo ahí y no duplicarlo en otros archivos. Cada ejecución informa al abrir y al cerrar: «Etapa n de 6 — nombre | paso actual | resultado | siguiente paso». Usar «paso k de M» solo si existe un plan concreto para esa ejecución.
 - Máxima rigurosidad en las garantías, mínima burocracia en la ejecución.
 
 ## Verificación de esta etapa
