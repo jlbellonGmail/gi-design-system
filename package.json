@@ -1,0 +1,25 @@
+{
+  "name": "gi-design-system",
+  "private": true,
+  "type": "module",
+  "description": "GI Design System: DTCG 2025.10 tokens, Theme Engine, branding and platform adapters.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "node --test \"packages/*/test/*.test.ts\"",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "gate:g01": "node scripts/conformance/run.mjs",
+    "validate:design": "node scripts/validate-design.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "ajv": "8.20.0",
+    "typescript": "7.0.2"
+  }
+}

@@ -1,0 +1,116 @@
+#!/usr/bin/env node
+// Extracts every RFC 2119 statement from the vendored DTCG 2025.10 reports (respec HTML).
+// Output: contracts/dtcg-normative-statements.json — deterministic (sorted, no timestamps).
+// The statements are the source of truth for contracts/dtcg-conformance-matrix.json:
+// scripts/conformance/check-matrix.mjs fails if a statement is missing from the matrix.
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const MODULES = { format: 'FMT', color: 'COL', resolver: 'RES' };
+const BLOCK_OPEN = /<(p|li|td|dd|dt|h[1-6])\b[^>]*>/gi;
+
+const decode = (s) => s
+  .replace(/<[^>]+>/g, '')
+  .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+  .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+  .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+  .replace(/&amp;/g, '&')
+  .replace(/\s+/g, ' ').trim();
+
+/** Index of each element's start and whether it is informative (note, example, informative section). */
+function informativeRanges(html) {
+  const ranges = [];
+  const re = /<(section|div|aside|pre)\b([^>]*)>/gi;
+  for (let m; (m = re.exec(html));) {
+    const attrs = m[2];
+    if (!/class="[^"]*\b(note|example|informative|ednote|issue)\b/.test(attrs) && !/\bid="(abstract|sotd|introduction|conformance-introduction)"/.test(attrs)) continue;
+    // find matching close by depth counting of the same tag
+    const tag = m[1].toLowerCase();
+    const open = new RegExp(`<${tag}\\b|</${tag}>`, 'gi');
+    open.lastIndex = m.index + 1;
+    let depth = 1; let end = html.length;
+    for (let t; (t = open.exec(html));) {
+      depth += t[0].startsWith('</') ? -1 : 1;
+      if (depth === 0) { end = t.index; break; }
+    }
+    ranges.push([m.index, end]);
+  }
+  return ranges;
+}
+
+/** End of a block whose closing tag may be omitted (HTML allows it for li, p, dd, dt, td). */
+function blockEnd(html, start, tag, from) {
+  const candidates = [html.indexOf(`</${tag}>`, from)];
+  const reopen = new RegExp(`<${tag}\\b`, 'gi'); reopen.lastIndex = from; const r = reopen.exec(html); if (r) candidates.push(r.index);
+  for (const t of ['</ul>', '</ol>', '</table>', '<section', '</section>', '<pre', '<div']) { const i = html.indexOf(t, from); if (i >= 0) candidates.push(i); }
+  if (tag !== 'li') { const i = html.indexOf('<ul', from); if (i >= 0) candidates.push(i); const j = html.indexOf('<ol', from); if (j >= 0) candidates.push(j); }
+  return Math.min(...candidates.filter((i) => i >= 0));
+}
+
+/** Text of the list that immediately follows a statement ending in ':' (its items carry the obligation). */
+function listAfter(html, from) {
+  const m = /^\s*(?:<\/[a-z0-9]+>\s*)*<(ul|ol)\b/i.exec(html.slice(from, from + 400));
+  if (!m) return '';
+  const open = from + html.slice(from).search(/<(ul|ol)\b/i);
+  const close = html.indexOf(`</${m[1].toLowerCase()}>`, open);
+  return html.slice(open, close).split(/<li\b[^>]*>/i).slice(1).map((li) => `[${decode(li)}]`).join(' ');
+}
+
+function extract(module) {
+  const file = join(root, 'vendor', 'dtcg-2025.10', `${module}.html`);
+  const html = readFileSync(file, 'utf8');
+  const body = html.slice(html.indexOf('<body'));
+  const informative = informativeRanges(body);
+  const sections = [];
+  for (const m of body.matchAll(/<(section|h[2-6])\b[^>]*\bid="([^"]+)"/gi)) sections.push([m.index, m[2]]);
+  const blocks = new Map();
+  for (const m of body.matchAll(/<em class="rfc2119"[^>]*>([^<]+)<\/em>/g)) {
+    let start = -1; let tag = '';
+    BLOCK_OPEN.lastIndex = 0;
+    for (let b; (b = BLOCK_OPEN.exec(body)) && b.index < m.index;) { start = b.index; tag = b[1].toLowerCase(); }
+    if (start < 0) continue;
+    const end = blockEnd(body, start, tag, m.index);
+    const key = start;
+    let text = decode(body.slice(start, end));
+    if (text.endsWith(':')) text += ` ${listAfter(body, end)}`;
+    const entry = blocks.get(key) ?? { start, text: text.trim(), keywords: new Set() };
+    entry.keywords.add(m[1].trim());
+    blocks.set(key, entry);
+  }
+  const out = [];
+  const counters = {};
+  for (const b of [...blocks.values()].sort((x, y) => x.start - y.start)) {
+    const section = sections.filter(([i]) => i < b.start).at(-1)?.[1] ?? 'top';
+    const isInformative = informative.some(([s, e]) => b.start > s && b.start < e);
+    counters[section] = (counters[section] ?? 0) + 1;
+    out.push({
+      id: `${MODULES[module]}.${section}.${counters[section]}`,
+      module,
+      section,
+      keywords: [...b.keywords].sort(),
+      informative: isInformative,
+      text: b.text,
+    });
+  }
+  return { file: `vendor/dtcg-2025.10/${module}.html`, sha256: createHash('sha256').update(html).digest('hex'), statements: out };
+}
+
+const result = { $comment: 'Generated by scripts/conformance/extract-normative.mjs from the vendored DTCG 2025.10 Final Community Group Reports. Do not edit.', edition: '2025.10', sources: {}, statements: [] };
+for (const module of Object.keys(MODULES)) {
+  const r = extract(module);
+  result.sources[module] = { url: `https://www.designtokens.org/tr/2025.10/${module}/`, file: r.file, sha256: r.sha256 };
+  result.statements.push(...r.statements);
+}
+const target = join(root, 'contracts', 'dtcg-normative-statements.json');
+const json = `${JSON.stringify(result, null, 2)}\n`;
+if (process.argv.includes('--check')) {
+  const current = readFileSync(target, 'utf8');
+  if (current !== json) { console.error('FAIL contracts/dtcg-normative-statements.json is stale; run scripts/conformance/extract-normative.mjs'); process.exit(1); }
+  console.log(`PASS normative statements up to date (${result.statements.length})`);
+} else {
+  writeFileSync(target, json);
+  console.log(`wrote ${result.statements.length} statements`);
+}
