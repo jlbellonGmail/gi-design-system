@@ -1,0 +1,92 @@
+// Postgres adapter. Each operation runs in a transaction as the non-privileged role gi_branding_app with
+// app.tenant_id set transaction-locally, so row level security (migrations/001) isolates tenants in the database,
+// independently of the service checks. Works with PGlite (tests, local) and any client exposing the same shape.
+import { ConflictError, type BrandingRepository, type Draft, type Pointer, type Revision, type StoredArtifact, type TenantTx } from './repository.ts';
+
+export interface SqlTx { query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{ rows: T[]; affectedRows?: number }> }
+export interface SqlClient extends SqlTx { transaction<T>(fn: (tx: SqlTx) => Promise<T>): Promise<T> }
+
+export function postgresRepository(db: SqlClient, options: { role?: string } = {}): BrandingRepository {
+  const role = options.role ?? 'gi_branding_app';
+  if (!/^[a-z_][a-z0-9_]*$/.test(role)) throw new Error('invalid role');
+  return {
+    withTenant(tenantId, fn) {
+      return db.transaction(async (q) => {
+        await q.query('select set_config($1, $2, true)', ['app.tenant_id', tenantId]);
+        await q.query(`set local role ${role}`);
+        const tx: TenantTx = {
+          async saveDraft(d: Draft) {
+            await q.query(`insert into theme_draft (id, tenant_id, spec, created_by) values ($1, $2, $3, $4)
+              on conflict (id) do update set spec = excluded.spec, updated_at = now()`, [d.id, d.tenantId, JSON.stringify(d.spec), d.createdBy]);
+          },
+          async getDraft(id) {
+            const r = await q.query<{ id: string; tenant_id: string; spec: Draft['spec']; created_by: string }>('select id, tenant_id, spec, created_by from theme_draft where id = $1', [id]);
+            const x = r.rows[0];
+            return x && { id: x.id, tenantId: x.tenant_id, spec: x.spec, createdBy: x.created_by };
+          },
+          async nextRevision() {
+            const r = await q.query<{ n: number }>('select coalesce(max(revision), 0) + 1 as n from theme_revision');
+            return Number(r.rows[0]!.n);
+          },
+          async insertRevision(rev: Revision, arts: StoredArtifact[]) {
+            try {
+              await q.query(`insert into theme_revision (tenant_id, revision, schema_version, token_version, spec_json, manifest, manifest_hash, created_by)
+                values ($1, $2, $3, $4, $5, $6, $7, $8)`, [rev.tenantId, rev.revision, rev.spec.schemaVersion, rev.manifest.tokenVersion, JSON.stringify(rev.spec), JSON.stringify(rev.manifest), rev.manifest.contentHash, rev.createdBy]);
+            } catch (e) {
+              if (String((e as Error).message).includes('duplicate key')) throw new ConflictError('revision exists');
+              throw e;
+            }
+            for (const a of arts) {
+              await q.query('insert into theme_artifact (tenant_id, revision, path, media_type, sha256, bytes, content) values ($1, $2, $3, $4, $5, $6, $7)',
+                [rev.tenantId, rev.revision, a.path, a.mediaType, a.sha256, a.bytes, a.content]);
+            }
+          },
+          async getRevision(n) {
+            const r = await q.query<{ tenant_id: string; revision: number; spec_json: Revision['spec']; manifest: Revision['manifest']; created_by: string }>('select tenant_id, revision, spec_json, manifest, created_by from theme_revision where revision = $1', [n]);
+            const x = r.rows[0];
+            return x && { tenantId: x.tenant_id, revision: x.revision, spec: x.spec_json, manifest: x.manifest, createdBy: x.created_by };
+          },
+          async listRevisions() {
+            const r = await q.query<{ revision: number; manifest_hash: string; created_by: string }>('select revision, manifest_hash, created_by from theme_revision order by revision');
+            return r.rows.map((x) => ({ revision: x.revision, manifestHash: x.manifest_hash, createdBy: x.created_by }));
+          },
+          async getArtifact(n, path) {
+            const r = await q.query<StoredArtifact & { media_type: string }>('select path, media_type, sha256, bytes, content from theme_artifact where revision = $1 and path = $2', [n, path]);
+            const x = r.rows[0];
+            return x && { path: x.path, mediaType: x.media_type, sha256: x.sha256, bytes: x.bytes, content: x.content };
+          },
+          async getPointer() {
+            const r = await q.query<{ tenant_id: string; active_revision: number; previous_revision: number | null }>('select tenant_id, active_revision, previous_revision from tenant_theme_pointer');
+            const x = r.rows[0];
+            return x && { tenantId: x.tenant_id, activeRevision: x.active_revision, previousRevision: x.previous_revision };
+          },
+          async setPointer(next, expected, actor): Promise<Pointer> {
+            // Compare-and-set: the row is locked and the expected active revision checked in the same statement.
+            const cur = await q.query<{ active_revision: number }>('select active_revision from tenant_theme_pointer for update');
+            const active = cur.rows[0]?.active_revision ?? null;
+            if (active !== expected) throw new ConflictError(`expected ${expected}, active ${active}`);
+            if (active === null) {
+              try {
+                await q.query('insert into tenant_theme_pointer (tenant_id, active_revision, previous_revision, updated_by) values ($1, $2, null, $3)', [tenantId, next, actor]);
+              } catch (e) {
+                if (String((e as Error).message).includes('duplicate key')) throw new ConflictError('first activation raced');
+                throw e;
+              }
+            } else {
+              await q.query('update tenant_theme_pointer set active_revision = $1, previous_revision = $2, updated_by = $3, updated_at = now() where active_revision = $2', [next, active, actor]);
+            }
+            return { tenantId, activeRevision: next, previousRevision: active };
+          },
+          async audit(e) {
+            await q.query('insert into theme_audit (tenant_id, actor, action, revision, detail) values ($1, $2, $3, $4, $5)', [e.tenantId, e.actor, e.action, e.revision, JSON.stringify(e.detail)]);
+          },
+          async listAudit() {
+            const r = await q.query<{ tenant_id: string; actor: string; action: never; revision: number | null; detail: Record<string, unknown> }>('select tenant_id, actor, action, revision, detail from theme_audit order by id');
+            return r.rows.map((x) => ({ tenantId: x.tenant_id, actor: x.actor, action: x.action, revision: x.revision, detail: x.detail }));
+          },
+        };
+        return fn(tx);
+      });
+    },
+  };
+}

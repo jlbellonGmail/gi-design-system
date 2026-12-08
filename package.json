@@ -11,7 +11,8 @@
     "packages/dtcg",
     "packages/theme-build",
     "packages/tokens",
-    "packages/theme-engine"
+    "packages/theme-engine",
+    "packages/branding"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",

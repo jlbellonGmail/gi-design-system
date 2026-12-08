@@ -6,11 +6,11 @@ Fuente única del estado del proyecto. Las seis etapas E0–E5 provienen de la s
 
 | Dato | Valor |
 | --- | --- |
-| Etapa actual | **Etapa 4 de 6 — E3 branding**. E1 tiene la parte técnica completa y está bloqueada por la tabla Crimson; E2 terminó. |
+| Etapa actual | **Etapa 5 de 6 — E4 consumidor piloto**. E1 y E3 tienen la parte técnica completa y están bloqueadas (tabla Crimson y backend real, respectivamente); E2 terminó. |
 | Terminadas | E0 y E2 (2 de 6). |
-| Pendientes | E1 (bloqueada por la tabla Crimson), E3, E4, E5. |
+| Pendientes | E1 (bloqueada por la tabla Crimson), E3 (bloqueada por el backend real), E4, E5. |
 | Paso actual | Ejecución autónoma E1–E5 en la rama `milestone/e1-e5-implementacion`; cierre con PR a `main` sin fusionar. |
-| Próximo paso | Branding por tenant (E3). |
+| Próximo paso | Consumidor piloto (E4). |
 | Bloqueos | Tabla GI Crimson aprobada y texto de DESIGN-01: no encontrados en Drive, Gmail ni repositorios locales. La marca `gi` usa una paleta PROVISIONAL rotulada como tal. |
 | Último commit de referencia | Se consulta con `git log -1`; no se copia aquí para no desactualizarlo. |
 
@@ -31,8 +31,8 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
 | 1 | E0 — esta etapa | Baseline, investigación, arquitectura, repo y adopción verificable donde el entorno lo permita. | Propuesta revisable y estado real, sin publicar un motor ficticio. | Terminada |
 | 2 | E1 — contrato y build | Conformidad completa DTCG 2025.10, tabla Crimson recuperada, esquemas GI, ownership, resolver completo y CSS/JSON. | Matriz normativa completa en PASS + build reproducible + cuatro temas GI accesibles. | Bloqueada: técnica completa, falta la tabla Crimson |
 | 3 | E2 — motor web | Runtime, SSR, preferencias, scopes, cache y fallback. | Dos marcas simultáneas, cuatro contextos de color y pruebas de aislamiento/cambio/fallo. | Terminada |
-| 4 | E3 — branding | Borrador, preview, revisión publicada y rollback en backend existente. | Aislamiento por tenant y publicación accesible, atómica y auditable. | En curso |
-| 5 | E4 — consumidor piloto | Botón, campo, tabla ARS/USD y diálogo en un módulo GI. | Consumo del paquete real, accesibilidad y compatibilidad con versión previa. | Pendiente |
+| 4 | E3 — branding | Borrador, preview, revisión publicada y rollback en backend existente. | Aislamiento por tenant y publicación accesible, atómica y auditable. | Bloqueada: adaptador local completo, falta la integración con el backend existente |
+| 5 | E4 — consumidor piloto | Botón, campo, tabla ARS/USD y diálogo en un módulo GI. | Consumo del paquete real, accesibilidad y compatibilidad con versión previa. | En curso |
 | 6 | E5 — nativo | Un adaptador y consumidor por plataforma requerida. | Build/test en su entorno y declaración honesta de capacidades. | Pendiente |
 
 Para cerrar E1/E2 no hace falta desarrollar todos los componentes, un editor visual ni todas las plataformas. Sí hace falta que cada garantía declarada tenga evidencia del alcance implementado.
@@ -58,6 +58,13 @@ Para cerrar E1/E2 no hace falta desarrollar todos los componentes, un editor vis
 - SSR: 90 respuestas concurrentes de tres tenants sin cruces; hidratación con el mismo contexto y sin errores de consola.
 - G10 (Chromium 159, Windows, 12 núcleos): motor 4.218 B gzip (presupuesto 8 KiB); CSS por contexto ≈2,5 KiB gzip (presupuesto 20 KiB); cambio precargado con 1.000 nodos, p95 36,8 ms hasta el siguiente frame (presupuesto 50 ms). Evidencia en `acceptance/evidence/g10-performance.json`.
 
+### Evidencia de E3
+
+- `@gi/branding`: ThemeSpecV1 validada con Ajv; generador de paleta `gi-seed-v1` determinista y versionado; borrador, preview (compila sin publicar), publicación atómica de una revisión inmutable con activación compare-and-set, rollback por puntero sin regenerar y auditoría append-only.
+- Migración `001_theme_branding.sql`: RLS con FORCE en las cinco tablas, rol de aplicación sin bypass, triggers de inmutabilidad. Probada con PGlite 0.6.0 (Postgres en proceso, Apache-2.0).
+- Pruebas (12/12) que corren igual en el repositorio en memoria y en Postgres: ciclo completo con rollback a los mismos bytes, publicación concurrente (gana exactamente una), una revisión que falla contraste no se publica ni altera la activa, A no lee ni activa nada de B, y RLS directo en SQL (lecturas, escrituras cruzadas, sesión sin tenant, inmutabilidad).
+- Pendiente: integración con el backend GI existente (Supabase o el que corresponda) y su autenticación real. No hay un backend de desarrollo autorizado; la política RLS para `auth.jwt()` está documentada en la migración y no se probó.
+
 ## Pendientes reales
 
 Se conservan todos; ninguno se da por resuelto sin evidencia.
@@ -67,7 +74,7 @@ Se conservan todos; ninguno se da por resuelto sin evidencia.
 | Recuperar la tabla exacta GI Crimson y el texto íntegro de DESIGN-01 | E1 | La recuperación parcial no prueba ausencia en el chat original. Ningún valor ilustrativo la sustituye. Bloquea la primera release. |
 | Style Dictionary | — | No se adoptó: 99/220 en la suite Format y sin Resolver. La matriz completa la cubre `@gi/dtcg`. |
 | Reemplazar la paleta PROVISIONAL de `gi` por la tabla aprobada | E1 | La release estable queda bloqueada por G12 mientras siga provisional. |
-| Theme Engine, branding, consumidor piloto y adaptadores nativos | E2–E5 | Sin implementar. |
+| Integración de branding con el backend existente | E3 | Requiere un backend de desarrollo autorizado, su esquema de autenticación y el almacenamiento de artefactos (Supabase Storage o equivalente). |
 | Integración continua | E1 | No se configuró el workflow reusable `l3-consumer.yml`. |
 | Protección de rama | — | GitHub responde HTTP 403 en repos privados sin plan de pago. No se contrata (cero costos). El gate humano depende del procedimiento. |
 | Independent Review | E1 en adelante | No realizada. Debe hacerla un revisor distinto del builder, con evidencia identificable. La revisión de consistencia propia no cuenta. |

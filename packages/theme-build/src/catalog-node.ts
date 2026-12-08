@@ -29,6 +29,8 @@ export function loadCatalogFromRepo(root: string): Catalog {
       ownership: read(join(root, 'contracts/ownership.json')) as never,
       conventions: read(join(root, 'contracts/gi-conventions.json')) as never,
       contrastPairs: read(join(root, 'contracts/contrast-pairs.json')) as never,
+      themeSpecSchema: read(join(root, 'contracts/schemas/theme-spec.schema.json')),
+      themeManifestSchema: read(join(root, 'contracts/schemas/theme-manifest.schema.json')),
     },
     brands,
   };
