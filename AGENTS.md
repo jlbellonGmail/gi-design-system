@@ -10,15 +10,17 @@ Leer README.md, docs/design/BASELINE.md y docs/design/DESIGN-03.md. DESIGN-03 re
 - No atribuir a la paleta aprobada los valores ilustrativos de los ejemplos. Recuperar la tabla exacta antes de la primera release.
 - Recuperar la fuente estratégica original desde DESIGN-01, tal como indicó José Luis; la recuperación parcial no demuestra ausencia en ese chat.
 - DTCG 2025.10 debe estar completo: matriz normativa de Format, Color y Resolver con todas las obligaciones aplicables probadas. Las convenciones GI no recortan el estándar. Style Dictionary es un candidato condicionado a cerrar sus brechas.
-- El repositorio definitivo debe estar en D:\Proyectos\gi-design-system. No cambiar ese destino por conveniencia; registrar cualquier bloqueo técnico de la sesión y conservar la copia provisional.
+- El repositorio definitivo está en D:\Proyectos\gi-design-system, con remoto privado jlbellonGmail/gi-design-system. No cambiar ese destino por conveniencia. C:\workspace\gi-design-system es solo un respaldo; no publicar cambios en él.
 - Cero costos adicionales de licenciamiento; no introducir dependencias premium obligatorias. Verificar licencia de las versiones efectivamente distribuidas.
 - Validar aislamiento multi-tenant y accesibilidad en comportamientos observables.
 - Mantener separadas las decisiones aprobadas, propuestas, ejemplos y resultados ejecutados.
-- No inventar comandos ni evidencias de AI-NATIVE. Su adopción requiere verificaciones oficiales y un lock generado por el bootstrap.
+- No inventar comandos ni evidencias de AI-NATIVE. Está adoptado en v4.0.2 con el perfil static-site; `ai-native.lock.json` y `.ai-native/` los gestiona el bootstrap y no se editan a mano. Las actualizaciones se hacen con `ai-native upgrade` y solo a releases estables verificadas.
 - Máxima rigurosidad en las garantías, mínima burocracia en la ejecución.
 
 ## Verificación de esta etapa
 
 `node scripts/validate-design.mjs`
+
+Controles de AI-NATIVE: `node .ai-native/ai-native.mjs status --check` y `node .ai-native/ai-native.mjs l3 --base origin/main --require-base --cache ~/.ai-native/cache`.
 
 Este comando valida los ejemplos y la integridad documental. No prueba un Theme Engine productivo ni certifica conformidad DTCG/WCAG.
