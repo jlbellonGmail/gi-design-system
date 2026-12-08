@@ -6,11 +6,11 @@ Fuente única del estado del proyecto. Las seis etapas E0–E5 provienen de la s
 
 | Dato | Valor |
 | --- | --- |
-| Etapa actual | **Etapa 5 de 6 — E4 consumidor piloto**. E1 y E3 tienen la parte técnica completa y están bloqueadas (tabla Crimson y backend real, respectivamente); E2 terminó. |
+| Etapa actual | **Etapa 6 de 6 — E5 adaptadores nativos**. E1, E3 y E4 tienen la parte técnica completa y están bloqueadas por decisiones o accesos externos (tabla Crimson, backend real y módulo GI real); E2 terminó. |
 | Terminadas | E0 y E2 (2 de 6). |
-| Pendientes | E1 (bloqueada por la tabla Crimson), E3 (bloqueada por el backend real), E4, E5. |
+| Pendientes | E1 (tabla Crimson), E3 (backend real), E4 (módulo GI real), E5. |
 | Paso actual | Ejecución autónoma E1–E5 en la rama `milestone/e1-e5-implementacion`; cierre con PR a `main` sin fusionar. |
-| Próximo paso | Consumidor piloto (E4). |
+| Próximo paso | Adaptadores nativos (E5). |
 | Bloqueos | Tabla GI Crimson aprobada y texto de DESIGN-01: no encontrados en Drive, Gmail ni repositorios locales. La marca `gi` usa una paleta PROVISIONAL rotulada como tal. |
 | Último commit de referencia | Se consulta con `git log -1`; no se copia aquí para no desactualizarlo. |
 
@@ -32,7 +32,7 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
 | 2 | E1 — contrato y build | Conformidad completa DTCG 2025.10, tabla Crimson recuperada, esquemas GI, ownership, resolver completo y CSS/JSON. | Matriz normativa completa en PASS + build reproducible + cuatro temas GI accesibles. | Bloqueada: técnica completa, falta la tabla Crimson |
 | 3 | E2 — motor web | Runtime, SSR, preferencias, scopes, cache y fallback. | Dos marcas simultáneas, cuatro contextos de color y pruebas de aislamiento/cambio/fallo. | Terminada |
 | 4 | E3 — branding | Borrador, preview, revisión publicada y rollback en backend existente. | Aislamiento por tenant y publicación accesible, atómica y auditable. | Bloqueada: adaptador local completo, falta la integración con el backend existente |
-| 5 | E4 — consumidor piloto | Botón, campo, tabla ARS/USD y diálogo en un módulo GI. | Consumo del paquete real, accesibilidad y compatibilidad con versión previa. | En curso |
+| 5 | E4 — consumidor piloto | Botón, campo, tabla ARS/USD y diálogo en un módulo GI. | Consumo del paquete real, accesibilidad y compatibilidad con versión previa. | Bloqueada: piloto independiente completo, falta un módulo GI real donde integrarlo |
 | 6 | E5 — nativo | Un adaptador y consumidor por plataforma requerida. | Build/test en su entorno y declaración honesta de capacidades. | Pendiente |
 
 Para cerrar E1/E2 no hace falta desarrollar todos los componentes, un editor visual ni todas las plataformas. Sí hace falta que cada garantía declarada tenga evidencia del alcance implementado.
@@ -65,6 +65,16 @@ Para cerrar E1/E2 no hace falta desarrollar todos los componentes, un editor vis
 - Pruebas (12/12) que corren igual en el repositorio en memoria y en Postgres: ciclo completo con rollback a los mismos bytes, publicación concurrente (gana exactamente una), una revisión que falla contraste no se publica ni altera la activa, A no lee ni activa nada de B, y RLS directo en SQL (lecturas, escrituras cruzadas, sesión sin tenant, inmutabilidad).
 - Pendiente: integración con el backend GI existente (Supabase o el que corresponda) y su autenticación real. No hay un backend de desarrollo autorizado; la política RLS para `auth.jwt()` está documentada en la migración y no se probó.
 
+### Evidencia de E4
+
+- `apps/pilot` instala `@gi/tokens`, `@gi/theme-engine` y `@gi/components` desde tarballs de `npm pack` (el build falla si encuentra enlaces de workspace) y se empaqueta con esbuild. Datos de negocio ficticios.
+- `@gi/components`: botón (primario, secundario, ícono, deshabilitado), campo con error enlazado por `aria-describedby`, tabla ARS/USD con `Intl` es-AR y cifras tabulares, diálogo nativo con retorno de foco. Solo consume variables `sys`/`comp` publicadas (prueba G02).
+- Fuentes OFL servidas localmente (Inter, Geist, Noto Sans Arabic/Hebrew/JP 5.3.0) e íconos Lucide (lucide-static 1.78.0, ISC). Versiones con al menos dos semanas de publicadas.
+- Administración de marca contra la API de desarrollo (PGlite + RLS, sesión simulada): borrador, preview en scope aislado, publicación, segunda revisión y rollback.
+- Playwright + axe-core (WCAG 2.2 AA) en Chromium, Firefox y WebKit: 43 pasan y 2 se omiten (forced-colors solo se emula en Chromium). Cubre las tres marcas en los cuatro contextos de color y el diálogo abierto; foco visible por teclado; error de campo; trampa y retorno de foco; reflow a 320 px; espaciado de texto (WCAG 1.4.12); RTL árabe y japonés; motion; forced-colors; dos marcas a la vez; persistencia de preferencias; publicación y rollback; rechazo por contraste; aislamiento de API entre tenants.
+- G09: `scripts/gates/api-diff.mjs` compara el build con `contracts/baseline/api.json` (162 nombres de token, 3492 declaraciones CSS de 15 artefactos y exports de runtime). Una eliminación o un cambio de tipo es breaking salvo con versión mayor. No existe una versión previa publicada: la línea base es 0.1.0 y la compatibilidad con una versión anterior real queda por probar en la primera actualización.
+- Pendiente: integrar el piloto en un módulo GI real. No hay acceso autorizado a un módulo GI.
+
 ## Pendientes reales
 
 Se conservan todos; ninguno se da por resuelto sin evidencia.
@@ -74,6 +84,7 @@ Se conservan todos; ninguno se da por resuelto sin evidencia.
 | Recuperar la tabla exacta GI Crimson y el texto íntegro de DESIGN-01 | E1 | La recuperación parcial no prueba ausencia en el chat original. Ningún valor ilustrativo la sustituye. Bloquea la primera release. |
 | Style Dictionary | — | No se adoptó: 99/220 en la suite Format y sin Resolver. La matriz completa la cubre `@gi/dtcg`. |
 | Reemplazar la paleta PROVISIONAL de `gi` por la tabla aprobada | E1 | La release estable queda bloqueada por G12 mientras siga provisional. |
+| Módulo GI real para el piloto | E4 | Requiere elegir el módulo y acceso a su repositorio. |
 | Integración de branding con el backend existente | E3 | Requiere un backend de desarrollo autorizado, su esquema de autenticación y el almacenamiento de artefactos (Supabase Storage o equivalente). |
 | Integración continua | E1 | No se configuró el workflow reusable `l3-consumer.yml`. |
 | Protección de rama | — | GitHub responde HTTP 403 en repos privados sin plan de pago. No se contrata (cero costos). El gate humano depende del procedimiento. |

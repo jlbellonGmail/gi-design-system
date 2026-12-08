@@ -10,3 +10,6 @@ Thumbs.db
 test-results/
 playwright-report/
 acceptance/evidence/playwright-results.json
+.packs/
+apps/pilot/node_modules/
+apps/pilot/package-lock.json

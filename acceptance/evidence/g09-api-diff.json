@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "baseline": "0.1.0",
+  "current": "0.1.0",
+  "summary": {
+    "removedTokens": 0,
+    "addedTokens": 0,
+    "typeChanged": 0,
+    "valueChanges": 0,
+    "removedExports": 0,
+    "addedExports": 0
+  },
+  "breaking": [],
+  "addedTokens": [],
+  "addedExports": [],
+  "cssChanged": []
+}

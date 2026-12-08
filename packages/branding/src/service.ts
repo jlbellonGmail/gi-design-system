@@ -36,6 +36,8 @@ export function createBrandingService({ repository, catalog, newId = () => crypt
     if (write && !actor.roles.includes(ADMIN_ROLE)) throw new BrandingError('FORBIDDEN', `role ${ADMIN_ROLE} required`);
   };
   const checkSpec = (actor: Actor, spec: unknown): ThemeSpecV1 => {
+    // Authorization first: callers without the role get no feedback about the spec.
+    if (!actor.roles.includes(ADMIN_ROLE)) throw new BrandingError('FORBIDDEN', `role ${ADMIN_ROLE} required`);
     if (!validate(spec)) throw new BrandingError('INVALID_SPEC', 'spec does not match ThemeSpecV1', (validate.errors ?? []).map((e) => ({ path: e.instancePath || '/', message: e.message ?? '' })));
     const s = spec as ThemeSpecV1;
     can(actor, s.tenantId, true);

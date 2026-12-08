@@ -12,16 +12,20 @@
     "packages/theme-build",
     "packages/tokens",
     "packages/theme-engine",
-    "packages/branding"
+    "packages/branding",
+    "packages/components"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
-    "test": "npm run build && node --conditions=gi-source --test \"packages/*/test/*.test.ts\"",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run build && node --conditions=gi-source --test \"packages/*/test/*.test.ts\" \"scripts/gates/test/*.test.mjs\"",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p apps/pilot",
     "gate:g01": "node scripts/conformance/run.mjs",
     "validate:design": "node scripts/validate-design.mjs",
     "test:e2e": "playwright test",
-    "dev": "node scripts/dev-server.mjs"
+    "dev": "node scripts/dev-server.mjs",
+    "build:pilot": "node apps/pilot/scripts/build.mjs",
+    "gate:api-diff": "node scripts/gates/api-diff.mjs",
+    "demo": "npm run build && npm run build:pilot && node scripts/dev-server.mjs --port 4173"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
