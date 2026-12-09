@@ -48,8 +48,15 @@ export function closure(pkgJson, top) {
 export function inventory() {
   const distributed = {};
   for (const p of ['dtcg', 'theme-build', 'tokens', 'theme-engine', 'components', 'branding']) distributed[`@gi/${p}`] = closure(join(root, 'packages', p, 'package.json'), root);
+  // The pilot bundle is distributed too: without its installed tree the inventory is incomplete, which is a FAIL.
+  const problems = [];
   const pilot = join(root, 'apps/pilot/package.json');
   if (existsSync(join(root, 'apps/pilot/node_modules'))) distributed['apps/pilot (bundle)'] = closure(pilot, join(root, 'apps/pilot'));
+  else problems.push('apps/pilot: dependencies not installed (run npm run build:pilot); the bundle tree cannot be inventoried');
+  // Every third-party package in the pilot bundle ships its full license text next to the bundle.
+  for (const x of distributed['apps/pilot (bundle)'] ?? []) {
+    if (!x.own && !existsSync(join(root, 'apps/pilot/dist/licenses', `${x.name.replace('/', '__')}.LICENSE.txt`))) problems.push(`apps/pilot: no license text for ${x.name} in dist/licenses`);
+  }
   const tooling = [];
   const rootPkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   const devNames = new Set(Object.keys(rootPkg.devDependencies ?? {}));
@@ -70,7 +77,6 @@ export function inventory() {
     { name: 'Android SDK platform', version: 'android-31', license: 'Android Software Development Kit License', use: 'compilación del consumidor Android (local)' },
     { name: 'Playwright browsers', version: 'chromium-1255, firefox-1572, webkit-2388', license: 'BSD-3-Clause / MPL-2.0 / BSD-2-Clause (navegadores de prueba)', use: 'G06/G07/G10' },
   ];
-  const problems = [];
   for (const [k, list] of Object.entries(distributed)) for (const x of list) if (!x.own && !accepted(x.license)) problems.push(`${k}: ${x.name}@${x.version} — ${x.license}`);
   const toolingFlags = tooling.filter((x) => !accepted(x.license)).map((x) => `${x.name}@${x.version} — ${x.license}`);
   return { distributed, tooling, toolchains, problems, toolingFlags };
@@ -81,7 +87,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const status = inv.problems.length ? 'FAIL' : 'PASS';
   const summary = Object.fromEntries(Object.entries(inv.distributed).map(([k, l]) => [k, l.filter((x) => !x.own).map((x) => `${x.name}@${x.version} ${x.license}`)]));
   mkdirSync(join(root, 'acceptance/evidence'), { recursive: true });
-  writeFileSync(join(root, 'acceptance/evidence/g11-licenses.json'), `${JSON.stringify({ gate: 'G11', status, allowed: [...ALLOWED], distributedThirdParty: summary, problems: inv.problems, tooling: inv.tooling, toolingFlags: inv.toolingFlags, toolchains: inv.toolchains, paidServices: 'ninguno' }, null, 2)}\n`);
+  writeFileSync(join(root, 'acceptance/evidence/g11-licenses.json'), `${JSON.stringify({ gate: 'G11', status, allowed: [...ALLOWED], distributedThirdParty: summary, problems: inv.problems, tooling: inv.tooling, toolingFlags: inv.toolingFlags, toolchains: inv.toolchains, paidServices: { declared: 'ninguno', verification: 'declaración del inventario: no hay una comprobación automática de servicios contratados' } }, null, 2)}\n`);
   console.log(`G11 licenses: ${status}`);
   for (const [k, l] of Object.entries(summary)) console.log(`  ${k}: ${l.length ? l.join(', ') : '(sin terceros)'}`);
   if (inv.problems.length) console.log(`  problems:\n    ${inv.problems.join('\n    ')}`);

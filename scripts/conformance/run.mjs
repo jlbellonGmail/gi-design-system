@@ -47,7 +47,15 @@ for (const s of statements) {
   const lv = level(s.keywords);
   let status;
   if (!ALLOWED.has(e.applicability)) fail.push(`${s.id}: unknown applicability ${e.applicability}`);
-  if (e.applicability === 'definition' || e.applicability === 'informative') status = 'INFORMATIVE';
+  if (e.applicability === 'definition' || e.applicability === 'informative') {
+    // Only statements the vendored report marks informative (note, example, informative section) may be informative,
+    // and only the BCP 14 boilerplate of the conformance sections may be a definition.
+    if (e.applicability === 'informative' && !s.informative) fail.push(`${s.id}: normative statement classified informative`);
+    if (e.applicability === 'definition' && !/\.x\d+-conformance\.\d+$/.test(s.id)) fail.push(`${s.id}: only conformance-section boilerplate may be a definition`);
+    // Tests tagged on an informative statement still have to pass.
+    if (tests.some((t) => t.status !== 'PASS')) fail.push(`${s.id}: ${tests.filter((t) => t.status !== 'PASS').map((t) => `${t.name} ${t.status}`).join('; ')}`);
+    status = 'INFORMATIVE';
+  }
   else if (e.applicability === 'not-applicable') {
     if (!e.reason) fail.push(`${s.id}: not-applicable without a reason`);
     if (lv === 'MUST' && !s.informative) fail.push(`${s.id}: a MUST statement cannot be not-applicable`);

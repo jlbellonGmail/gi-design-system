@@ -76,6 +76,11 @@
       "license": "MIT"
     },
     {
+      "name": "pg",
+      "version": "8.23.1",
+      "license": "MIT"
+    },
+    {
       "name": "typescript",
       "version": "7.0.2",
       "license": "Apache-2.0"
@@ -121,5 +126,8 @@
       "use": "G06/G07/G10"
     }
   ],
-  "paidServices": "ninguno"
+  "paidServices": {
+    "declared": "ninguno",
+    "verification": "declaración del inventario: no hay una comprobación automática de servicios contratados"
+  }
 }

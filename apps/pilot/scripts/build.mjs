@@ -60,7 +60,14 @@ for (const [pkg, files] of FONTS) {
 }
 writeFileSync(join(dist, 'fonts', 'fonts.css'), fontCss);
 const notice = FONTS.map(([p]) => `${p}@${JSON.parse(readFileSync(join(nm, p, 'package.json'), 'utf8')).version} — OFL-1.1`).concat(`lucide-static@${JSON.parse(readFileSync(join(nm, 'lucide-static/package.json'), 'utf8')).version} — ISC`);
-writeFileSync(join(dist, 'NOTICE.txt'), `Piloto GI — datos ficticios.\n${notice.join('\n')}\n`);
+// Third-party notices: the full license text and copyright of every distributed font and icon package (OFL-1.1 §2, ISC).
+mkdirSync(join(dist, 'licenses'), { recursive: true });
+for (const p of [...FONTS.map(([name]) => name), 'lucide-static']) {
+  const file = readdirSync(join(nm, p)).find((f) => /^(licen[cs]e|copying)(\.(md|txt))?$/i.test(f));
+  if (!file) throw new Error(`${p}: no license file to distribute`);
+  cpSync(join(nm, p, file), join(dist, 'licenses', `${p.replace('/', '__')}.LICENSE.txt`));
+}
+writeFileSync(join(dist, 'NOTICE.txt'), `Piloto GI — datos ficticios.\nTerceros distribuidos (texto completo de cada licencia en licenses/):\n${notice.join('\n')}\n`);
 const installed = Object.fromEntries(['tokens', 'theme-engine', 'components'].map((p) => [`@gi/${p}`, JSON.parse(readFileSync(join(nm, '@gi', p, 'package.json'), 'utf8')).version]));
 writeFileSync(join(dist, 'build-info.json'), `${JSON.stringify({ installed, fonts: readdirSync(join(dist, 'fonts')).length }, null, 2)}\n`);
 console.log(`pilot built from installed packages ${JSON.stringify(installed)}`);

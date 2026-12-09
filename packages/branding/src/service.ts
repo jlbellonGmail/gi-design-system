@@ -9,6 +9,7 @@ import { ConflictError, type AuditEntry, type BrandingRepository, type StoredArt
 
 export interface Actor { userId: string; tenantId: string; roles: readonly string[] }
 export const ADMIN_ROLE = 'branding-admin';
+export const RESERVED_TENANTS: ReadonlySet<string> = new Set(['gi']);
 
 export type BrandingErrorCode = 'FORBIDDEN' | 'NOT_FOUND' | 'INVALID_SPEC' | 'VERSION_INCOMPATIBLE' | 'REVISION_CONFLICT' | 'COMPILE_FAILED';
 export class BrandingError extends Error {
@@ -41,6 +42,11 @@ export function createBrandingService({ repository, catalog, newId = () => crypt
     if (!validate(spec)) throw new BrandingError('INVALID_SPEC', 'spec does not match ThemeSpecV1', (validate.errors ?? []).map((e) => ({ path: e.instancePath || '/', message: e.message ?? '' })));
     const s = spec as ThemeSpecV1;
     can(actor, s.tenantId, true);
+    // 'gi' names the GI base bundle ([data-gi-theme="gi"]); a tenant with that id would share its scope selector.
+    if (RESERVED_TENANTS.has(s.tenantId)) throw new BrandingError('INVALID_SPEC', `tenant id ${s.tenantId} is reserved`);
+    // Logos need tenant-scoped asset storage and ownership checks that do not exist yet: refuse them instead of ignoring them.
+    const brand = s.brand as Record<string, unknown>;
+    if (brand.logoLightAssetId !== undefined || brand.logoDarkAssetId !== undefined) throw new BrandingError('INVALID_SPEC', 'logos are not supported until tenant asset storage exists', [{ path: '/brand', message: 'logoLightAssetId/logoDarkAssetId not supported yet' }]);
     if (s.baseTokenVersion !== catalog.tokenVersion) throw new BrandingError('VERSION_INCOMPATIBLE', `baseTokenVersion ${s.baseTokenVersion} ≠ catalog ${catalog.tokenVersion}`);
     return s;
   };

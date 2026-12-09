@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // G08 native adapters: compiles the generated Kotlin and Swift sources of every tenant together with a golden-value
 // harness and runs it. A missing toolchain or runner yields BLOCKED, never PASS.
-//   node scripts/native/run.mjs [--platform android|swift|all]
+//   node scripts/native/run.mjs [--platform android|swift|all] [--require]
 // Toolchains (free, Apache-2.0): GI_KOTLINC (default ~/.cache/gi-toolchains/kotlin-2.4.21/kotlinc/bin/kotlinc),
 // GI_SWIFTC (default swiftc on PATH; on Windows the Ubuntu WSL toolchain ~/.cache/gi-toolchains/swift-6.4.3-*).
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -94,35 +94,57 @@ function swift(src = native, tag = 'golden') {
   };
 }
 
-// Negative control: one altered constant per language must produce exactly one failure (the harness is not vacuous).
+// Negative control: one altered constant of each kind (color, float, ms, int, string, list of strings, list of
+// floats) must produce exactly one failure each — the harness is not vacuous for any value kind it compares.
+const MUTATIONS = {
+  android: ['GiTheme.kt', [
+    [/(val light: GiThemeColors = GiThemeColors\([^\n]*?sysColorActionPrimaryBackground = )0x[0-9A-F]{8}L/, '0xFF010203L'],
+    [/(val sysSizeControlHeight: Float = )44\.0f/, '45.0f'],
+    [/(val sysMotionDurationShort: Long = )150L/, '151L'],
+    [/(val compButtonLabel: GiTextStyle = GiTextStyle\(fontFamily = listOf\("Inter Variable", )"Inter"/, '"Inter X"'],
+    [/(val compButtonLabel: GiTextStyle = GiTextStyle\([^\n]*?fontWeight = )500/, '600'],
+    [/(compButtonSecondaryBorder = GiBorder\(width = 1\.0f, color = 0x[0-9A-F]{8}L, style = )"solid"/, '"dashed"'],
+    [/(val compButtonTransition: GiTransition = GiTransition\(durationMs = 150L, delayMs = 0L, easing = listOf\()0\.2f/, '0.3f'],
+  ]],
+  ios: ['GiTheme.swift', [
+    [/(static let light = GiThemeColors\([^\n]*?sysColorActionPrimaryBackground: GiColor\(argb: )0x[0-9A-F]{8}/, '0xFF010203'],
+    [/(static let sysSizeControlHeight: Double = )44\.0/, '45.0'],
+    [/(static let sysMotionDurationShort: Double = )150\.0/, '151.0'],
+    [/(static let compButtonLabel: GiTextStyle = GiTextStyle\(fontFamily: \["Inter Variable", )"Inter"/, '"Inter X"'],
+    [/(static let compButtonLabel: GiTextStyle = GiTextStyle\([^\n]*?fontWeight: )500/, '600'],
+    [/(compButtonSecondaryBorder: GiBorder\(width: 1\.0, color: GiColor\(argb: 0x[0-9A-F]{8}\), style: )"solid"/, '"dashed"'],
+    [/(static let compButtonTransition: GiTransition = GiTransition\(durationMs: 150\.0, delayMs: 0\.0, easing: \[)0\.2/, '0.3'],
+  ]],
+};
+const EXPECTED_FAILURES = MUTATIONS.android[1].length;
 function mutant() {
   const dir = join(out, 'mutant');
-  const targets = [
-    ['android', 'GiTheme.kt', /(val light: GiThemeColors = GiThemeColors\([^\n]*?sysColorActionPrimaryBackground = )0x[0-9A-F]{8}L/, 'L'],
-    ['ios', 'GiTheme.swift', /(static let light = GiThemeColors\([^\n]*?sysColorActionPrimaryBackground: GiColor\(argb: )0x[0-9A-F]{8}/, ''],
-  ];
-  for (const [sub, file, re, suffix] of targets) {
+  for (const [sub, [file, edits]] of Object.entries(MUTATIONS)) {
     mkdirSync(join(dir, sub), { recursive: true });
     for (const f of readdirSync(join(native, sub))) {
-      const text = readFileSync(join(native, sub, f), 'utf8');
-      const changed = f === file ? text.replace(re, (_, p) => `${p}0xFF010203${suffix}`) : text;
-      if (f === file && changed === text) throw new Error(`negative control could not alter ${f}`);
-      writeFileSync(join(dir, sub, f), changed);
+      let text = readFileSync(join(native, sub, f), 'utf8');
+      if (f === file) for (const [re, value] of edits) {
+        const next = text.replace(re, (_, p) => `${p}${value}`);
+        if (next === text) throw new Error(`negative control could not apply ${re} to ${f}`);
+        text = next;
+      }
+      writeFileSync(join(dir, sub, f), text);
     }
   }
   return dir;
 }
-const detected = (r) => r.status === 'FAIL' && /failures=1\b/.test(r.output ?? '');
+const detected = (r) => r.status === 'FAIL' && new RegExp(`failures=${EXPECTED_FAILURES}(?!\\d)`).test(r.output ?? '');
 for (const [name, fn] of [['android', android], ['swift', swift]]) {
   if (platform !== name && platform !== 'all') continue;
   results[name] = fn();
   if (results[name].status !== 'PASS') continue;
   const m = fn(mutant(), 'mutant');
-  results[name].negativeControl = detected(m) ? 'PASS (1 altered value → exactly 1 failure)' : `FAIL: ${m.output}`;
+  results[name].negativeControl = detected(m) ? `PASS (${EXPECTED_FAILURES} altered values of 7 kinds → exactly ${EXPECTED_FAILURES} failures)` : `FAIL: ${m.output}`;
   if (!detected(m)) results[name].status = 'FAIL';
 }
-const evidence = { gate: 'G08', generatedAt: new Date().toISOString().slice(0, 10), oracle: 'resolved DTCG values + unit rules of contracts/capabilities.json (independent of the native emitter)', tolerance: { color: 'exact ARGB8888', float: TOLERANCE }, checksPerLanguage: total, tenants: golden.tenants.map((t) => ({ tenant: t.tenant, type: t.type, checks: t.checks.length })), declaredLosses: golden.losses, results };
+const evidence = { gate: 'G08', generatedAt: new Date().toISOString().slice(0, 10), oracle: 'resolved DTCG values + unit rules of contracts/capabilities.json, reimplemented (independent of the emitter code, not of the unit rules or of @gi/dtcg color conversion)', tolerance: { color: 'exact ARGB8888', float: TOLERANCE }, checksPerLanguage: total, tenants: golden.tenants.map((t) => ({ tenant: t.tenant, type: t.type, checks: t.checks.length })), declaredLosses: golden.losses, results };
 mkdirSync(join(root, 'acceptance/evidence'), { recursive: true });
 writeFileSync(join(root, 'acceptance/evidence/g08-native.json'), `${JSON.stringify(evidence, null, 2)}\n`);
 for (const [k, v] of Object.entries(results)) console.log(`${k}: ${v.status}${v.reason ? ` (${v.reason})` : ''}\n${v.output ?? ''}\n  negative control: ${v.negativeControl ?? 'n/a'}${v.androidClasspath ? `\n  android classpath: ${v.androidClasspath.status} ${v.androidClasspath.platform ?? ''} ${v.androidClasspath.output ?? ''}` : ''}`);
-if (Object.values(results).some((v) => v.status === 'FAIL')) process.exit(1);
+// --require (CI): a missing toolchain is an error, not a green job.
+if (Object.values(results).some((v) => v.status === 'FAIL' || (process.argv.includes('--require') && v.status !== 'PASS'))) process.exit(1);

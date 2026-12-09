@@ -22,6 +22,7 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
       - run: npm ci
+      - run: npm run build          # los tipos entre paquetes se leen de dist/
       - run: npm run typecheck
       - run: npm test
       - name: G01 conformidad DTCG 2025.10
@@ -77,7 +78,28 @@ jobs:
       - name: Swift 6.4.3 (firma verificada)
         run: bash scripts/native/setup-swift-linux.sh | tee swift-setup.txt && grep '^SWIFTC=' swift-setup.txt >> "$GITHUB_ENV"
       - name: G08 valores dorados con control negativo
-        run: GI_SWIFTC="$SWIFTC" node scripts/native/run.mjs
+        run: GI_SWIFTC="$SWIFTC" node scripts/native/run.mjs --require
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: evidence-native, path: acceptance/evidence/g08-native.json, retention-days: 14 }
+
+  postgres:
+    name: branding sobre PostgreSQL 16 real (concurrencia y RLS)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: gi_ci }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      GI_PG_URL: postgres://postgres:postgres@localhost:5432/gi_ci
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
+      - run: npm ci && npm run build
+      - name: Publicaciones concurrentes en conexiones separadas y RLS
+        run: node --conditions=gi-source --test packages/branding/test/postgres-real.ci.ts

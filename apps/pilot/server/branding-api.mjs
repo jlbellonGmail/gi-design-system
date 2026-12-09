@@ -19,9 +19,14 @@ async function init() {
 // Only fictitious tenants: the two named fixtures plus throwaway fixture-* tenants used by the e2e tests.
 const TENANTS = { has: (t) => typeof t === 'string' && /^fixture-[a-z0-9-]{1,48}$/.test(t) };
 const send = (res, status, body, headers = {}) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers }); res.end(JSON.stringify(body)); };
-const readBody = (req) => new Promise((resolve, reject) => { let s = ''; req.on('data', (c) => { s += c; if (s.length > 1e6) req.destroy(); }); req.on('end', () => { try { resolve(s ? JSON.parse(s) : {}); } catch (e) { reject(e); } }); });
+const readBody = (req) => new Promise((resolve, reject) => {
+  let s = '';
+  req.on('data', (c) => { s += c; if (s.length > 1e6) { reject(new Error('body too large')); req.destroy(); } });
+  req.on('error', reject);
+  req.on('end', () => { try { resolve(s ? JSON.parse(s) : {}); } catch (e) { reject(e); } });
+});
 function session(req) {
-  const m = /(?:^|;\s*)gi_demo_session=([a-z0-9-]+)\.(admin|viewer)/.exec(req.headers.cookie ?? '');
+  const m = /(?:^|;\s*)gi_demo_session=([a-z0-9-]+)\.(admin|viewer)(?:;|$)/.exec(req.headers.cookie ?? '');
   return m && TENANTS.has(m[1]) ? { userId: `demo-${m[2]}@${m[1]}`, tenantId: m[1], roles: m[2] === 'admin' ? ['branding-admin'] : [] } : null;
 }
 

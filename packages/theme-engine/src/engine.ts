@@ -62,7 +62,10 @@ function fetchSheet(url: URL, sha: string, doFetch: typeof fetch): Promise<CSSSt
   })();
 }
 
-function acquire(url: URL, sha: string, doFetch: typeof fetch): Promise<CSSStyleSheet> {
+interface Hold { key: string; entry: Entry }
+// The fetch is not tied to a caller's AbortSignal on purpose: an in-flight sheet is shared by every engine that needs
+// the same digest, so a superseded request discards its result instead of cancelling the download for the others.
+function acquire(url: URL, sha: string, doFetch: typeof fetch): Hold {
   // Keyed by URL and digest: an in-flight or failed fetch from one origin never serves another.
   const key = `${url.href}#${sha}`;
   let e = sheets.get(key);
@@ -73,13 +76,14 @@ function acquire(url: URL, sha: string, doFetch: typeof fetch): Promise<CSSStyle
     sheets.set(key, (e = created));
   }
   e.refs++;
-  return e.promise;
+  return { key, entry: e };
 }
 /** Unreferenced sheets stay cached (immutable content) up to this many, oldest evicted first. */
 const RETAIN = 24;
-function release(key: string): void {
+function release({ key, entry }: Hold): void {
+  // Only the entry this caller acquired: after a failed fetch the key may already belong to a retry.
   const e = sheets.get(key);
-  if (!e || --e.refs > 0) return;
+  if (e !== entry || --e.refs > 0) return;
   e.refs = 0;
   sheets.delete(key);
   sheets.set(key, e); // most recently released last
@@ -101,7 +105,7 @@ function adopt(root: Document | ShadowRoot, add: CSSStyleSheet[], remove: CSSSty
 export const engineStats = (root?: Document | ShadowRoot) => ({ cachedSheets: sheets.size, refs: [...sheets.values()].reduce((n, e) => n + e.refs, 0), adopted: root ? adopted.get(root)?.size ?? 0 : undefined });
 
 // ---------------------------------------------------------------------------------------------------- engine
-interface Applied { manifest: ThemeManifestV1; context: ThemeContext; held: { key: string; sheet: CSSStyleSheet }[] }
+interface Applied { manifest: ThemeManifestV1; context: ThemeContext; held: (Hold & { sheet: CSSStyleSheet })[] }
 
 export function createThemeEngine(options: ThemeEngineOptions): ThemeEngine {
   const { scope } = options;
@@ -111,6 +115,8 @@ export function createThemeEngine(options: ThemeEngineOptions): ThemeEngine {
   const mirrors = new Set<HTMLElement>();
   const lastValid = new Map<string, ThemeManifestV1>();
   let applied: Applied | undefined;
+  /** Manifest of the most recent load request (pending or applied): preference changes target it, not a stale one. */
+  let target: ThemeManifestV1 | undefined;
   let seq = 0;
   let pending: AbortController | undefined;
   let disposed = false;
@@ -141,17 +147,17 @@ export function createThemeEngine(options: ThemeEngineOptions): ThemeEngine {
       const got = await Promise.all(keys.map(async (k) => {
         const sha = manifest.artifacts[k]!.sha256;
         const url = urlOf(manifest, k);
-        const p = acquire(url, sha, doFetch);
-        const entry = { key: `${url.href}#${sha}`, sheet: undefined as unknown as CSSStyleSheet };
+        const hold = acquire(url, sha, doFetch);
+        const entry = { ...hold, sheet: undefined as unknown as CSSStyleSheet };
         held.push(entry);
-        entry.sheet = await p;
+        entry.sheet = await hold.entry.promise;
         return entry;
       }));
       if (mine !== seq || ctrl.signal.aborted || outer?.aborted || disposed) throw abortError();
       // Commit: one adoption assignment and the attribute writes in the same task.
       const previous = applied;
       adopt(root, got.map((g) => g.sheet), previous?.held.map((h) => h.sheet) ?? []);
-      for (const h of previous?.held ?? []) release(h.key);
+      for (const h of previous?.held ?? []) release(h);
       applied = { manifest, context, held: got };
       writeAttributes(scope, context);
       for (const m of mirrors) writeAttributes(m, context);
@@ -159,7 +165,7 @@ export function createThemeEngine(options: ThemeEngineOptions): ThemeEngine {
       if (pending === ctrl) pending = undefined;
       for (const l of listeners) l(context);
     } catch (e) {
-      for (const h of held) release(h.key);
+      for (const h of held) release(h);
       throw e;
     }
   }
@@ -171,10 +177,12 @@ export function createThemeEngine(options: ThemeEngineOptions): ThemeEngine {
       assertManifest(manifest);
       if (!options.authorize(manifest.tenantId)) throw new ThemeError('INVALID_SPEC', 'theme.tenant.unauthorized', manifest.tenantId);
       const ctx = effectiveContext(manifest, prefs.user, prefs.system, prefs.script);
+      target = manifest;
       try {
         await apply(manifest, ctx, signal);
       } catch (e) {
         if (e instanceof DOMException && e.name === 'AbortError') throw e;
+        if (target === manifest) target = undefined;
         report(e);
         // Keep the last valid revision of this tenant; otherwise the GI safe bundle. Never another tenant's CSS.
         const keep = lastValid.get(manifest.tenantId);
@@ -185,7 +193,7 @@ export function createThemeEngine(options: ThemeEngineOptions): ThemeEngine {
         } else if (applied) {
           // Nothing safe to show for this tenant: remove the previous tenant's theme from the scope.
           adopt(root, [], applied.held.map((h) => h.sheet));
-          for (const h of applied.held) release(h.key);
+          for (const h of applied.held) release(h);
           applied = undefined;
           writeAttributes(scope, undefined);
           for (const m of mirrors) writeAttributes(m, undefined);
@@ -195,15 +203,17 @@ export function createThemeEngine(options: ThemeEngineOptions): ThemeEngine {
     },
     async setContext(context) {
       alive();
-      if (!applied) throw new ThemeError('ARTIFACT_UNAVAILABLE', 'theme.engine.not-loaded');
-      const m = applied.manifest;
+      // A context for the tenant being loaded targets that manifest (the newer request wins over the pending load).
+      const m = target && context.tenantId === target.tenantId ? target : applied?.manifest;
+      if (!m) throw new ThemeError('ARTIFACT_UNAVAILABLE', 'theme.engine.not-loaded');
       try { await apply(m, { ...context }); } catch (e) { if (!(e instanceof DOMException)) report(e); throw e; }
     },
     getContext: () => (applied ? { ...applied.context } : undefined),
     subscribe(listener) { alive(); listeners.add(listener); return () => { listeners.delete(listener); }; },
     async setPreferences(user, system, script) {
       prefs = { user, system: system ?? prefs.system, script: script ?? prefs.script };
-      if (applied) await engine.setContext(effectiveContext(applied.manifest, prefs.user, prefs.system, prefs.script));
+      const m = target ?? applied?.manifest;
+      if (m) await engine.setContext(effectiveContext(m, prefs.user, prefs.system, prefs.script));
     },
     mirror(element) {
       alive();
@@ -216,14 +226,14 @@ export function createThemeEngine(options: ThemeEngineOptions): ThemeEngine {
       const m = applied?.manifest;
       if (!m) return;
       const keys = Object.keys(m.artifacts).filter((k) => k.startsWith('color/'));
-      await Promise.all(keys.map(async (k) => { const sha = m.artifacts[k]!.sha256, url = urlOf(m, k); try { await acquire(url, sha, doFetch); } finally { release(`${url.href}#${sha}`); } }));
+      await Promise.all(keys.map(async (k) => { const hold = acquire(urlOf(m, k), m.artifacts[k]!.sha256, doFetch); try { await hold.entry.promise; } finally { release(hold); } }));
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       pending?.abort();
       seq++;
-      if (applied) { adopt(root, [], applied.held.map((h) => h.sheet)); for (const h of applied.held) release(h.key); }
+      if (applied) { adopt(root, [], applied.held.map((h) => h.sheet)); for (const h of applied.held) release(h); }
       writeAttributes(scope, undefined);
       for (const m of mirrors) writeAttributes(m, undefined);
       mirrors.clear();

@@ -82,7 +82,7 @@ async function ssr(url, res) {
   const { renderThemeHead, attributeString, effectiveContext, snapshotJson, UNKNOWN_SYSTEM } = ssrModule;
   const tenant = url.searchParams.get('tenant') ?? 'gi';
   const index = JSON.parse(readFileSync(join(root, 'packages/tokens/dist/themes/index.json'), 'utf8'));
-  if (!index[tenant]) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('unknown tenant'); }
+  if (!Object.hasOwn(index, tenant)) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('unknown tenant'); }
   const manifest = JSON.parse(readFileSync(join(root, 'packages/tokens/dist', index[tenant].manifest), 'utf8'));
   const delay = Number(url.searchParams.get('delay') ?? 0);
   if (delay) await sleep(delay);

@@ -3,6 +3,9 @@
 // independently of the service checks. Works with PGlite (tests, local) and any client exposing the same shape.
 import { ConflictError, type BrandingRepository, type Draft, type Pointer, type Revision, type StoredArtifact, type TenantTx } from './repository.ts';
 
+/** SQLSTATE 23505 (unique_violation): a concurrent transaction won the same revision or first activation. */
+const isUniqueViolation = (e: unknown) => (e as { code?: unknown } | null)?.code === '23505';
+
 export interface SqlTx { query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{ rows: T[]; affectedRows?: number }> }
 export interface SqlClient extends SqlTx { transaction<T>(fn: (tx: SqlTx) => Promise<T>): Promise<T> }
 
@@ -33,7 +36,7 @@ export function postgresRepository(db: SqlClient, options: { role?: string } = {
               await q.query(`insert into theme_revision (tenant_id, revision, schema_version, token_version, spec_json, manifest, manifest_hash, created_by)
                 values ($1, $2, $3, $4, $5, $6, $7, $8)`, [rev.tenantId, rev.revision, rev.spec.schemaVersion, rev.manifest.tokenVersion, JSON.stringify(rev.spec), JSON.stringify(rev.manifest), rev.manifest.contentHash, rev.createdBy]);
             } catch (e) {
-              if (String((e as Error).message).includes('duplicate key')) throw new ConflictError('revision exists');
+              if (isUniqueViolation(e)) throw new ConflictError('revision exists');
               throw e;
             }
             for (const a of arts) {
@@ -69,7 +72,7 @@ export function postgresRepository(db: SqlClient, options: { role?: string } = {
               try {
                 await q.query('insert into tenant_theme_pointer (tenant_id, active_revision, previous_revision, updated_by) values ($1, $2, null, $3)', [tenantId, next, actor]);
               } catch (e) {
-                if (String((e as Error).message).includes('duplicate key')) throw new ConflictError('first activation raced');
+                if (isUniqueViolation(e)) throw new ConflictError('first activation raced');
                 throw e;
               }
             } else {

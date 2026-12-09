@@ -46,7 +46,7 @@
         "status": "BLOCKED",
         "reason": "no Android system image/emulator or device runner; instrumentation not executed"
       },
-      "negativeControl": "PASS (1 altered value → exactly 1 failure)"
+      "negativeControl": "PASS (7 altered values of 7 kinds → exactly 7 failures)"
     },
     "swift": {
       "status": "PASS",
@@ -58,7 +58,7 @@
         "status": "BLOCKED",
         "reason": "SwiftUI and the iOS SDK require macOS; no macOS runner (G08)"
       },
-      "negativeControl": "PASS (1 altered value → exactly 1 failure)"
+      "negativeControl": "PASS (7 altered values of 7 kinds → exactly 7 failures)"
     }
   }
 }

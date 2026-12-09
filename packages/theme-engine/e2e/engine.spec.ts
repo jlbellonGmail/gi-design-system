@@ -110,6 +110,21 @@ test.describe('theme engine', () => {
     expect(r).toEqual({ outcome: 'AbortError', tenant: 'gi', attr: 'gi' });
   });
 
+  test('[G05] a preference change during a tenant switch applies to the new tenant (the switch is not lost)', async ({ page }) => {
+    const r = await page.evaluate(async () => {
+      const engine = window.gi.make('a', ['gi', 'fixture-teal'], { prefix: '/faulty/slow/300' });
+      await engine.load(await window.gi.manifest('gi'));
+      const p = engine.load(await window.gi.manifest('fixture-teal'));
+      await new Promise((res) => setTimeout(res, 50));
+      await engine.setPreferences({ v: 1, scheme: 'dark', contrast: 'standard', motion: 'standard' });
+      const outcome = await p.then(() => 'loaded', (e) => e.name);
+      const el = document.getElementById('a');
+      return { outcome, tenant: engine.getContext().tenantId, scheme: engine.getContext().scheme, attr: el.getAttribute('data-gi-theme'), attrScheme: el.getAttribute('data-gi-scheme') };
+    });
+    // The newer request (preferences for fixture-teal) supersedes the pending load: last request wins, tenant kept.
+    expect(r).toEqual({ outcome: 'AbortError', tenant: 'fixture-teal', scheme: 'dark', attr: 'fixture-teal', attrScheme: 'dark' });
+  });
+
   test('[G05][G07] network failure: keep the tenant\'s last valid revision; first load falls back to GI; never another tenant\'s CSS', async ({ page }) => {
     const r = await page.evaluate(async () => {
       const gi = await window.gi.manifest('gi');

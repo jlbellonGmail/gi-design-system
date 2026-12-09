@@ -9,12 +9,15 @@ const open = async (page: Page, query = '') => {
   await page.waitForFunction(() => (window as any).giPilot?.ready === true);
 };
 const axe = async (page: Page) => {
+  // Evaluate the steady state: a 150 ms color transition right after a scope is themed is not a contrast failure.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
   const r = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`);
 };
 const select = async (page: Page, id: string, value: string) => {
   await page.selectOption(`#${id}`, value);
-  await page.waitForFunction(([k, v]) => document.getElementById('app')!.getAttribute(`data-gi-${k}`) === v, [id, value] as const, { timeout: 5_000 }).catch(() => undefined);
+  // The chosen value must reach the scope (a failure here must not let a later check run in the wrong context).
+  await expect(page.locator('#app')).toHaveAttribute(`data-gi-${id}`, value, { timeout: 5_000 });
 };
 
 test.describe('pilot consumer', () => {
@@ -31,11 +34,13 @@ test.describe('pilot consumer', () => {
 
   for (const tenant of ['gi', 'fixture-teal', 'fixture-sun']) {
     test(`[G06] axe WCAG 2.2 AA: zero violations in the four color contexts (${tenant})`, async ({ page }) => {
+      test.setTimeout(120_000); // five full axe analyses
       await open(page, `?tenant=${tenant}`);
       const found: string[] = [];
       for (const scheme of ['light', 'dark']) for (const contrast of ['standard', 'high']) {
         await select(page, 'scheme', scheme);
         await select(page, 'contrast', contrast);
+        await expect(page.locator('#app')).toHaveAttribute('data-gi-scheme', scheme);
         await expect(page.locator('#app')).toHaveAttribute('data-gi-contrast', contrast);
         found.push(...(await axe(page)).map((v) => `${scheme}/${contrast} ${v}`));
       }
@@ -82,10 +87,16 @@ test.describe('pilot consumer', () => {
     await expect(dialog).toBeVisible();
     await expect(page.locator('#confirm-body')).toContainText('$ 1.234,50'.replace(' ', ' '));
     await expect(dialog.locator('button[value="confirm"]')).toBeFocused();
+    // Focus never reaches page content behind the modal. In the native modal dialog Tab may leave to the browser UI,
+    // which the page sees as document.body; an element outside the dialog is a failure.
+    let insideDialog = 0;
     for (let i = 0; i < 6; i++) {
       await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
-      expect(await page.evaluate(() => !!document.activeElement?.closest('#confirm') || document.activeElement === document.body)).toBe(true);
+      const where = await page.evaluate(() => (document.activeElement?.closest('#confirm') ? 'dialog' : document.activeElement === document.body ? 'browser' : `outside:${document.activeElement?.id || document.activeElement?.tagName}`));
+      expect(where.startsWith('outside')).toBe(false);
+      if (where === 'dialog') insideDialog++;
     }
+    expect(insideDialog).toBeGreaterThanOrEqual(3);
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(page.locator('#submit')).toBeFocused();

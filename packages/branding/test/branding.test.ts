@@ -123,6 +123,9 @@ for (const [name, make] of Object.entries(ADAPTERS)) {
       assert.equal(await code(svc.saveDraft(a, { ...spec('fixture-teal'), brand: { radiusPreset: 'subtle', fontPreset: 'gi' } })), 'INVALID_SPEC');
       assert.equal(await code(svc.saveDraft(a, { ...spec('fixture-teal'), extra: true })), 'INVALID_SPEC');
       assert.equal(await code(svc.saveDraft(a, { ...spec('fixture-teal'), baseTokenVersion: '9.9.9' })), 'VERSION_INCOMPATIBLE');
+      // Logos are refused (no tenant asset storage yet) and the GI base tenant id is reserved.
+      assert.equal(await code(svc.saveDraft(a, { ...spec('fixture-teal'), brand: { ...spec('fixture-teal').brand, logoLightAssetId: 'asset-1' } })), 'INVALID_SPEC');
+      assert.equal(await code(svc.saveDraft(admin('gi'), spec('gi'))), 'INVALID_SPEC');
       assert.deepEqual((await svc.history(a, 'fixture-teal')).audit, []);
     });
   });
