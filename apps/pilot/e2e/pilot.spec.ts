@@ -4,20 +4,25 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+// Preview and publish compile all 64 context permutations on the dev server: allow for that under parallel load.
+const COMPILE = { timeout: 30_000 };
 const open = async (page: Page, query = '') => {
   await page.goto(`/pilot/index.html${query}`);
   await page.waitForFunction(() => (window as any).giPilot?.ready === true);
 };
 const axe = async (page: Page) => {
   // Evaluate the steady state: a 150 ms color transition right after a scope is themed is not a contrast failure.
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), undefined, { polling: 100 });
   const r = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`);
 };
 const select = async (page: Page, id: string, value: string) => {
   await page.selectOption(`#${id}`, value);
-  // The chosen value must reach the scope (a failure here must not let a later check run in the wrong context).
-  await expect(page.locator('#app')).toHaveAttribute(`data-gi-${id}`, value, { timeout: 5_000 });
+  // The chosen value must reach the scope; a timeout fails the test. The property is correctness, not latency (G10
+  // measures that): 15 s absorbs load spikes on a shared workstation (1.9 s seen in 180 local switches).
+  // waitForFunction, not expect().toHaveAttribute: the latter's polling crashed the Firefox content process on
+  // Windows while adoptedStyleSheets were swapped.
+  await page.waitForFunction(([k, v]) => document.getElementById('app')!.getAttribute(`data-gi-${k}`) === v, [id, value] as const, { timeout: 15_000 });
 };
 
 test.describe('pilot consumer', () => {
@@ -216,19 +221,19 @@ test.describe('branding admin (dev backend: PGlite + RLS, simulated session)', (
     expect(await axe(page)).toEqual([]);
     await page.fill('#seed', '#0d7a72');
     await page.click('#spec button[type="submit"]');
-    await expect(page.locator('#result')).toContainText('Vista previa válida');
+    await expect(page.locator('#result')).toContainText('Vista previa válida', COMPILE);
     await expect(page.locator('#preview')).toHaveAttribute('data-gi-theme', tenant);
     await expect(page.locator('#history')).toContainText('Sin revisiones');
     await page.click('#publish');
-    await expect(page.locator('#result')).toHaveText('Publicada la revisión 1.');
+    await expect(page.locator('#result')).toHaveText('Publicada la revisión 1.', COMPILE);
     await expect(page.locator('#live')).toHaveAttribute('data-gi-theme', tenant);
     const r1 = await page.$eval('#live .gi-button', (b) => getComputedStyle(b).backgroundColor);
 
     await page.fill('#seed', '#6b46c1');
     await page.click('#spec button[type="submit"]');
-    await expect(page.locator('#result')).toContainText('Vista previa válida');
+    await expect(page.locator('#result')).toContainText('Vista previa válida', COMPILE);
     await page.click('#publish');
-    await expect(page.locator('#result')).toHaveText('Publicada la revisión 2.');
+    await expect(page.locator('#result')).toHaveText('Publicada la revisión 2.', COMPILE);
     await expect(page.locator('#live-label')).toContainText('Revisión 2');
     const r2 = await page.$eval('#live .gi-button', (b) => getComputedStyle(b).backgroundColor);
     expect(r2).not.toBe(r1);
@@ -244,7 +249,7 @@ test.describe('branding admin (dev backend: PGlite + RLS, simulated session)', (
     await page.fill('#seed', '#ffd54d');
     await page.selectOption('#on-primary', '300:light'); // white text on a light yellow: must be rejected
     await page.click('#spec button[type="submit"]');
-    await expect(page.locator('#result')).toContainText('No se puede publicar');
+    await expect(page.locator('#result')).toContainText('No se puede publicar', COMPILE);
     await expect(page.locator('#result')).toContainText('CONTRAST_FAILED');
     await expect(page.locator('#publish')).toBeDisabled();
     await expect(page.locator('#result')).toHaveAttribute('role', 'status');
@@ -254,9 +259,9 @@ test.describe('branding admin (dev backend: PGlite + RLS, simulated session)', (
     const a = unique(browserName);
     await openAdmin(page, a);
     await page.click('#spec button[type="submit"]');
-    await expect(page.locator('#publish')).toBeEnabled();
+    await expect(page.locator('#publish')).toBeEnabled(COMPILE);
     await page.click('#publish');
-    await expect(page.locator('#result')).toHaveText('Publicada la revisión 1.');
+    await expect(page.locator('#result')).toHaveText('Publicada la revisión 1.', COMPILE);
     const manifest = await (await page.request.get(`/api/themes/${a}/active`)).json();
     const css = Object.values<any>(manifest.artifacts)[0].path;
 

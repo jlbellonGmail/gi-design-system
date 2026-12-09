@@ -6,7 +6,8 @@
 //   node scripts/dev-server.mjs [--port 4173]
 //
 // Fault injection for tests: /faulty/tamper/<path> (modified bytes), /faulty/slow/<ms>/<path>, /faulty/fail/<path> (503).
-import { createServer } from 'node:http';
+import { fork } from 'node:child_process';
+import { createServer, request } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,6 +43,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let ssrModule;
 let branding;
 
+// The branding API runs in a child process so its CPU-bound work never stalls the static files (see branding-server.mjs).
+function startBranding() {
+  const entry = join(root, 'apps/pilot/server/branding-server.mjs');
+  if (!existsSync(entry)) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const child = fork(entry, [], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+    child.once('message', (m) => resolve(m.port));
+    child.once('exit', () => { branding = undefined; resolve(null); });
+    process.once('exit', () => child.kill());
+  });
+}
+function proxy(req, res, port) {
+  const upstream = request({ host: '127.0.0.1', port, method: req.method, path: req.url, headers: req.headers }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
+  upstream.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end('branding API unavailable'); });
+  req.pipe(upstream);
+}
+
 async function handle(req, res) {
   const url = new URL(req.url, `http://${req.headers.host}`);
   let path = url.pathname;
@@ -51,13 +69,10 @@ async function handle(req, res) {
 
   if (path === '/' || path === '/index.html') { res.writeHead(302, { location: '/pilot/' }); return res.end(); }
   if (path === '/ssr') return ssr(url, res);
-  if (path.startsWith('/api/branding/')) {
-    branding ??= await import('../apps/pilot/server/branding-api.mjs').catch(() => null);
-    if (branding) return branding.handle(req, res, url);
-  }
-  if (path.startsWith('/api/themes/')) {
-    branding ??= await import('../apps/pilot/server/branding-api.mjs').catch(() => null);
-    if (branding) return branding.handle(req, res, url);
+  if (path.startsWith('/api/branding/') || path.startsWith('/api/themes/')) {
+    branding ??= startBranding();
+    const port = await branding;
+    if (port) return proxy(req, res, port);
   }
   const file = resolveFile(path);
   if (!file) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('not found'); }

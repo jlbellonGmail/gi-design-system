@@ -43,7 +43,7 @@ test('[PG-REAL] concurrent publications on separate connections: exactly one win
     const svc = createBrandingService({ repository: postgresRepository(db), catalog: loadCatalogFromRepo(root) });
     const tenant = `fixture-pg-${Date.now().toString(36)}`;
     const admin = { userId: `admin@${tenant}`, tenantId: tenant, roles: [ADMIN_ROLE] };
-    const spec = (seed: string) => ({ schemaVersion: 1, tenantId: tenant, revision: 1, baseTokenVersion: '0.1.0', brand: { seedSrgb: seed, radiusPreset: 'rounded', fontPreset: 'gi' } });
+    const spec = (seed: string) => ({ schemaVersion: 1, tenantId: tenant, revision: 1, baseTokenVersion: '0.1.0', brand: { seedSrgb: seed, radiusPreset: 'rounded', fontPreset: 'gi' }, defaults: { scheme: 'light', contrast: 'standard', density: 'comfortable' } });
     const seeds = ['#0d7a72', '#2b4fd1', '#6b46c1', '#0b62c4', '#2f855a', '#c05621'];
     const outcome = (p: Promise<unknown>) => p.then(() => 'ok', (e) => (e instanceof BrandingError ? e.code : `UNEXPECTED ${e}`));
 

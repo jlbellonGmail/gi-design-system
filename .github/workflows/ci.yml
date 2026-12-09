@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
       - run: npm ci
-      - run: npm run build          # los tipos entre paquetes se leen de dist/
+      - run: npm run build && npm run build:pilot   # tipos de dist/ y dependencias del piloto
       - run: npm run typecheck
       - run: npm test
       - name: G01 conformidad DTCG 2025.10
@@ -32,7 +32,7 @@ jobs:
       - name: Validación documental
         run: npm run validate:design
       - name: G11 licencias (incluye el bundle del piloto)
-        run: npm run build:pilot && node scripts/gates/licenses.mjs
+        run: node scripts/gates/licenses.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: evidence-node, path: acceptance/evidence/, retention-days: 14 }
