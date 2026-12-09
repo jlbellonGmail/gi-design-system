@@ -25,6 +25,9 @@ const json = (p) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : undef
 // 0. Evidence from earlier runs is removed first: every gate reads only what this run produced.
 for (const f of ['node-tests.jsonl', 'playwright-results.json', 'g01-dtcg-conformance.json', 'g08-native.json', 'g09-api-diff.json', 'g10-performance.json', 'g11-licenses.json', 'gates.json']) rmSync(join(ev, f), { force: true });
 const startedAt = Date.now();
+// The tree is checked at the start and at the end: a change made and reverted during the run is still detected by HEAD.
+const treeState = () => ({ head: spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim(), dirty: spawnSync('git', ['status', '--porcelain', '--', ':!acceptance/evidence'], { cwd: root, encoding: 'utf8' }).stdout.trim() !== '' });
+const treeAtStart = treeState();
 
 // 1. Build and node tests.
 const build = step('build', 'npm', ['run', 'build']);
@@ -127,8 +130,9 @@ const t12 = fromTests('G12', { needE2e: true });
 const sums = readFileSync(join(root, 'packages/tokens/dist/SHA256SUMS'), 'utf8').trim().split('\n').map((l) => l.split(/\s+\*?/));
 const badSums = sums.filter(([h, p]) => createHash('sha256').update(readFileSync(join(root, 'packages/tokens/dist', p))).digest('hex') !== h).map(([, p]) => p);
 const index = json(join(root, 'packages/tokens/dist/themes/index.json'));
-const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
-const dirty = spawnSync('git', ['status', '--porcelain', '--', ':!acceptance/evidence'], { cwd: root, encoding: 'utf8' }).stdout.trim() !== '';
+const treeAtEnd = treeState();
+const head = treeAtEnd.head;
+const dirty = treeAtStart.dirty || treeAtEnd.dirty || treeAtStart.head !== treeAtEnd.head;
 const release = [dirty && 'árbol de trabajo modificado: la evidencia no corresponde a un commit', index?.gi?.status !== 'approved' && `paleta GI ${index?.gi?.status ?? '?'}: falta la tabla Crimson aprobada`, 'aprobación humana final pendiente (no se fabrica)'].filter(Boolean);
 gates.G12 = { status: t12.status === 'FAIL' || badSums.length ? 'FAIL' : 'BLOCKED', tests: t12, checksums: badSums.length ? { status: 'FAIL', mismatched: badSums } : { status: 'PASS', files: sums.length }, commit: head, workingTreeClean: !dirty, blockedBy: release };
 

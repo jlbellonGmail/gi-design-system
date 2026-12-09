@@ -9,8 +9,8 @@
   },
   "engine": {
     "file": "dist/browser/gi-theme-engine.min.js",
-    "bytes": 10456,
-    "gzipBytes": 4218,
+    "bytes": 10524,
+    "gzipBytes": 4250,
     "budgetGzipBytes": 8192,
     "pass": true
   },
@@ -31,9 +31,9 @@
   "switch": {
     "nodes": 1000,
     "iterations": 60,
-    "jsP95Ms": 0.699999988079071,
-    "nextFrameP95Ms": 38.80000001192093,
-    "nextFrameMedianMs": 22.69999998807907,
+    "jsP95Ms": 1.600000023841858,
+    "nextFrameP95Ms": 37.40000003576279,
+    "nextFrameMedianMs": 21.099999964237213,
     "budgetP95Ms": 50,
     "note": "desde setContext hasta el siguiente frame con artefactos precargados; JS = resolución de setContext"
   }

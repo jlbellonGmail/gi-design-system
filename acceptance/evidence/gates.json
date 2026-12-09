@@ -1,7 +1,8 @@
 {
-  "generatedAt": "2026-12-09T00:27:20.414Z",
-  "commit": "4101330d141e7b3a6c1db31f12c70156fb0eaf0d",
-  "workingTreeClean": false,
+  "generatedAt": "2026-12-09T12:16:29.028Z",
+  "durationSeconds": 733,
+  "commit": "8498a5988b724469d79c711799575e1afdd470df",
+  "workingTreeClean": true,
   "node": "v26.12.1",
   "platform": "win32 x64",
   "nodeTests": {
@@ -10,8 +11,8 @@
     "exit": 0
   },
   "browserTests": {
-    "total": 90,
-    "pass": 86,
+    "total": 96,
+    "pass": 92,
     "skip": 4,
     "fail": 0
   },
@@ -58,12 +59,12 @@
     },
     "G05": {
       "status": "PASS",
-      "tests": 45,
-      "pass": 45,
+      "tests": 48,
+      "pass": 48,
       "fail": 0,
       "skip": 0,
       "node": 6,
-      "browser": 39
+      "browser": 42
     },
     "G06": {
       "status": "PASS",
@@ -75,16 +76,16 @@
       "browser": 27
     },
     "G07": {
-      "status": "PASS",
-      "tests": 23,
-      "pass": 23,
+      "status": "PARTIAL",
+      "notCovered": [
+        "logos por tenant: ThemeSpecV1 los rechaza hasta tener almacenamiento de assets por tenant (decisión pendiente)"
+      ],
+      "tests": 26,
+      "pass": 26,
       "fail": 0,
       "skip": 0,
       "node": 5,
-      "browser": 18,
-      "notCovered": [
-        "logos por tenant: ThemeSpecV1 no define logos todavía (decisión pendiente)"
-      ]
+      "browser": 21
     },
     "G08": {
       "status": "BLOCKED",
@@ -94,8 +95,8 @@
         "androidClasspath": "PASS",
         "swiftLinux": "PASS",
         "negativeControl": [
-          "PASS (1 altered value → exactly 1 failure)",
-          "PASS (1 altered value → exactly 1 failure)"
+          "PASS (7 altered values of 7 kinds → exactly 7 failures)",
+          "PASS (7 altered values of 7 kinds → exactly 7 failures)"
         ]
       },
       "checksPerLanguage": 1266,
@@ -106,7 +107,10 @@
       ]
     },
     "G09": {
-      "status": "PASS",
+      "status": "PARTIAL",
+      "notCovered": [
+        "consumidor de la versión previa: no existe una versión publicada anterior a 0.1.0; la línea base del diff es el propio build"
+      ],
       "tests": 8,
       "pass": 8,
       "fail": 0,
@@ -124,9 +128,9 @@
     },
     "G10": {
       "status": "PASS",
-      "engineGzipBytes": 4218,
+      "engineGzipBytes": 4250,
       "budgetGzipBytes": 8192,
-      "switchP95Ms": 38.80000001192093,
+      "switchP95Ms": 37.40000003576279,
       "budgetP95Ms": 50,
       "environment": {
         "browser": "chromium 159.0.8154.6",
@@ -158,8 +162,8 @@
         "status": "PASS",
         "files": 45
       },
-      "commit": "4101330d141e7b3a6c1db31f12c70156fb0eaf0d",
-      "workingTreeClean": false,
+      "commit": "8498a5988b724469d79c711799575e1afdd470df",
+      "workingTreeClean": true,
       "blockedBy": [
         "paleta GI provisional: falta la tabla Crimson aprobada",
         "aprobación humana final pendiente (no se fabrica)"

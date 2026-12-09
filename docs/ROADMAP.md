@@ -1,6 +1,6 @@
 # Roadmap y seguimiento
 
-Fuente única del estado del proyecto. Las seis etapas E0–E5 provienen de la sección 17 de [DESIGN-03](design/DESIGN-03.md), sin cambios de alcance. Actualizado: 8/12/2026.
+Fuente única del estado del proyecto. Las seis etapas E0–E5 provienen de la sección 17 de [DESIGN-03](design/DESIGN-03.md), sin cambios de alcance. Actualizado: 9/12/2026.
 
 ## Resumen
 
@@ -10,7 +10,7 @@ Fuente única del estado del proyecto. Las seis etapas E0–E5 provienen de la s
 | Terminadas | E0 y E2 (2 de 6). |
 | Pendientes | E1 (tabla Crimson), E3 (backend real), E4 (módulo GI real), E5 (dispositivo Android, Compose, macOS). |
 | Paso actual | Ejecución autónoma E1–E5 en la rama `milestone/e1-e5-implementacion`; cierre con PR a `main` sin fusionar. |
-| Próximo paso | Gates G01–G12, revisión independiente y aprobación humana final. |
+| Próximo paso | Segunda revisión independiente sobre el commit final y aprobación humana final del PR #1 (sin fusionar antes). |
 | Bloqueos | Tabla GI Crimson aprobada y texto de DESIGN-01: no encontrados en Drive, Gmail ni repositorios locales. La marca `gi` usa una paleta PROVISIONAL rotulada como tal. |
 | Último commit de referencia | Se consulta con `git log -1`; no se copia aquí para no desactualizarlo. |
 
@@ -54,9 +54,9 @@ Para cerrar E1/E2 no hace falta desarrollar todos los componentes, un editor vis
 ### Evidencia de E2
 
 - `@gi/theme-engine` (sin dependencias): artefactos verificados por sha256, hojas construibles con conteo de referencias, commit atómico de atributos, la última solicitud gana, fallback a la última revisión válida del tenant o al bundle GI (nunca el CSS de otro tenant), espejo para portales, shadow roots, preferencias (usuario, SO y default del tenant) y SSR puro.
-- Playwright en Chromium, Firefox y WebKit: 36/36 (dos corridas estables). Cubre dos marcas simultáneas y anidadas, cuatro contextos de color contra el oráculo JSON, 30 cambios rápidos de tenant, integridad, cancelación, fallas de red, dispose sin fugas, CSP estricta, preferencias del SO y fallback sin JS por media queries.
+- Playwright en Chromium, Firefox y WebKit (por navegador: 14 pruebas del motor y 3 de SSR y G10; el piloto suma 15 más). Cubre dos marcas simultáneas y anidadas, cuatro contextos de color contra el oráculo JSON, 30 cambios rápidos de tenant, integridad, cancelación, fallas de red, dispose sin fugas, CSP estricta, preferencias del SO y fallback sin JS por media queries.
 - SSR: 90 respuestas concurrentes de tres tenants sin cruces; hidratación con el mismo contexto y sin errores de consola.
-- G10 (Chromium 159, Windows, 12 núcleos): motor 4.218 B gzip (presupuesto 8 KiB); CSS por contexto ≈2,5 KiB gzip (presupuesto 20 KiB); cambio precargado con 1.000 nodos, p95 entre 36,8 y 38,8 ms según la corrida hasta el siguiente frame (presupuesto 50 ms). Evidencia en `acceptance/evidence/g10-performance.json`.
+- G10 (Chromium 159, Windows, 12 núcleos): motor 4.218 B gzip (presupuesto 8 KiB); CSS por contexto ≈2,5 KiB gzip (presupuesto 20 KiB); cambio precargado con 1.000 nodos, p95 hasta el siguiente frame entre 36,8 y 38,8 ms según la corrida (37,4 ms en la corrida de cierre) (presupuesto 50 ms). Evidencia en `acceptance/evidence/g10-performance.json`.
 
 ### Evidencia de E3
 
@@ -89,7 +89,19 @@ Para cerrar E1/E2 no hace falta desarrollar todos los componentes, un editor vis
 
 ### Gates G01–G12
 
-`node scripts/gates/run.mjs` borra la evidencia anterior, ejecuta todo y escribe `acceptance/evidence/gates.json` con el commit. Un gate es PASS solo si cada escenario obligatorio tiene una prueba ejecutada en PASS. Es PARTIAL si un requisito del gate no tiene prueba. Es BLOCKED si falta un runner o una aprobación. Último resultado en el PR.
+`node scripts/gates/run.mjs` borra la evidencia anterior, ejecuta todo y escribe `acceptance/evidence/gates.json` con el commit. Un gate es PASS solo si cada escenario obligatorio tiene una prueba ejecutada en PASS. Es PARTIAL si un requisito del gate no tiene prueba. Es BLOCKED si falta un runner o una aprobación. El árbol se verifica al inicio y al final: si cambia, la evidencia queda marcada como no limpia y G12 lo informa.
+
+Resultado de cierre (Windows 11, Node 26.12.1, árbol limpio; el commit exacto está en `gates.json`): 363 pruebas de Node y 96 de navegador (92 PASS, 4 omitidas por emulación de forced-colors solo en Chromium, 0 fallas).
+
+| Gate | Estado | Motivo cuando no es PASS |
+| --- | --- | --- |
+| G01–G06, G10, G11 | PASS | — |
+| G07 | PARTIAL | Logos por tenant sin probar: el servicio los rechaza hasta tener almacenamiento de assets. |
+| G08 | BLOCKED | Dispositivo o emulador Android, binding Compose y SwiftUI/macOS. Kotlin y Swift pasan 1266/1266 cada uno. |
+| G09 | PARTIAL | No existe una versión publicada anterior para probar un consumidor previo. |
+| G12 | BLOCKED | Paleta GI provisional y aprobación humana final pendiente. La parte técnica pasa 13/13. |
+
+CI (GitHub Actions, ubuntu-24.04) corre los cuatro jobs en cada push. Corrigió dos supuestos locales: el typecheck del piloto sin dependencias y una semilla de prueba que falla contraste.
 
 ## Pendientes reales
 
