@@ -126,6 +126,24 @@ test.describe('theme engine', () => {
     expect(r).toEqual({ outcome: 'AbortError', tenant: 'gi', scheme: 'dark', attr: 'gi', attrScheme: 'dark' });
   });
 
+  test('[G05] chained loads: cancelling the newest does not resurrect the one it superseded', async ({ page }) => {
+    const r = await page.evaluate(async () => {
+      const engine = window.gi.make('a', ['gi', 'fixture-teal', 'fixture-sun'], { prefix: '/faulty/slow/300' });
+      await engine.load(await window.gi.manifest('gi'));
+      const [teal, sun] = [await window.gi.manifest('fixture-teal'), await window.gi.manifest('fixture-sun')];
+      const p1 = engine.load(teal);
+      await new Promise((res) => setTimeout(res, 30));
+      const ctrl = new AbortController();
+      const p2 = engine.load(sun, ctrl.signal);
+      setTimeout(() => ctrl.abort(), 50);
+      const outcomes = await Promise.all([p1, p2].map((p) => p.then(() => 'loaded', (e) => e.name)));
+      await engine.setPreferences({ v: 1, scheme: 'dark', contrast: 'standard', motion: 'standard' });
+      const el = document.getElementById('a');
+      return { outcomes, tenant: engine.getContext().tenantId, scheme: engine.getContext().scheme, attr: el.getAttribute('data-gi-theme') };
+    });
+    expect(r).toEqual({ outcomes: ['AbortError', 'AbortError'], tenant: 'gi', scheme: 'dark', attr: 'gi' });
+  });
+
   test('[G05] a preference change during a tenant switch applies to the new tenant (the switch is not lost)', async ({ page }) => {
     const r = await page.evaluate(async () => {
       const engine = window.gi.make('a', ['gi', 'fixture-teal'], { prefix: '/faulty/slow/300' });

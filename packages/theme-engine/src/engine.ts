@@ -115,7 +115,9 @@ export function createThemeEngine(options: ThemeEngineOptions): ThemeEngine {
   const mirrors = new Set<HTMLElement>();
   const lastValid = new Map<string, ThemeManifestV1>();
   let applied: Applied | undefined;
-  /** Manifest of the most recent load request (pending or applied): preference changes target it, not a stale one. */
+  /** Manifest of the newest request still in flight: preference changes target it, not a stale one. Cleared when that
+   * request commits (applied is then current), is cancelled by its caller or fails; kept when a newer request supersedes
+   * it, because the newer one owns it. Without one, preferences target what is applied. */
   let target: ThemeManifestV1 | undefined;
   let seq = 0;
   let pending: AbortController | undefined;
@@ -140,6 +142,7 @@ export function createThemeEngine(options: ThemeEngineOptions): ThemeEngine {
     const ctrl = new AbortController();
     pending = ctrl;
     const mine = ++seq;
+    target = manifest;
     const abortError = () => new DOMException('superseded', 'AbortError');
     const keys = artifactKeys(context);
     const held: Applied['held'] = [];
@@ -163,9 +166,12 @@ export function createThemeEngine(options: ThemeEngineOptions): ThemeEngine {
       for (const m of mirrors) writeAttributes(m, context);
       lastValid.set(manifest.tenantId, manifest);
       if (pending === ctrl) pending = undefined;
+      if (mine === seq) target = undefined;
       for (const l of listeners) l(context);
     } catch (e) {
       for (const h of held) release(h);
+      // Still the newest request: it was cancelled by its caller or failed, so it is no longer anyone's target.
+      if (mine === seq) target = undefined;
       throw e;
     }
   }
@@ -177,18 +183,10 @@ export function createThemeEngine(options: ThemeEngineOptions): ThemeEngine {
       assertManifest(manifest);
       if (!options.authorize(manifest.tenantId)) throw new ThemeError('INVALID_SPEC', 'theme.tenant.unauthorized', manifest.tenantId);
       const ctx = effectiveContext(manifest, prefs.user, prefs.system, prefs.script);
-      const previousTarget = target;
-      target = manifest;
       try {
         await apply(manifest, ctx, signal);
       } catch (e) {
-        if (e instanceof DOMException && e.name === 'AbortError') {
-          // Cancelled by the caller: the tenant was not chosen, so a later preference change must not apply it.
-          // Superseded by a newer request (no caller abort): that request targets this tenant, so keep it.
-          if (signal?.aborted && target === manifest) target = previousTarget;
-          throw e;
-        }
-        if (target === manifest) target = undefined;
+        if (e instanceof DOMException && e.name === 'AbortError') throw e;
         report(e);
         // Keep the last valid revision of this tenant; otherwise the GI safe bundle. Never another tenant's CSS.
         const keep = lastValid.get(manifest.tenantId);
