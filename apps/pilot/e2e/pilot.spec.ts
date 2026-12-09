@@ -40,6 +40,9 @@ test.describe('pilot consumer', () => {
   for (const tenant of ['gi', 'fixture-teal', 'fixture-sun']) {
     test(`[G06] axe WCAG 2.2 AA: zero violations in the four color contexts (${tenant})`, async ({ page }) => {
       test.setTimeout(120_000); // five full axe analyses
+      // Contrast is sampled in the settled state: with reduced motion there are no color transitions to catch midway
+      // (WebKit on Linux once reported a mid-transition #submit). Colors do not depend on the motion axis.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await open(page, `?tenant=${tenant}`);
       const found: string[] = [];
       for (const scheme of ['light', 'dark']) for (const contrast of ['standard', 'high']) {
