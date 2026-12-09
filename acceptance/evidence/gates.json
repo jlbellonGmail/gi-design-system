@@ -1,0 +1,169 @@
+{
+  "generatedAt": "2026-12-09T00:27:20.414Z",
+  "commit": "4101330d141e7b3a6c1db31f12c70156fb0eaf0d",
+  "workingTreeClean": false,
+  "node": "v26.12.1",
+  "platform": "win32 x64",
+  "nodeTests": {
+    "total": 363,
+    "fail": 0,
+    "exit": 0
+  },
+  "browserTests": {
+    "total": 90,
+    "pass": 86,
+    "skip": 4,
+    "fail": 0
+  },
+  "gates": {
+    "G01": {
+      "status": "PASS",
+      "summary": {
+        "statements": 173,
+        "PASS": 153,
+        "FAIL": 0,
+        "NOT_SUPPORTED": 3,
+        "NOT_APPLICABLE": 4,
+        "INFORMATIVE": 13,
+        "testsExecuted": 340,
+        "testsFailed": 0
+      }
+    },
+    "G02": {
+      "status": "PASS",
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "skip": 0,
+      "node": 7,
+      "browser": 0
+    },
+    "G03": {
+      "status": "PASS",
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "skip": 0,
+      "node": 5,
+      "browser": 0
+    },
+    "G04": {
+      "status": "PASS",
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "skip": 0,
+      "node": 6,
+      "browser": 3
+    },
+    "G05": {
+      "status": "PASS",
+      "tests": 45,
+      "pass": 45,
+      "fail": 0,
+      "skip": 0,
+      "node": 6,
+      "browser": 39
+    },
+    "G06": {
+      "status": "PASS",
+      "tests": 29,
+      "pass": 27,
+      "fail": 0,
+      "skip": 2,
+      "node": 2,
+      "browser": 27
+    },
+    "G07": {
+      "status": "PASS",
+      "tests": 23,
+      "pass": 23,
+      "fail": 0,
+      "skip": 0,
+      "node": 5,
+      "browser": 18,
+      "notCovered": [
+        "logos por tenant: ThemeSpecV1 no define logos todavía (decisión pendiente)"
+      ]
+    },
+    "G08": {
+      "status": "BLOCKED",
+      "verified": {
+        "web": "G06 (Playwright)",
+        "kotlinJvm": "PASS",
+        "androidClasspath": "PASS",
+        "swiftLinux": "PASS",
+        "negativeControl": [
+          "PASS (1 altered value → exactly 1 failure)",
+          "PASS (1 altered value → exactly 1 failure)"
+        ]
+      },
+      "checksPerLanguage": 1266,
+      "blocked": [
+        "Android: ejecución en dispositivo/emulador",
+        "Android: binding Jetpack Compose (no implementado)",
+        "iOS/SwiftUI: requiere runner macOS"
+      ]
+    },
+    "G09": {
+      "status": "PASS",
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "skip": 0,
+      "node": 5,
+      "browser": 3,
+      "apiDiff": {
+        "removedTokens": 0,
+        "addedTokens": 0,
+        "typeChanged": 0,
+        "valueChanges": 0,
+        "removedExports": 0,
+        "addedExports": 0
+      }
+    },
+    "G10": {
+      "status": "PASS",
+      "engineGzipBytes": 4218,
+      "budgetGzipBytes": 8192,
+      "switchP95Ms": 38.80000001192093,
+      "budgetP95Ms": 50,
+      "environment": {
+        "browser": "chromium 159.0.8154.6",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36",
+        "logicalCores": 12,
+        "platform": "win32",
+        "node": "v26.12.1"
+      }
+    },
+    "G11": {
+      "status": "PASS",
+      "evidence": "acceptance/evidence/g11-licenses.json",
+      "attention": [
+        "Oracle JDK 17.0.18: G08 local, preinstalado; no apto como dependencia de producción ni de CI"
+      ]
+    },
+    "G12": {
+      "status": "BLOCKED",
+      "tests": {
+        "status": "PASS",
+        "tests": 13,
+        "pass": 13,
+        "fail": 0,
+        "skip": 0,
+        "node": 7,
+        "browser": 6
+      },
+      "checksums": {
+        "status": "PASS",
+        "files": 45
+      },
+      "commit": "4101330d141e7b3a6c1db31f12c70156fb0eaf0d",
+      "workingTreeClean": false,
+      "blockedBy": [
+        "paleta GI provisional: falta la tabla Crimson aprobada",
+        "aprobación humana final pendiente (no se fabrica)"
+      ]
+    }
+  }
+}

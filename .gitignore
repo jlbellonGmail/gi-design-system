@@ -14,3 +14,4 @@ acceptance/evidence/playwright-results.json
 apps/pilot/node_modules/
 apps/pilot/package-lock.json
 build/
+acceptance/evidence/node-tests.jsonl

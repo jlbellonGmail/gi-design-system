@@ -1,0 +1,83 @@
+# CI del sistema de diseño GI. Solo runners Ubuntu (minutos gratuitos del plan; sin macOS ni servicios pagos).
+# Las pruebas de producto corren aquí porque el perfil AI-NATIVE static-site no define productTestCommand.
+name: ci
+on:
+  push:
+    branches: [main, 'milestone/**']
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  NODE_VERSION: 26.12.1
+jobs:
+  node:
+    name: tokens, resolver, branding y gates estáticos
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: G01 conformidad DTCG 2025.10
+        run: npm run gate:g01
+      - name: G09 build reproducible y diff de API
+        run: npm run gate:api-diff
+      - name: Validación documental
+        run: npm run validate:design
+      - name: G11 licencias (incluye el bundle del piloto)
+        run: npm run build:pilot && node scripts/gates/licenses.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: evidence-node, path: acceptance/evidence/, retention-days: 14 }
+
+  browsers:
+    name: Theme Engine y piloto (Chromium, Firefox, WebKit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
+      - run: npm ci
+      - run: npm run build && npm run build:pilot
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-browsers
+          retention-days: 14
+          path: |
+            acceptance/evidence/
+            test-results/
+
+  native:
+    name: adaptadores Kotlin (JVM + classpath Android) y Swift (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - run: npm ci && npm run build
+      - name: Kotlin 2.4.21 (checksum verificado)
+        run: |
+          mkdir -p ~/.cache/gi-toolchains && cd ~/.cache/gi-toolchains
+          curl -fsSLO https://github.com/JetBrains/kotlin/releases/download/v2.4.21/kotlin-compiler-2.4.21.zip
+          echo "7cc140e76daf416a0424a5557f99afd7ca89ebd463ea1101261e3e01c33e75cd  kotlin-compiler-2.4.21.zip" | sha256sum -c -
+          unzip -q kotlin-compiler-2.4.21.zip -d kotlin-2.4.21
+      - name: Swift 6.4.3 (firma verificada)
+        run: bash scripts/native/setup-swift-linux.sh | tee swift-setup.txt && grep '^SWIFTC=' swift-setup.txt >> "$GITHUB_ENV"
+      - name: G08 valores dorados con control negativo
+        run: GI_SWIFTC="$SWIFTC" node scripts/native/run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: evidence-native, path: acceptance/evidence/g08-native.json, retention-days: 14 }

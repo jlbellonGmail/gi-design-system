@@ -1,0 +1,90 @@
+#!/usr/bin/env node
+// G11 license inventory. Walks the installed dependency trees that the GI packages and the pilot bundle actually
+// ship (production dependencies), plus the development tooling, and reads each package's declared license.
+// An unknown or non-allowlisted license in a distributed tree FAILS the gate; tooling is inventoried and flagged.
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+// Permissive or weak-copyleft licenses with no fee. MPL-2.0 only for unmodified files; OFL-1.1 for fonts.
+export const ALLOWED = new Set(['MIT', 'ISC', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD', 'CC0-1.0', 'BlueOak-1.0.0', 'OFL-1.1', 'MPL-2.0', 'Python-2.0', 'CC-BY-4.0', 'Unlicense']);
+const OWN = /^(@gi\/|gi-pilot$|gi-design-system$)/;
+
+const licenseOf = (pkg) => {
+  const l = pkg.license ?? pkg.licenses;
+  if (typeof l === 'string') return l;
+  if (Array.isArray(l)) return l.map((x) => x.type ?? x).join(' OR ');
+  if (l && typeof l === 'object') return l.type;
+  return 'UNKNOWN';
+};
+const accepted = (expr) => expr.replace(/[()]/g, '').split(/\s+OR\s+/).some((alt) => alt.split(/\s+AND\s+/).every((x) => ALLOWED.has(x.trim())));
+
+function resolve(name, fromDir, top) {
+  for (let d = fromDir; ; d = dirname(d)) {
+    const p = join(d, 'node_modules', name, 'package.json');
+    if (existsSync(p)) return p;
+    if (d === top || dirname(d) === d) return undefined;
+  }
+}
+
+/** Production closure of a package.json, resolved through node_modules like Node does. */
+export function closure(pkgJson, top) {
+  const seen = new Map();
+  const visit = (file, via) => {
+    const pkg = JSON.parse(readFileSync(file, 'utf8'));
+    const id = `${pkg.name}@${pkg.version}`;
+    if (seen.has(id)) return;
+    seen.set(id, { name: pkg.name, version: pkg.version, license: licenseOf(pkg), via, own: OWN.test(pkg.name ?? '') });
+    for (const dep of Object.keys({ ...pkg.dependencies, ...pkg.optionalDependencies })) {
+      const f = resolve(dep, dirname(file), top);
+      if (f) visit(f, id); else if (!(pkg.optionalDependencies ?? {})[dep]) seen.set(`${dep}@MISSING`, { name: dep, version: 'MISSING', license: 'UNKNOWN', via: id });
+    }
+  };
+  visit(pkgJson, null);
+  return [...seen.values()];
+}
+
+export function inventory() {
+  const distributed = {};
+  for (const p of ['dtcg', 'theme-build', 'tokens', 'theme-engine', 'components', 'branding']) distributed[`@gi/${p}`] = closure(join(root, 'packages', p, 'package.json'), root);
+  const pilot = join(root, 'apps/pilot/package.json');
+  if (existsSync(join(root, 'apps/pilot/node_modules'))) distributed['apps/pilot (bundle)'] = closure(pilot, join(root, 'apps/pilot'));
+  const tooling = [];
+  const rootPkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const devNames = new Set(Object.keys(rootPkg.devDependencies ?? {}));
+  for (const p of ['dtcg', 'theme-build', 'tokens', 'theme-engine', 'components', 'branding']) for (const d of Object.keys(JSON.parse(readFileSync(join(root, 'packages', p, 'package.json'), 'utf8')).devDependencies ?? {})) devNames.add(d);
+  for (const n of [...devNames].sort()) {
+    if (OWN.test(n)) continue;
+    const f = resolve(n, root, root);
+    if (!f) { tooling.push({ name: n, version: 'MISSING', license: 'UNKNOWN' }); continue; }
+    const pkg = JSON.parse(readFileSync(f, 'utf8'));
+    tooling.push({ name: n, version: pkg.version, license: licenseOf(pkg) });
+  }
+  // Toolchains used to verify native adapters; not distributed.
+  const toolchains = [
+    { name: 'Kotlin compiler', version: '2.4.21', license: 'Apache-2.0', use: 'G08 (local y CI)' },
+    { name: 'Swift toolchain (Linux)', version: '6.4.3', license: 'Apache-2.0', use: 'G08 (local y CI)' },
+    { name: 'Eclipse Temurin JDK', version: '17', license: 'GPL-2.0-with-classpath-exception', use: 'G08 en CI' },
+    { name: 'Oracle JDK', version: '17.0.18', license: 'Oracle Technology Network License (sin costo solo para desarrollo y pruebas)', use: 'G08 local, preinstalado; no apto como dependencia de producción ni de CI', attention: true },
+    { name: 'Android SDK platform', version: 'android-31', license: 'Android Software Development Kit License', use: 'compilación del consumidor Android (local)' },
+    { name: 'Playwright browsers', version: 'chromium-1255, firefox-1572, webkit-2388', license: 'BSD-3-Clause / MPL-2.0 / BSD-2-Clause (navegadores de prueba)', use: 'G06/G07/G10' },
+  ];
+  const problems = [];
+  for (const [k, list] of Object.entries(distributed)) for (const x of list) if (!x.own && !accepted(x.license)) problems.push(`${k}: ${x.name}@${x.version} — ${x.license}`);
+  const toolingFlags = tooling.filter((x) => !accepted(x.license)).map((x) => `${x.name}@${x.version} — ${x.license}`);
+  return { distributed, tooling, toolchains, problems, toolingFlags };
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const inv = inventory();
+  const status = inv.problems.length ? 'FAIL' : 'PASS';
+  const summary = Object.fromEntries(Object.entries(inv.distributed).map(([k, l]) => [k, l.filter((x) => !x.own).map((x) => `${x.name}@${x.version} ${x.license}`)]));
+  mkdirSync(join(root, 'acceptance/evidence'), { recursive: true });
+  writeFileSync(join(root, 'acceptance/evidence/g11-licenses.json'), `${JSON.stringify({ gate: 'G11', status, allowed: [...ALLOWED], distributedThirdParty: summary, problems: inv.problems, tooling: inv.tooling, toolingFlags: inv.toolingFlags, toolchains: inv.toolchains, paidServices: 'ninguno' }, null, 2)}\n`);
+  console.log(`G11 licenses: ${status}`);
+  for (const [k, l] of Object.entries(summary)) console.log(`  ${k}: ${l.length ? l.join(', ') : '(sin terceros)'}`);
+  if (inv.problems.length) console.log(`  problems:\n    ${inv.problems.join('\n    ')}`);
+  if (inv.toolingFlags.length) console.log(`  tooling to review:\n    ${inv.toolingFlags.join('\n    ')}`);
+  if (status === 'FAIL') process.exit(1);
+}
