@@ -216,6 +216,7 @@ test.describe('branding admin (dev backend: PGlite + RLS, simulated session)', (
   };
 
   test('[G12] draft → preview → publish → second revision → rollback, accessible at each step', async ({ page, browserName }) => {
+    test.setTimeout(120_000); // five compilations on the dev server plus an axe analysis at each step
     const tenant = unique(browserName);
     await openAdmin(page, tenant);
     expect(await axe(page)).toEqual([]);

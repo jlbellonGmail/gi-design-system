@@ -196,7 +196,33 @@ test.describe('theme engine', () => {
     expect(r.disposedLoad).toBe('ARTIFACT_UNAVAILABLE');
   });
 
-  test('[G05] portals mirror the scope; shadow roots get their own adopted sheets', async ({ page }) => {
+  test('[G07] portals of two tenants on one page each take their own scope\'s theme, never the other one', async ({ page }) => {
+    const r = await page.evaluate(async () => {
+      const a = window.gi.make('a', ['gi']);
+      const b = window.gi.make('b', ['fixture-teal']);
+      await a.load(await window.gi.manifest('gi'));
+      await b.load(await window.gi.manifest('fixture-teal'));
+      await b.setPreferences({ v: 1, scheme: 'dark', contrast: 'standard', motion: 'standard' });
+      // Portals live outside both scopes (as a dialog or a popover rendered at the end of <body> would).
+      const pa = document.createElement('div'); const pb = document.createElement('div');
+      document.body.append(pa, pb);
+      a.mirror(pa); b.mirror(pb);
+      const v = (el) => getComputedStyle(el).getPropertyValue('--gi-sys-color-action-primary-background').trim();
+      const attrs = (el) => [el.getAttribute('data-gi-theme'), el.getAttribute('data-gi-scheme')];
+      return {
+        pa: v(pa), pb: v(pb), attrsA: attrs(pa), attrsB: attrs(pb),
+        giLight: (await window.gi.oracle('gi', 'light', 'standard'))['sys.color.action.primary.background'].$value.hex,
+        tealDark: (await window.gi.oracle('fixture-teal', 'dark', 'standard'))['sys.color.action.primary.background'].$value.hex,
+      };
+    });
+    expect(r.attrsA).toEqual(['gi', 'light']);
+    expect(r.attrsB).toEqual(['fixture-teal', 'dark']);
+    expect(r.pa).toBe(r.giLight);
+    expect(r.pb).toBe(r.tealDark);
+    expect(r.pa).not.toBe(r.pb);
+  });
+
+  test('[G05] shadow roots get their own adopted sheets and the theme stays inside them', async ({ page }) => {
     const r = await page.evaluate(async () => {
       const host = document.getElementById('host');
       const shadow = host.attachShadow({ mode: 'open' });
