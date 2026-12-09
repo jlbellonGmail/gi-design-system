@@ -56,7 +56,7 @@ Para cerrar E1/E2 no hace falta desarrollar todos los componentes, un editor vis
 - `@gi/theme-engine` (sin dependencias): artefactos verificados por sha256, hojas construibles con conteo de referencias, commit atómico de atributos, la última solicitud gana, fallback a la última revisión válida del tenant o al bundle GI (nunca el CSS de otro tenant), espejo para portales, shadow roots, preferencias (usuario, SO y default del tenant) y SSR puro.
 - Playwright en Chromium, Firefox y WebKit (por navegador: 15 pruebas del motor y 3 de SSR y G10; el piloto suma 15 más). Cubre dos marcas simultáneas y anidadas, cuatro contextos de color contra el oráculo JSON, 30 cambios rápidos de tenant, integridad, cancelación, fallas de red, dispose sin fugas, CSP estricta, preferencias del SO y fallback sin JS por media queries.
 - SSR: 90 respuestas concurrentes de tres tenants sin cruces; hidratación con el mismo contexto y sin errores de consola.
-- G10 (Chromium 159, Windows, 12 núcleos): motor 4.218 B gzip (presupuesto 8 KiB); CSS por contexto ≈2,5 KiB gzip (presupuesto 20 KiB); cambio precargado con 1.000 nodos, p95 hasta el siguiente frame entre 36,8 y 38,8 ms según la corrida (37,4 ms en la corrida de cierre) (presupuesto 50 ms). Evidencia en `acceptance/evidence/g10-performance.json`.
+- G10 (Chromium 159, Windows, 12 núcleos): motor ≈4,2 KiB gzip (4.218–4.265 B según la versión; presupuesto 8 KiB); CSS por contexto ≈2,5 KiB gzip (presupuesto 20 KiB); cambio precargado con 1.000 nodos, p95 hasta el siguiente frame entre 36,8 y 40,1 ms según la corrida y la carga de la máquina (presupuesto 50 ms; el valor de cada corrida queda en la evidencia) (presupuesto 50 ms). Evidencia en `acceptance/evidence/g10-performance.json`.
 
 ### Evidencia de E3
 
