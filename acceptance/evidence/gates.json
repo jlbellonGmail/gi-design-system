@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-09T12:16:29.028Z",
-  "durationSeconds": 733,
-  "commit": "8498a5988b724469d79c711799575e1afdd470df",
+  "generatedAt": "2026-12-09T12:54:42.571Z",
+  "durationSeconds": 599,
+  "commit": "671f50be575e2941986ff12eb9977b0e87c1f498",
   "workingTreeClean": true,
   "node": "v26.12.1",
   "platform": "win32 x64",
@@ -11,8 +11,8 @@
     "exit": 0
   },
   "browserTests": {
-    "total": 96,
-    "pass": 92,
+    "total": 99,
+    "pass": 95,
     "skip": 4,
     "fail": 0
   },
@@ -59,12 +59,12 @@
     },
     "G05": {
       "status": "PASS",
-      "tests": 48,
-      "pass": 48,
+      "tests": 51,
+      "pass": 51,
       "fail": 0,
       "skip": 0,
       "node": 6,
-      "browser": 42
+      "browser": 45
     },
     "G06": {
       "status": "PASS",
@@ -128,9 +128,9 @@
     },
     "G10": {
       "status": "PASS",
-      "engineGzipBytes": 4250,
+      "engineGzipBytes": 4265,
       "budgetGzipBytes": 8192,
-      "switchP95Ms": 37.40000003576279,
+      "switchP95Ms": 38.19999998807907,
       "budgetP95Ms": 50,
       "environment": {
         "browser": "chromium 159.0.8154.6",
@@ -162,7 +162,7 @@
         "status": "PASS",
         "files": 45
       },
-      "commit": "8498a5988b724469d79c711799575e1afdd470df",
+      "commit": "671f50be575e2941986ff12eb9977b0e87c1f498",
       "workingTreeClean": true,
       "blockedBy": [
         "paleta GI provisional: falta la tabla Crimson aprobada",
