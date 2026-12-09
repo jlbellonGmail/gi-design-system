@@ -147,4 +147,6 @@ mkdirSync(join(root, 'acceptance/evidence'), { recursive: true });
 writeFileSync(join(root, 'acceptance/evidence/g08-native.json'), `${JSON.stringify(evidence, null, 2)}\n`);
 for (const [k, v] of Object.entries(results)) console.log(`${k}: ${v.status}${v.reason ? ` (${v.reason})` : ''}\n${v.output ?? ''}\n  negative control: ${v.negativeControl ?? 'n/a'}${v.androidClasspath ? `\n  android classpath: ${v.androidClasspath.status} ${v.androidClasspath.platform ?? ''} ${v.androidClasspath.output ?? ''}` : ''}`);
 // --require (CI): a missing toolchain is an error, not a green job.
-if (Object.values(results).some((v) => v.status === 'FAIL' || (process.argv.includes('--require') && v.status !== 'PASS'))) process.exit(1);
+const required = process.argv.includes('--require');
+if (required && !['android', 'swift'].every((k) => k in results)) { console.error(`--require: expected android and swift results, got ${Object.keys(results).join(', ') || 'none'}`); process.exit(1); }
+if (Object.values(results).some((v) => v.status === 'FAIL' || (required && v.status !== 'PASS'))) process.exit(1);

@@ -177,11 +177,17 @@ export function createThemeEngine(options: ThemeEngineOptions): ThemeEngine {
       assertManifest(manifest);
       if (!options.authorize(manifest.tenantId)) throw new ThemeError('INVALID_SPEC', 'theme.tenant.unauthorized', manifest.tenantId);
       const ctx = effectiveContext(manifest, prefs.user, prefs.system, prefs.script);
+      const previousTarget = target;
       target = manifest;
       try {
         await apply(manifest, ctx, signal);
       } catch (e) {
-        if (e instanceof DOMException && e.name === 'AbortError') throw e;
+        if (e instanceof DOMException && e.name === 'AbortError') {
+          // Cancelled by the caller: the tenant was not chosen, so a later preference change must not apply it.
+          // Superseded by a newer request (no caller abort): that request targets this tenant, so keep it.
+          if (signal?.aborted && target === manifest) target = previousTarget;
+          throw e;
+        }
         if (target === manifest) target = undefined;
         report(e);
         // Keep the last valid revision of this tenant; otherwise the GI safe bundle. Never another tenant's CSS.

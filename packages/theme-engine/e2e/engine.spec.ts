@@ -110,6 +110,22 @@ test.describe('theme engine', () => {
     expect(r).toEqual({ outcome: 'AbortError', tenant: 'gi', attr: 'gi' });
   });
 
+  test('[G05] a cancelled load is not resurrected by a later preference change', async ({ page }) => {
+    const r = await page.evaluate(async () => {
+      const engine = window.gi.make('a', ['gi', 'fixture-teal'], { prefix: '/faulty/slow/300' });
+      await engine.load(await window.gi.manifest('gi'));
+      const ctrl = new AbortController();
+      const p = engine.load(await window.gi.manifest('fixture-teal'), ctrl.signal);
+      setTimeout(() => ctrl.abort(), 50);
+      const outcome = await p.then(() => 'loaded', (e) => e.name);
+      // The OS (or the user) changes a preference after the cancellation.
+      await engine.setPreferences({ v: 1, scheme: 'dark', contrast: 'standard', motion: 'standard' });
+      const el = document.getElementById('a');
+      return { outcome, tenant: engine.getContext().tenantId, scheme: engine.getContext().scheme, attr: el.getAttribute('data-gi-theme'), attrScheme: el.getAttribute('data-gi-scheme') };
+    });
+    expect(r).toEqual({ outcome: 'AbortError', tenant: 'gi', scheme: 'dark', attr: 'gi', attrScheme: 'dark' });
+  });
+
   test('[G05] a preference change during a tenant switch applies to the new tenant (the switch is not lost)', async ({ page }) => {
     const r = await page.evaluate(async () => {
       const engine = window.gi.make('a', ['gi', 'fixture-teal'], { prefix: '/faulty/slow/300' });

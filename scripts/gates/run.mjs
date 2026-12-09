@@ -134,7 +134,8 @@ const treeAtEnd = treeState();
 const head = treeAtEnd.head;
 const dirty = treeAtStart.dirty || treeAtEnd.dirty || treeAtStart.head !== treeAtEnd.head;
 const release = [dirty && 'árbol de trabajo modificado: la evidencia no corresponde a un commit', index?.gi?.status !== 'approved' && `paleta GI ${index?.gi?.status ?? '?'}: falta la tabla Crimson aprobada`, 'aprobación humana final pendiente (no se fabrica)'].filter(Boolean);
-gates.G12 = { status: t12.status === 'FAIL' || badSums.length ? 'FAIL' : 'BLOCKED', tests: t12, checksums: badSums.length ? { status: 'FAIL', mismatched: badSums } : { status: 'PASS', files: sums.length }, commit: head, workingTreeClean: !dirty, blockedBy: release };
+// Evidence from a dirty tree does not belong to a commit: G12 is FAIL, not merely blocked.
+gates.G12 = { status: t12.status === 'FAIL' || badSums.length || dirty ? 'FAIL' : 'BLOCKED', tests: t12, checksums: badSums.length ? { status: 'FAIL', mismatched: badSums } : { status: 'PASS', files: sums.length }, commit: head, workingTreeClean: !dirty, blockedBy: release };
 
 const order = Object.keys(gates);
 const report = { generatedAt: new Date().toISOString(), durationSeconds: Math.round((Date.now() - startedAt) / 1000), commit: head, workingTreeClean: !dirty, node: process.version, platform: `${process.platform} ${process.arch}`, nodeTests: { total: nodeTests.length, fail: nodeTests.filter((t) => t.status === 'FAIL').length, exit: nodeRun.status }, browserTests: e2eRan ? { total: e2eTests.length, pass: e2eTests.filter((t) => t.status === 'PASS').length, skip: e2eTests.filter((t) => t.status === 'SKIP').length, fail: e2eTests.filter((t) => t.status === 'FAIL' || t.status === 'FLAKY').length } : 'NOT_RUN', gates };

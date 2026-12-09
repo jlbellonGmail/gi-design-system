@@ -54,7 +54,7 @@ Para cerrar E1/E2 no hace falta desarrollar todos los componentes, un editor vis
 ### Evidencia de E2
 
 - `@gi/theme-engine` (sin dependencias): artefactos verificados por sha256, hojas construibles con conteo de referencias, commit atómico de atributos, la última solicitud gana, fallback a la última revisión válida del tenant o al bundle GI (nunca el CSS de otro tenant), espejo para portales, shadow roots, preferencias (usuario, SO y default del tenant) y SSR puro.
-- Playwright en Chromium, Firefox y WebKit (por navegador: 14 pruebas del motor y 3 de SSR y G10; el piloto suma 15 más). Cubre dos marcas simultáneas y anidadas, cuatro contextos de color contra el oráculo JSON, 30 cambios rápidos de tenant, integridad, cancelación, fallas de red, dispose sin fugas, CSP estricta, preferencias del SO y fallback sin JS por media queries.
+- Playwright en Chromium, Firefox y WebKit (por navegador: 15 pruebas del motor y 3 de SSR y G10; el piloto suma 15 más). Cubre dos marcas simultáneas y anidadas, cuatro contextos de color contra el oráculo JSON, 30 cambios rápidos de tenant, integridad, cancelación, fallas de red, dispose sin fugas, CSP estricta, preferencias del SO y fallback sin JS por media queries.
 - SSR: 90 respuestas concurrentes de tres tenants sin cruces; hidratación con el mismo contexto y sin errores de consola.
 - G10 (Chromium 159, Windows, 12 núcleos): motor 4.218 B gzip (presupuesto 8 KiB); CSS por contexto ≈2,5 KiB gzip (presupuesto 20 KiB); cambio precargado con 1.000 nodos, p95 hasta el siguiente frame entre 36,8 y 38,8 ms según la corrida (37,4 ms en la corrida de cierre) (presupuesto 50 ms). Evidencia en `acceptance/evidence/g10-performance.json`.
 
@@ -91,7 +91,7 @@ Para cerrar E1/E2 no hace falta desarrollar todos los componentes, un editor vis
 
 `node scripts/gates/run.mjs` borra la evidencia anterior, ejecuta todo y escribe `acceptance/evidence/gates.json` con el commit. Un gate es PASS solo si cada escenario obligatorio tiene una prueba ejecutada en PASS. Es PARTIAL si un requisito del gate no tiene prueba. Es BLOCKED si falta un runner o una aprobación. El árbol se verifica al inicio y al final: si cambia, la evidencia queda marcada como no limpia y G12 lo informa.
 
-Resultado de cierre (Windows 11, Node 26.12.1, árbol limpio; el commit exacto está en `gates.json`): 363 pruebas de Node y 96 de navegador (92 PASS, 4 omitidas por emulación de forced-colors solo en Chromium, 0 fallas).
+Resultado de cierre (Windows 11, Node 26.12.1, árbol limpio; el commit exacto está en `gates.json`): 363 pruebas de Node y 99 de navegador (95 PASS, 4 omitidas por emulación de forced-colors solo en Chromium, 0 fallas).
 
 | Gate | Estado | Motivo cuando no es PASS |
 | --- | --- | --- |
@@ -99,7 +99,7 @@ Resultado de cierre (Windows 11, Node 26.12.1, árbol limpio; el commit exacto e
 | G07 | PARTIAL | Logos por tenant sin probar: el servicio los rechaza hasta tener almacenamiento de assets. |
 | G08 | BLOCKED | Dispositivo o emulador Android, binding Compose y SwiftUI/macOS. Kotlin y Swift pasan 1266/1266 cada uno. |
 | G09 | PARTIAL | No existe una versión publicada anterior para probar un consumidor previo. |
-| G12 | BLOCKED | Paleta GI provisional y aprobación humana final pendiente. La parte técnica pasa 13/13. |
+| G12 | BLOCKED | Paleta GI provisional y aprobación humana final pendiente. La parte técnica pasa 13/13. Con el árbol modificado, G12 es FAIL. |
 
 CI (GitHub Actions, ubuntu-24.04) corre los cuatro jobs en cada push. Corrigió dos supuestos locales: el typecheck del piloto sin dependencias y una semilla de prueba que falla contraste.
 
@@ -117,7 +117,7 @@ Se conservan todos; ninguno se da por resuelto sin evidencia.
 | Integración de branding con el backend existente | E3 | Requiere un backend de desarrollo autorizado, su esquema de autenticación y el almacenamiento de artefactos (Supabase Storage o equivalente). |
 | Integración continua | Continuo | `.github/workflows/ci.yml` en ubuntu-24.04: Node, navegadores, nativo y PostgreSQL 16. El consolidado G01–G12 (`scripts/gates/run.mjs`) corre local; no se configuró el workflow reusable `l3-consumer.yml`. Los minutos gratuitos de repos privados son finitos. |
 | Protección de rama | — | GitHub responde HTTP 403 en repos privados sin plan de pago. No se contrata (cero costos). El gate humano depende del procedimiento. |
-| Independent Review | E1 en adelante | Hecha con el subagente reviewer (solo lectura): CHANGES_REQUESTED con 16 hallazgos, resueltos o acotados en esta rama. Sin paquete `sdd review begin` con nonce; falta una segunda revisión ligada a la revisión final y la aprobación humana. |
+| Independent Review | E1 en adelante | Hecha con el subagente reviewer (solo lectura). Primera ronda: CHANGES_REQUESTED con 16 hallazgos, resueltos o acotados. Segunda ronda: confirmó los 16 y encontró una regresión (una carga cancelada se aplicaba con un cambio de preferencias posterior), corregida con prueba E2E que falla sin la corrección. Sin paquete `sdd review begin` con nonce; falta una segunda revisión ligada a la revisión final y la aprobación humana. |
 | Registro HITL formal de la adopción de AI-NATIVE | — | La aprobación humana fue una autorización explícita, no un evento de AI-NATIVE. |
 | Perfil de AI-NATIVE | Decisión | Revisado con paquetes JS. En v4.0.2, `productTestCommand` sale solo del perfil fijado, y ningún perfil cubre Node/TypeScript (`static-site`, `supabase-service`, `factory` y `testing` lo tienen en null). Las `overrides` del lock no lo admiten. El control `product` del L3 da NOT_APPLICABLE y no se toma como prueba: las pruebas de producto corren en el CI propio. Requiere un perfil Node en un release estable de AI-NATIVE. |
 | Licencias | Continuo | Verificar la licencia de cada versión distribuida. Confirmar que los modelos por defecto de los adaptadores generados (Codex `gpt-5.5`, opencode `opencode-go/kimi-k2.7-code`) no obliguen a un servicio pago. |
