@@ -1,0 +1,64 @@
+{
+  "gate": "G08",
+  "generatedAt": "2026-12-09",
+  "oracle": "resolved DTCG values + unit rules of contracts/capabilities.json (independent of the native emitter)",
+  "tolerance": {
+    "color": "exact ARGB8888",
+    "float": 0.001
+  },
+  "checksPerLanguage": 1266,
+  "tenants": [
+    {
+      "tenant": "fixture-sun",
+      "type": "GiFixtureSunTheme",
+      "checks": 422
+    },
+    {
+      "tenant": "fixture-teal",
+      "type": "GiFixtureTealTheme",
+      "checks": 422
+    },
+    {
+      "tenant": "gi",
+      "type": "GiTheme",
+      "checks": 422
+    }
+  ],
+  "declaredLosses": [],
+  "results": {
+    "android": {
+      "status": "PASS",
+      "toolchain": "info: kotlinc-jvm 2.4.21 (JRE 17.0.18+8-LTS-264)",
+      "java": "java version \"17.0.18\" 2026-01-20 LTS\r",
+      "sources": [
+        "GiFixtureSunTheme.kt",
+        "GiFixtureTealTheme.kt",
+        "GiTheme.kt",
+        "GiTypes.kt"
+      ],
+      "output": "kotlin golden: checks=1266 failures=0",
+      "androidClasspath": {
+        "status": "PASS",
+        "platform": "android-31",
+        "note": "compile only"
+      },
+      "device": {
+        "status": "BLOCKED",
+        "reason": "no Android system image/emulator or device runner; instrumentation not executed"
+      },
+      "negativeControl": "PASS (1 altered value → exactly 1 failure)"
+    },
+    "swift": {
+      "status": "PASS",
+      "toolchain": "Swift version 6.4.3 (swift-6.4.3-RELEASE)",
+      "host": "WSL Ubuntu 22.04 (x86_64)",
+      "sysroot": "Ubuntu jammy .deb packages (scripts/native/setup-swift-linux.sh)",
+      "output": "swift golden: checks=1266 failures=0",
+      "swiftui": {
+        "status": "BLOCKED",
+        "reason": "SwiftUI and the iOS SDK require macOS; no macOS runner (G08)"
+      },
+      "negativeControl": "PASS (1 altered value → exactly 1 failure)"
+    }
+  }
+}

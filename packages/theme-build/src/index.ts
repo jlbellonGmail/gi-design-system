@@ -5,5 +5,5 @@ export type { ThemeError, ThemeErrorCode } from './errors.ts';
 export { checkConventions, checkLayer, matches, tokenPaths, type Conventions, type Ownership } from './governance.ts';
 export { codeName, cssName, findCollisions, type Collision } from './naming.ts';
 export { cssColor, cssDeclarations, cssFontFamily, cssStrokeStyle, num, quantize, rgbaHex, type Rgba } from './values.ts';
-export { emitNative, literal } from './platforms/native.ts';
+export { emitNative, emitNativeSupport, literal } from './platforms/native.ts';
 export { REM_BASE, isTextSize, toMillis, toPoints } from './platforms/units.ts';

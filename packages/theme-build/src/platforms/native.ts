@@ -88,7 +88,16 @@ public struct GiTransition: Equatable, Sendable { public let durationMs: Double;
 `;
 
 /**
- * Kotlin or Swift source for one compiled theme: support types, a color-role class instantiated per color
+ * Support types shared by every tenant file of one platform (GiTypes.kt / GiTypes.swift). They are emitted once so an
+ * app can link several brands in the same module without redeclarations.
+ */
+export function emitNativeSupport(lang: Lang, options: { packageName?: string } = {}): string {
+  const header = '// GI native support types. Generado; no editar.\n';
+  return lang === 'kotlin' ? `${header}package ${options.packageName}\n\n${SUPPORT_KOTLIN}` : `${header}\n${SUPPORT_SWIFT}`;
+}
+
+/**
+ * Kotlin or Swift source for one compiled theme (support types live in emitNativeSupport): a color-role class instantiated per color
  * context, and objects for the non-color tokens at defaults plus the compact-density and reduced-motion deltas.
  */
 export function emitNative(result: CompileResult, lang: Lang, options: { packageName?: string; typeName: string }): string {
@@ -112,7 +121,7 @@ export function emitNative(result: CompileResult, lang: Lang, options: { package
   const T = options.typeName;
   const val = (t: ResolvedToken, indent: string) => `${doc(t, indent, unitOf(t, lang))}${indent}${K ? 'val' : 'public static let'} ${codeName(t.path)}: ${literal(t, lang)!.type} = ${literal(t, lang)!.value}`;
   if (K) {
-    return `${header}@file:Suppress("unused")\n\npackage ${options.packageName}\n\n${SUPPORT_KOTLIN}
+    return `${header}@file:Suppress("unused")\n\npackage ${options.packageName}\n
 /** Roles de color de ${m.tenantId}; una instancia por contexto scheme × contrast. */
 data class ${T}Colors(
 ${roles.map((t) => decl(t, '    ')).join(',\n')}
@@ -141,7 +150,7 @@ ${deltaOf({ motion: 'reduced' }).map((t) => val(t, '        ')).join('\n')}
 }
 `;
   }
-  return `${header}\n${SUPPORT_SWIFT}
+  return `${header}
 /// Roles de color de ${m.tenantId}; una instancia por contexto scheme × contrast.
 public struct ${T}Colors: Equatable, Sendable {
 ${roles.map((t) => decl(t, '    ')).join('\n')}

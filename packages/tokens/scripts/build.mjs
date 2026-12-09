@@ -7,7 +7,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync }
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stableStringify } from '@gi/dtcg';
-import { compileTheme, cssDeclarations, cssName, emitNative, loadCatalogFromRepo } from '@gi/theme-build';
+import { compileTheme, cssDeclarations, cssName, emitNative, emitNativeSupport, loadCatalogFromRepo } from '@gi/theme-build';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pkgDir = join(here, '..');
@@ -36,6 +36,8 @@ for (const [tenantId, brand] of Object.entries(catalog.brands).sort(([a], [b]) =
 }
 if (failures.length) { console.error(`build FAILED\n  ${failures.join('\n  ')}`); process.exit(1); }
 write('themes/index.json', stableStringify(index));
+write('native/android/GiTypes.kt', emitNativeSupport('kotlin', { packageName: 'org.gi.design.tokens' }));
+write('native/ios/GiTypes.swift', emitNativeSupport('swift'));
 
 // Typed CSS variable names (the public contract). Descriptions are rendered as doc comments (DTCG §5.2.1).
 const entries = [];

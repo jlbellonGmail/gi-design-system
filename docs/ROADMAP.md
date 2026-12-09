@@ -6,11 +6,11 @@ Fuente única del estado del proyecto. Las seis etapas E0–E5 provienen de la s
 
 | Dato | Valor |
 | --- | --- |
-| Etapa actual | **Etapa 6 de 6 — E5 adaptadores nativos**. E1, E3 y E4 tienen la parte técnica completa y están bloqueadas por decisiones o accesos externos (tabla Crimson, backend real y módulo GI real); E2 terminó. |
+| Etapa actual | **Etapa 6 de 6 — cierre**. E1, E3, E4 y E5 tienen la parte técnica ejecutable completa y están bloqueadas por decisiones o accesos externos (tabla Crimson, backend real, módulo GI real, dispositivo Android y macOS); E2 terminó. |
 | Terminadas | E0 y E2 (2 de 6). |
-| Pendientes | E1 (tabla Crimson), E3 (backend real), E4 (módulo GI real), E5. |
+| Pendientes | E1 (tabla Crimson), E3 (backend real), E4 (módulo GI real), E5 (dispositivo Android, Compose, macOS). |
 | Paso actual | Ejecución autónoma E1–E5 en la rama `milestone/e1-e5-implementacion`; cierre con PR a `main` sin fusionar. |
-| Próximo paso | Adaptadores nativos (E5). |
+| Próximo paso | Gates G01–G12, revisión independiente y aprobación humana final. |
 | Bloqueos | Tabla GI Crimson aprobada y texto de DESIGN-01: no encontrados en Drive, Gmail ni repositorios locales. La marca `gi` usa una paleta PROVISIONAL rotulada como tal. |
 | Último commit de referencia | Se consulta con `git log -1`; no se copia aquí para no desactualizarlo. |
 
@@ -33,7 +33,7 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
 | 3 | E2 — motor web | Runtime, SSR, preferencias, scopes, cache y fallback. | Dos marcas simultáneas, cuatro contextos de color y pruebas de aislamiento/cambio/fallo. | Terminada |
 | 4 | E3 — branding | Borrador, preview, revisión publicada y rollback en backend existente. | Aislamiento por tenant y publicación accesible, atómica y auditable. | Bloqueada: adaptador local completo, falta la integración con el backend existente |
 | 5 | E4 — consumidor piloto | Botón, campo, tabla ARS/USD y diálogo en un módulo GI. | Consumo del paquete real, accesibilidad y compatibilidad con versión previa. | Bloqueada: piloto independiente completo, falta un módulo GI real donde integrarlo |
-| 6 | E5 — nativo | Un adaptador y consumidor por plataforma requerida. | Build/test en su entorno y declaración honesta de capacidades. | Pendiente |
+| 6 | E5 — nativo | Un adaptador y consumidor por plataforma requerida. | Build/test en su entorno y declaración honesta de capacidades. | Bloqueada: Kotlin (JVM y classpath Android) y Swift (Linux) verificados; faltan dispositivo Android, Compose y macOS para SwiftUI/iOS |
 
 Para cerrar E1/E2 no hace falta desarrollar todos los componentes, un editor visual ni todas las plataformas. Sí hace falta que cada garantía declarada tenga evidencia del alcance implementado.
 
@@ -75,6 +75,14 @@ Para cerrar E1/E2 no hace falta desarrollar todos los componentes, un editor vis
 - G09: `scripts/gates/api-diff.mjs` compara el build con `contracts/baseline/api.json` (162 nombres de token, 3492 declaraciones CSS de 15 artefactos y exports de runtime). Una eliminación o un cambio de tipo es breaking salvo con versión mayor. No existe una versión previa publicada: la línea base es 0.1.0 y la compatibilidad con una versión anterior real queda por probar en la primera actualización.
 - Pendiente: integrar el piloto en un módulo GI real. No hay acceso autorizado a un módulo GI.
 
+### Evidencia de E5
+
+- El emisor genera `GiTypes.kt`/`GiTypes.swift` una sola vez y un archivo por marca. Antes cada marca redeclaraba los tipos de soporte y una app con dos marcas no compilaba.
+- `scripts/native/run.mjs` (G08): un oráculo independiente del emisor parte de los valores DTCG resueltos y aplica las reglas de unidades de `contracts/capabilities.json`. Genera arneses que leen cada constante por nombre: 1266 comprobaciones por lenguaje (422 por marca). Tolerancias: color ARGB exacto; flotantes ±1e-3.
+- Kotlin 2.4.21 (checksum verificado) sobre JDK 17: 1266/1266, y el consumidor compila contra `android-31/android.jar`. Swift 6.4.3 (firma verificada) en Ubuntu 22.04 vía WSL con sysroot sin root: 1266/1266.
+- Control negativo en ambos lenguajes: alterar un valor produce exactamente una falla.
+- BLOCKED, no PASS: ejecución en dispositivo o emulador Android (sin imagen de sistema), binding Jetpack Compose (no implementado; decisión pendiente), SwiftUI/iOS (requiere macOS). Desktop usa el adaptador web; no hay un shell de escritorio declarado. `contracts/capabilities.json` declara solo lo verificado.
+
 ## Pendientes reales
 
 Se conservan todos; ninguno se da por resuelto sin evidencia.
@@ -84,6 +92,7 @@ Se conservan todos; ninguno se da por resuelto sin evidencia.
 | Recuperar la tabla exacta GI Crimson y el texto íntegro de DESIGN-01 | E1 | La recuperación parcial no prueba ausencia en el chat original. Ningún valor ilustrativo la sustituye. Bloquea la primera release. |
 | Style Dictionary | — | No se adoptó: 99/220 en la suite Format y sin Resolver. La matriz completa la cubre `@gi/dtcg`. |
 | Reemplazar la paleta PROVISIONAL de `gi` por la tabla aprobada | E1 | La release estable queda bloqueada por G12 mientras siga provisional. |
+| Runner Android y macOS | E5 | Dispositivo o emulador Android y un runner macOS (los de GitHub para repos privados consumen minutos 10×; evaluar costo antes). Decidir si se adopta Jetpack Compose. |
 | Módulo GI real para el piloto | E4 | Requiere elegir el módulo y acceso a su repositorio. |
 | Integración de branding con el backend existente | E3 | Requiere un backend de desarrollo autorizado, su esquema de autenticación y el almacenamiento de artefactos (Supabase Storage o equivalente). |
 | Integración continua | E1 | No se configuró el workflow reusable `l3-consumer.yml`. |

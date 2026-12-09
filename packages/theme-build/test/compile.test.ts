@@ -2,7 +2,7 @@
 // Titles carry gate ids [Gnn] and DTCG statement ids [FMT…] consumed by the gate runners.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { compileTheme, cssDeclarations, cssName, codeName, findCollisions, matches, checkLayer, emitNative, toPoints, isTextSize } from '@gi/theme-build';
+import { compileTheme, cssDeclarations, cssName, codeName, findCollisions, matches, checkLayer, emitNative, emitNativeSupport, toPoints, isTextSize } from '@gi/theme-build';
 import { brandDoc, codes, compiled, compileWith, freshCatalog, hexColor } from './helpers.ts';
 
 const decl = async (id: string, ctx: string, name: string) => (await compiled(id)).declarations.get(ctx)!.get(name);
@@ -197,4 +197,13 @@ test('[FMT.x8-2-1-validation.1][FMT.x8-2-1-validation.2] px→dp/pt one to one; 
 test('[FMT.x5-2-1-description.5] descriptions are rendered as doc comments next to the exported constants', async () => {
   const kt = emitNative(await compiled('gi'), 'kotlin', { packageName: 'org.gi.design.tokens', typeName: 'GiTheme' });
   assert.match(kt, /\/\*\* Objetivo táctil GI 44 × 44 CSS px \(política propia; WCAG 2\.2 AA exige 24 × 24\)\. — dp \*\/\n\s+val sysSizeTargetMinimum: Float = 44\.0f/);
+});
+
+test('[G08] support types are emitted once (GiTypes), so several brands link in one module', async () => {
+  const kt = emitNative(await compiled('gi'), 'kotlin', { packageName: 'org.gi.design.tokens', typeName: 'GiTheme' });
+  const swift = emitNative(await compiled('gi'), 'swift', { typeName: 'GiTheme' });
+  assert.doesNotMatch(kt, /data class GiTextStyle/);
+  assert.doesNotMatch(swift, /struct GiColor/);
+  assert.match(emitNativeSupport('kotlin', { packageName: 'org.gi.design.tokens' }), /^package org\.gi\.design\.tokens$[\s\S]*data class GiTextStyle/m);
+  assert.match(emitNativeSupport('swift'), /public struct GiColor/);
 });
