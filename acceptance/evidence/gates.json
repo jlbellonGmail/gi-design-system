@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-10T17:06:00.620Z",
-  "durationSeconds": 627,
-  "commit": "e9604eb3989951417e75dee1bbdcc0d5a7d8f6d0",
+  "generatedAt": "2026-12-10T18:31:42.788Z",
+  "durationSeconds": 610,
+  "commit": "6b65f887fbb302317a0aa7864817c2eecb64cee8",
   "workingTreeClean": true,
   "node": "v26.12.1",
   "platform": "win32 x64",
@@ -130,7 +130,7 @@
       "status": "PASS",
       "engineGzipBytes": 4255,
       "budgetGzipBytes": 8192,
-      "switchP95Ms": 35.89999997615814,
+      "switchP95Ms": 35.59999996423721,
       "budgetP95Ms": 50,
       "environment": {
         "browser": "chromium 159.0.8154.6",
@@ -162,7 +162,7 @@
         "status": "PASS",
         "files": 45
       },
-      "commit": "e9604eb3989951417e75dee1bbdcc0d5a7d8f6d0",
+      "commit": "6b65f887fbb302317a0aa7864817c2eecb64cee8",
       "workingTreeClean": true,
       "blockedBy": [
         "aprobación humana final pendiente (no se fabrica)"
