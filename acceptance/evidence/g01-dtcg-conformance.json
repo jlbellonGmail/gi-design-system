@@ -3,7 +3,7 @@
   "status": "PASS",
   "edition": "2025.10",
   "subject": {
-    "commit": "e24f3983bffe155dd9e24be5e7f3ebe22dc0f964",
+    "commit": "e9604eb3989951417e75dee1bbdcc0d5a7d8f6d0",
     "workingTreeDirty": true,
     "sources": {
       "packages/dtcg/src/color.ts": "b82feb9d260b6487830dd344b32d270f3ce08c44716e6f9cf9b584285b2b3854",
@@ -18,15 +18,16 @@
       "packages/dtcg/test/format.test.ts": "5081ed5a59fbfd867a8ec993310433673a09b121fc663e0d6c2b5da036fe5fbe",
       "packages/dtcg/test/official-suite.test.ts": "c243f2cbec64dd8cd1466cd42de3732cb99a2a675cf1770cdc41e7dc92b191d6",
       "packages/dtcg/test/resolver.test.ts": "7ab7ca4dc626d808ef75801a654c1bea02e989e8ce1ae1e35b1a5610af1f2d94",
-      "packages/theme-build/test/compile.test.ts": "f0bd3bb0cc78b7ff9fc73aae4008c3fe71fe890a61d95aa62cb15b9aa66d9bf4",
-      "packages/tokens/test/artifacts.test.ts": "926110ce050e1a61b787d92ca66475015e165d74cae135180d40b7d5a9770ea6"
+      "packages/theme-build/test/compile.test.ts": "fe9081a97b11860654528e1b0777e4d18ba85be10cc8fc5a315b0dead1e27bb6",
+      "packages/theme-build/test/palette.test.ts": "8b4a8a9083cb8a818b7e1c4de7e8f379b657f15ba773c7ed807a93da12c63e92",
+      "packages/tokens/test/artifacts.test.ts": "428251cd2c8f4615309c21a52c70b32421717f853902f85b30fd22a230bf1d77"
     }
   },
   "environment": {
     "node": "v26.12.1",
     "platform": "win32"
   },
-  "generatedAt": "2026-12-09T13:15:05.031Z",
+  "generatedAt": "2026-12-10T16:57:00.437Z",
   "summary": {
     "statements": 173,
     "PASS": 153,
@@ -34,7 +35,7 @@
     "NOT_SUPPORTED": 3,
     "NOT_APPLICABLE": 4,
     "INFORMATIVE": 13,
-    "testsExecuted": 340,
+    "testsExecuted": 345,
     "testsFailed": 0
   },
   "failures": [],

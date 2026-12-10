@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-09T13:25:50.256Z",
-  "durationSeconds": 761,
-  "commit": "e24f3983bffe155dd9e24be5e7f3ebe22dc0f964",
+  "generatedAt": "2026-12-10T17:06:00.620Z",
+  "durationSeconds": 627,
+  "commit": "e9604eb3989951417e75dee1bbdcc0d5a7d8f6d0",
   "workingTreeClean": true,
   "node": "v26.12.1",
   "platform": "win32 x64",
   "nodeTests": {
-    "total": 363,
+    "total": 368,
     "fail": 0,
     "exit": 0
   },
   "browserTests": {
-    "total": 102,
-    "pass": 98,
+    "total": 105,
+    "pass": 101,
     "skip": 4,
     "fail": 0
   },
@@ -26,7 +26,7 @@
         "NOT_SUPPORTED": 3,
         "NOT_APPLICABLE": 4,
         "INFORMATIVE": 13,
-        "testsExecuted": 340,
+        "testsExecuted": 345,
         "testsFailed": 0
       }
     },
@@ -50,11 +50,11 @@
     },
     "G04": {
       "status": "PASS",
-      "tests": 9,
-      "pass": 9,
+      "tests": 11,
+      "pass": 11,
       "fail": 0,
       "skip": 0,
-      "node": 6,
+      "node": 8,
       "browser": 3
     },
     "G05": {
@@ -68,23 +68,23 @@
     },
     "G06": {
       "status": "PASS",
-      "tests": 29,
-      "pass": 27,
+      "tests": 32,
+      "pass": 30,
       "fail": 0,
       "skip": 2,
       "node": 2,
-      "browser": 27
+      "browser": 30
     },
     "G07": {
       "status": "PARTIAL",
       "notCovered": [
         "logos por tenant: ThemeSpecV1 los rechaza hasta tener almacenamiento de assets por tenant (decisión pendiente)"
       ],
-      "tests": 26,
-      "pass": 26,
+      "tests": 27,
+      "pass": 27,
       "fail": 0,
       "skip": 0,
-      "node": 5,
+      "node": 6,
       "browser": 21
     },
     "G08": {
@@ -130,7 +130,7 @@
       "status": "PASS",
       "engineGzipBytes": 4255,
       "budgetGzipBytes": 8192,
-      "switchP95Ms": 38.299999952316284,
+      "switchP95Ms": 35.89999997615814,
       "budgetP95Ms": 50,
       "environment": {
         "browser": "chromium 159.0.8154.6",
@@ -151,21 +151,20 @@
       "status": "BLOCKED",
       "tests": {
         "status": "PASS",
-        "tests": 13,
-        "pass": 13,
+        "tests": 15,
+        "pass": 15,
         "fail": 0,
         "skip": 0,
-        "node": 7,
+        "node": 9,
         "browser": 6
       },
       "checksums": {
         "status": "PASS",
         "files": 45
       },
-      "commit": "e24f3983bffe155dd9e24be5e7f3ebe22dc0f964",
+      "commit": "e9604eb3989951417e75dee1bbdcc0d5a7d8f6d0",
       "workingTreeClean": true,
       "blockedBy": [
-        "paleta GI provisional: falta la tabla Crimson aprobada",
         "aprobación humana final pendiente (no se fabrica)"
       ]
     }

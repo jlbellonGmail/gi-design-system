@@ -15,25 +15,25 @@
     "pass": true
   },
   "tokenCssGzipBytes": {
-    "gi light/standard": 2492,
-    "gi light/high": 2468,
-    "gi dark/standard": 2472,
-    "gi dark/high": 2465,
-    "fixture-teal light/standard": 2496,
-    "fixture-teal light/high": 2474,
-    "fixture-teal dark/standard": 2481,
-    "fixture-teal dark/high": 2472,
-    "fixture-sun light/standard": 2497,
-    "fixture-sun light/high": 2467,
-    "fixture-sun dark/standard": 2474,
-    "fixture-sun dark/high": 2468
+    "gi light/standard": 2466,
+    "gi light/high": 2447,
+    "gi dark/standard": 2452,
+    "gi dark/high": 2438,
+    "fixture-teal light/standard": 2490,
+    "fixture-teal light/high": 2472,
+    "fixture-teal dark/standard": 2476,
+    "fixture-teal dark/high": 2466,
+    "fixture-sun light/standard": 2491,
+    "fixture-sun light/high": 2465,
+    "fixture-sun dark/standard": 2470,
+    "fixture-sun dark/high": 2459
   },
   "switch": {
     "nodes": 1000,
     "iterations": 60,
-    "jsP95Ms": 0.699999988079071,
-    "nextFrameP95Ms": 38.299999952316284,
-    "nextFrameMedianMs": 15.399999976158142,
+    "jsP95Ms": 0.6000000238418579,
+    "nextFrameP95Ms": 35.89999997615814,
+    "nextFrameMedianMs": 13.800000011920929,
     "budgetP95Ms": 50,
     "note": "desde setContext hasta el siguiente frame con artefactos precargados; JS = resolución de setContext"
   }
