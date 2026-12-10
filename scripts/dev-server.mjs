@@ -98,7 +98,10 @@ async function handle(req, res) {
   let body = readFileSync(file);
   if (fault?.kind === 'tamper') body = Buffer.concat([body, Buffer.from('\n[data-gi-theme]{--gi-tampered:1}\n')]);
   const immutable = /\.[0-9a-f]{12}\.(css|json)$/.test(file);
+  // Explicit content-length: headers and body leave in one write. Chunked, the terminating chunk could travel
+  // separately and, under the local loopback stalls documented in docs/ROADMAP.md, arrive one stall later.
   res.writeHead(200, {
+    'content-length': body.length,
     'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
     'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
     'content-security-policy': CSP,
@@ -132,7 +135,7 @@ ${renderThemeHead(manifest, ctx, base)}
 <main id="scope" ${attributeString(ctx)} data-gi-manifest="${base}manifest.json">
 <h1>Tenant ${tenant}</h1><p class="sample">Contenido renderizado en el servidor.</p>
 </main></body></html>`;
-  res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'private, no-store', 'content-security-policy': CSP, vary: 'cookie' });
+  res.writeHead(200, { 'content-length': Buffer.byteLength(html), 'content-type': TYPES['.html'], 'cache-control': 'private, no-store', 'content-security-policy': CSP, vary: 'cookie' });
   res.end(html);
 }
 

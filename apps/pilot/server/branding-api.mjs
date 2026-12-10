@@ -18,7 +18,8 @@ async function init() {
 
 // Only fictitious tenants: the two named fixtures plus throwaway fixture-* tenants used by the e2e tests.
 const TENANTS = { has: (t) => typeof t === 'string' && /^fixture-[a-z0-9-]{1,48}$/.test(t) };
-const send = (res, status, body, headers = {}) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers }); res.end(JSON.stringify(body)); };
+// Explicit content-length: the response leaves as one write, never as a chunked stream (see scripts/dev-server.mjs).
+const send = (res, status, body, headers = {}) => { const json = JSON.stringify(body); res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', 'content-length': Buffer.byteLength(json), ...headers }); res.end(json); };
 const readBody = (req) => new Promise((resolve, reject) => {
   let s = '';
   req.on('data', (c) => { s += c; if (s.length > 1e6) { reject(new Error('body too large')); req.destroy(); } });
@@ -56,7 +57,7 @@ export async function handle(req, res, url) {
     if ((m = /^\/api\/themes\/([a-z0-9-]+)\/r(\d+)\/([a-z0-9][a-z0-9.-]{0,127}\.(?:css|json))$/.exec(path))) {
       const a = await service.artifact(actor, m[1], Number(m[2]), m[3]);
       if (!a) return send(res, 404, { error: 'not found' });
-      res.writeHead(200, { 'content-type': a.mediaType, 'cache-control': 'private, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' });
+      res.writeHead(200, { 'content-type': a.mediaType, 'cache-control': 'private, max-age=31536000, immutable', 'x-content-type-options': 'nosniff', 'content-length': Buffer.byteLength(a.content) });
       return res.end(a.content);
     }
     return send(res, 404, { error: 'not found' });
