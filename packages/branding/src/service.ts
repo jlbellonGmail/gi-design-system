@@ -1,17 +1,19 @@
 // Branding service (DESIGN-03 §9): draft → validation/preview → compilation → immutable artifacts →
 // atomic activation of the published revision; rollback moves the pointer without regenerating anything.
 // Authorization comes from the caller's authorized session (actor); tenantId in a spec must match it.
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import type { Ajv as AjvType, ValidateFunction } from 'ajv';
 import { compileTheme, type Catalog, type CompileResult, type ThemeError, type ThemeManifestV1 } from '@gi/theme-build';
+import { checkAsset, type AssetMediaType } from './assets.ts';
 import { brandDocument, type ThemeSpecV1 } from './generate.ts';
-import { ConflictError, type AuditEntry, type BrandingRepository, type StoredArtifact } from './repository.ts';
+import { ConflictError, type AuditEntry, type BrandingRepository, type StoredArtifact, type TenantTx } from './repository.ts';
 
 export interface Actor { userId: string; tenantId: string; roles: readonly string[] }
 export const ADMIN_ROLE = 'branding-admin';
 export const RESERVED_TENANTS: ReadonlySet<string> = new Set(['gi']);
 
-export type BrandingErrorCode = 'FORBIDDEN' | 'NOT_FOUND' | 'INVALID_SPEC' | 'VERSION_INCOMPATIBLE' | 'REVISION_CONFLICT' | 'COMPILE_FAILED';
+export type BrandingErrorCode = 'FORBIDDEN' | 'NOT_FOUND' | 'INVALID_SPEC' | 'INVALID_ASSET' | 'VERSION_INCOMPATIBLE' | 'REVISION_CONFLICT' | 'COMPILE_FAILED';
 export class BrandingError extends Error {
   readonly code: BrandingErrorCode;
   readonly details: readonly (ThemeError | { path: string; message: string })[];
@@ -25,12 +27,31 @@ export class BrandingError extends Error {
 
 export interface PreviewResult { ok: boolean; errors: ThemeError[]; contrast: CompileResult['contrast']; manifest?: ThemeManifestV1; files: Record<string, string> }
 
-export interface BrandingServiceOptions { repository: BrandingRepository; catalog: Catalog; newId?: () => string }
+/**
+ * External store for asset bytes (Supabase Storage). Without one, bytes are stored inline in the repository.
+ * `put` returns the storage path; storing the same content twice must succeed (content addressing).
+ */
+export interface AssetBlobStore {
+  put(tenantId: string, assetId: string, mediaType: AssetMediaType, bytes: Uint8Array): Promise<string>;
+  get(tenantId: string, storagePath: string): Promise<Uint8Array | undefined>;
+}
 
-export function createBrandingService({ repository, catalog, newId = () => crypto.randomUUID() }: BrandingServiceOptions) {
-  const require = createRequire(import.meta.url);
-  const Ajv2020 = require('ajv/dist/2020.js').default as new (o: object) => AjvType;
-  const validate: ValidateFunction = new Ajv2020({ allErrors: true, strictRequired: false }).compile(catalog.contracts.themeSpecSchema);
+export interface BrandingServiceOptions { repository: BrandingRepository; catalog: Catalog; blobs?: AssetBlobStore; newId?: () => string }
+
+// One compiled validator per schema: a service is cheap to create per request (Supabase: per-user repository).
+const validators = new WeakMap<object, ValidateFunction>();
+const LOGO_KEYS = [['logoLightAssetId', 'logo/light'], ['logoDarkAssetId', 'logo/dark']] as const;
+const sha256 = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
+
+export function createBrandingService({ repository, catalog, blobs, newId = () => crypto.randomUUID() }: BrandingServiceOptions) {
+  let validate = validators.get(catalog.contracts.themeSpecSchema);
+  if (!validate) {
+    const require = createRequire(import.meta.url);
+    const Ajv2020 = require('ajv/dist/2020.js').default as new (o: object) => AjvType;
+    validate = new Ajv2020({ allErrors: true, strictRequired: false }).compile(catalog.contracts.themeSpecSchema);
+    validators.set(catalog.contracts.themeSpecSchema, validate);
+  }
+  const validateSpec = validate;
 
   const can = (actor: Actor, tenantId: string, write: boolean) => {
     if (actor.tenantId !== tenantId) throw new BrandingError('FORBIDDEN', 'tenant outside the authorized session');
@@ -39,19 +60,36 @@ export function createBrandingService({ repository, catalog, newId = () => crypt
   const checkSpec = (actor: Actor, spec: unknown): ThemeSpecV1 => {
     // Authorization first: callers without the role get no feedback about the spec.
     if (!actor.roles.includes(ADMIN_ROLE)) throw new BrandingError('FORBIDDEN', `role ${ADMIN_ROLE} required`);
-    if (!validate(spec)) throw new BrandingError('INVALID_SPEC', 'spec does not match ThemeSpecV1', (validate.errors ?? []).map((e) => ({ path: e.instancePath || '/', message: e.message ?? '' })));
+    if (!validateSpec(spec)) throw new BrandingError('INVALID_SPEC', 'spec does not match ThemeSpecV1', (validateSpec.errors ?? []).map((e) => ({ path: e.instancePath || '/', message: e.message ?? '' })));
     const s = spec as ThemeSpecV1;
     can(actor, s.tenantId, true);
     // 'gi' names the GI base bundle ([data-gi-theme="gi"]); a tenant with that id would share its scope selector.
     if (RESERVED_TENANTS.has(s.tenantId)) throw new BrandingError('INVALID_SPEC', `tenant id ${s.tenantId} is reserved`);
-    // Logos need tenant-scoped asset storage and ownership checks that do not exist yet: refuse them instead of ignoring them.
-    const brand = s.brand as Record<string, unknown>;
-    if (brand.logoLightAssetId !== undefined || brand.logoDarkAssetId !== undefined) throw new BrandingError('INVALID_SPEC', 'logos are not supported until tenant asset storage exists', [{ path: '/brand', message: 'logoLightAssetId/logoDarkAssetId not supported yet' }]);
     if (s.baseTokenVersion !== catalog.tokenVersion) throw new BrandingError('VERSION_INCOMPATIBLE', `baseTokenVersion ${s.baseTokenVersion} ≠ catalog ${catalog.tokenVersion}`);
     return s;
   };
-  const compile = (spec: ThemeSpecV1, revision: number) =>
-    compileTheme({ catalog, tenantId: spec.tenantId, revision, brand: brandDocument(spec), status: 'tenant', defaults: spec.defaults });
+  /** Bytes of an asset of the transaction's tenant, re-hashed: a blob changed behind the database is refused. */
+  const assetBytes = async (tx: TenantTx, tenantId: string, assetId: string): Promise<{ content: Uint8Array; mediaType: AssetMediaType } | undefined> => {
+    const a = await tx.getAsset(assetId);
+    if (!a) return undefined;
+    const content = a.content ?? (a.storagePath && blobs ? await blobs.get(tenantId, a.storagePath) : undefined);
+    if (!content || sha256(content) !== a.assetId) throw new BrandingError('INVALID_ASSET', `asset ${assetId} is unavailable or does not match its hash`);
+    return { content, mediaType: a.mediaType };
+  };
+  /** Logos a spec references must be assets of the same tenant (row level security hides other tenants' assets). */
+  const specAssets = async (tx: TenantTx, spec: ThemeSpecV1) => {
+    const out: Partial<Record<'logo/light' | 'logo/dark', { content: Uint8Array; mediaType: AssetMediaType; alt: string }>> = {};
+    for (const [field, key] of LOGO_KEYS) {
+      const id = spec.brand[field];
+      if (id === undefined) continue;
+      const a = await assetBytes(tx, spec.tenantId, id);
+      if (!a) throw new BrandingError('INVALID_SPEC', `asset ${id} does not exist for tenant ${spec.tenantId}`, [{ path: `/brand/${field}`, message: 'unknown asset' }]);
+      out[key] = { ...a, alt: `Logo de ${spec.brand.displayName ?? spec.tenantId}` };
+    }
+    return out;
+  };
+  const compile = async (tx: TenantTx, spec: ThemeSpecV1, revision: number) =>
+    compileTheme({ catalog, tenantId: spec.tenantId, revision, brand: brandDocument(spec), status: 'tenant', defaults: spec.defaults, assets: await specAssets(tx, spec) });
 
   return {
     /** Saves (creates or replaces) a draft. Drafts are never served to end users. */
@@ -61,6 +99,7 @@ export function createBrandingService({ repository, catalog, newId = () => crypt
       await repository.withTenant(s.tenantId, async (tx) => {
         const existing = draftId ? await tx.getDraft(draftId) : undefined;
         if (draftId && !existing) throw new BrandingError('NOT_FOUND', 'draft');
+        await specAssets(tx, s);
         await tx.saveDraft({ id, tenantId: s.tenantId, spec: s, createdBy: actor.userId });
         await tx.audit({ tenantId: s.tenantId, actor: actor.userId, action: 'draft.save', revision: null, detail: { draftId: id } });
       });
@@ -73,7 +112,7 @@ export function createBrandingService({ repository, catalog, newId = () => crypt
       return repository.withTenant(tenantId, async (tx) => {
         const d = await tx.getDraft(draftId);
         if (!d) throw new BrandingError('NOT_FOUND', 'draft');
-        const r = await compile(d.spec, await tx.nextRevision());
+        const r = await compile(tx, d.spec, await tx.nextRevision());
         await tx.audit({ tenantId, actor: actor.userId, action: 'preview', revision: null, detail: { draftId, ok: r.ok, errors: r.errors.length } });
         return { ok: r.ok, errors: r.errors, contrast: r.contrast, manifest: r.manifest, files: Object.fromEntries(r.files) };
       });
@@ -93,7 +132,7 @@ export function createBrandingService({ repository, catalog, newId = () => crypt
           if ((pointer?.activeRevision ?? null) !== expectedActive) throw new ConflictError(`active is ${pointer?.activeRevision ?? null}`);
           const revision = await tx.nextRevision();
           const spec = { ...d.spec, revision };
-          const r = await compile(spec, revision);
+          const r = await compile(tx, spec, revision);
           if (!r.ok) throw new BrandingError('COMPILE_FAILED', 'the revision does not pass the gates', r.errors);
           const artifacts: StoredArtifact[] = Object.values(r.manifest!.artifacts).map((a) => ({ path: a.path, mediaType: a.mediaType, sha256: a.sha256, bytes: a.bytes, content: r.files.get(a.path)! }));
           await tx.insertRevision({ tenantId, revision, spec, manifest: r.manifest!, createdBy: actor.userId }, artifacts);
@@ -142,6 +181,38 @@ export function createBrandingService({ repository, catalog, newId = () => crypt
     async artifact(actor: Actor, tenantId: string, revision: number, path: string): Promise<StoredArtifact | undefined> {
       can(actor, tenantId, false);
       return repository.withTenant(tenantId, (tx) => tx.getArtifact(revision, path));
+    },
+
+    /**
+     * Uploads a logo for the tenant. Only provably inert SVG or PNG is accepted (see assets.ts); the id is the
+     * SHA-256 of the bytes, so the same file uploaded twice is the same asset.
+     */
+    async uploadAsset(actor: Actor, tenantId: string, bytes: Uint8Array, mediaType: string): Promise<{ assetId: string; mediaType: AssetMediaType; bytes: number }> {
+      can(actor, tenantId, true);
+      const c = checkAsset(bytes, mediaType);
+      if (!c.ok) throw new BrandingError('INVALID_ASSET', c.reason, [{ path: '/asset', message: c.reason }]);
+      const storagePath = blobs ? await blobs.put(tenantId, c.assetId, c.mediaType, bytes) : undefined;
+      await repository.withTenant(tenantId, async (tx) => {
+        await tx.putAsset({ assetId: c.assetId, mediaType: c.mediaType, bytes: c.bytes, ...(storagePath ? { storagePath } : { content: bytes }), createdBy: actor.userId });
+        await tx.audit({ tenantId, actor: actor.userId, action: 'asset.upload', revision: null, detail: { assetId: c.assetId, mediaType: c.mediaType, bytes: c.bytes } });
+      });
+      return { assetId: c.assetId, mediaType: c.mediaType, bytes: c.bytes };
+    },
+
+    /** An asset of a published revision of the actor's tenant, by the path its manifest declares. */
+    async revisionAsset(actor: Actor, tenantId: string, revision: number, path: string): Promise<{ mediaType: AssetMediaType; content: Uint8Array } | undefined> {
+      can(actor, tenantId, false);
+      return repository.withTenant(tenantId, async (tx) => {
+        const r = await tx.getRevision(revision);
+        const entry = Object.values(r?.manifest.assets ?? {}).find((a) => a.path === path);
+        return entry ? assetBytes(tx, tenantId, entry.sha256) : undefined;
+      });
+    },
+
+    /** A draft-time asset (for the admin's own preview), by id. */
+    async draftAsset(actor: Actor, tenantId: string, assetId: string): Promise<{ mediaType: AssetMediaType; content: Uint8Array } | undefined> {
+      can(actor, tenantId, true);
+      return repository.withTenant(tenantId, (tx) => assetBytes(tx, tenantId, assetId));
     },
 
     async history(actor: Actor, tenantId: string): Promise<{ revisions: { revision: number; manifestHash: string; createdBy: string }[]; pointer: { activeRevision: number; previousRevision: number | null } | undefined; audit: AuditEntry[] }> {

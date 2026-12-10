@@ -1,7 +1,7 @@
 // Postgres adapter. Each operation runs in a transaction as the non-privileged role gi_branding_app with
 // app.tenant_id set transaction-locally, so row level security (migrations/001) isolates tenants in the database,
 // independently of the service checks. Works with PGlite (tests, local) and any client exposing the same shape.
-import { ConflictError, type BrandingRepository, type Draft, type Pointer, type Revision, type StoredArtifact, type TenantTx } from './repository.ts';
+import { ConflictError, type BrandingRepository, type Draft, type Pointer, type Revision, type StoredArtifact, type StoredAsset, type TenantTx } from './repository.ts';
 
 /** SQLSTATE 23505 (unique_violation): a concurrent transaction won the same revision or first activation. */
 const isUniqueViolation = (e: unknown) => (e as { code?: unknown } | null)?.code === '23505';
@@ -9,13 +9,19 @@ const isUniqueViolation = (e: unknown) => (e as { code?: unknown } | null)?.code
 export interface SqlTx { query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{ rows: T[]; affectedRows?: number }> }
 export interface SqlClient extends SqlTx { transaction<T>(fn: (tx: SqlTx) => Promise<T>): Promise<T> }
 
-export function postgresRepository(db: SqlClient, options: { role?: string } = {}): BrandingRepository {
+/**
+ * `role`: database role each transaction runs as. `jwtClaims`: on Supabase, the verified claims of the end user's
+ * session, set as request.jwt.claims so auth.uid() and the membership policies (migrations/supabase) apply to it.
+ */
+export function postgresRepository(db: SqlClient, options: { role?: string; jwtClaims?: Record<string, unknown> } = {}): BrandingRepository {
   const role = options.role ?? 'gi_branding_app';
   if (!/^[a-z_][a-z0-9_]*$/.test(role)) throw new Error('invalid role');
+  const claims = options.jwtClaims ? JSON.stringify(options.jwtClaims) : undefined;
   return {
     withTenant(tenantId, fn) {
       return db.transaction(async (q) => {
         await q.query('select set_config($1, $2, true)', ['app.tenant_id', tenantId]);
+        if (claims) await q.query('select set_config($1, $2, true)', ['request.jwt.claims', claims]);
         await q.query(`set local role ${role}`);
         const tx: TenantTx = {
           async saveDraft(d: Draft) {
@@ -82,6 +88,15 @@ export function postgresRepository(db: SqlClient, options: { role?: string } = {
           },
           async audit(e) {
             await q.query('insert into theme_audit (tenant_id, actor, action, revision, detail) values ($1, $2, $3, $4, $5)', [e.tenantId, e.actor, e.action, e.revision, JSON.stringify(e.detail)]);
+          },
+          async putAsset(a) {
+            await q.query(`insert into theme_asset (tenant_id, asset_id, media_type, bytes, content, storage_path, created_by) values ($1, $2, $3, $4, $5, $6, $7)
+              on conflict (tenant_id, asset_id) do nothing`, [tenantId, a.assetId, a.mediaType, a.bytes, a.content ?? null, a.storagePath ?? null, a.createdBy]);
+          },
+          async getAsset(id) {
+            const r = await q.query<{ asset_id: string; media_type: StoredAsset['mediaType']; bytes: number; content: Uint8Array | null; storage_path: string | null; created_by: string }>('select asset_id, media_type, bytes, content, storage_path, created_by from theme_asset where asset_id = $1', [id]);
+            const x = r.rows[0];
+            return x && { assetId: x.asset_id, mediaType: x.media_type, bytes: x.bytes, ...(x.content ? { content: new Uint8Array(x.content) } : {}), ...(x.storage_path ? { storagePath: x.storage_path } : {}), createdBy: x.created_by };
           },
           async listAudit() {
             const r = await q.query<{ tenant_id: string; actor: string; action: never; revision: number | null; detail: Record<string, unknown> }>('select tenant_id, actor, action, revision, detail from theme_audit order by id');

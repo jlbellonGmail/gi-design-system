@@ -16,6 +16,9 @@ export interface ThemeContext {
 }
 
 export interface ThemeArtifact { path: string; mediaType: 'text/css' | 'application/json'; sha256: string; integrity?: string; bytes: number }
+/** Brand asset (tenant logo per scheme), content-addressed. Loaded only through `loadAsset`, which checks integrity. */
+export interface ThemeAsset { path: string; mediaType: 'image/svg+xml' | 'image/png'; sha256: string; integrity: string; bytes: number; alt: string }
+export type AssetKey = 'logo/light' | 'logo/dark';
 
 export interface ThemeManifestV1 {
   schemaVersion: 1;
@@ -30,6 +33,7 @@ export interface ThemeManifestV1 {
   contexts: { scheme: string[]; contrast: string[]; density: string[]; script: string[]; motion: string[] };
   defaults: { scheme: Scheme; contrast: Contrast; density: Density };
   artifacts: Record<string, ThemeArtifact>;
+  assets?: Partial<Record<AssetKey, ThemeAsset>>;
 }
 
 export type ThemeErrorCode =

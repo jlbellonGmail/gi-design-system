@@ -1,4 +1,4 @@
-export { compileTheme, type CompileInput, type CompileResult, type ContrastResult, type Contrast, type Density, type Scheme, type ThemeArtifact, type ThemeManifestV1 } from './compile.ts';
+export { ASSET_KEYS, compileTheme, type AssetKey, type AssetMediaType, type CompileInput, type CompileResult, type ContrastResult, type Contrast, type Density, type Scheme, type ThemeArtifact, type ThemeAsset, type ThemeManifestV1 } from './compile.ts';
 export { CATALOG_SCHEME, loadThemeResolver, type Catalog, type ContrastPairs } from './catalog.ts';
 export { loadBundledCatalog, loadCatalogFromRepo } from './catalog-node.ts';
 export type { ThemeError, ThemeErrorCode } from './errors.ts';

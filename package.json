@@ -26,6 +26,10 @@
     "build:pilot": "node apps/pilot/scripts/build.mjs",
     "gate:api-diff": "node scripts/gates/api-diff.mjs",
     "demo": "npm run build && npm run build:pilot && node scripts/dev-server.mjs --port 4173",
+    "demo:supabase": "npm run build && npm run build:pilot && node scripts/supabase/demo.mjs",
+    "supabase:seed": "node scripts/supabase/seed.mjs",
+    "reference:up": "node scripts/reference/local.mjs up",
+    "reference:down": "node scripts/reference/local.mjs down",
     "palette:gi": "node --conditions=gi-source scripts/palette/gi-palette.mjs"
   },
   "devDependencies": {
@@ -34,6 +38,7 @@
     "@types/node": "24.19.4",
     "ajv": "8.20.0",
     "esbuild": "0.28.2",
+    "supabase": "3.5.0",
     "typescript": "7.0.2"
   }
 }

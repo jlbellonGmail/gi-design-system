@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { ThemeError, assertManifest, effectiveContext, manifestProblem, readPreferences, scriptForLocale, watchSystem, writePreferences, type ThemeManifestV1 } from '@gi/theme-engine';
+import { ThemeError, assertManifest, effectiveContext, loadAsset, manifestProblem, readPreferences, scriptForLocale, watchSystem, writePreferences, type ThemeManifestV1 } from '@gi/theme-engine';
 import { attributeString, renderThemeHead, snapshotJson } from '@gi/theme-engine/server';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -51,6 +52,62 @@ test('[G05] manifest validation agrees with the JSON Schema on valid manifests a
       assert.equal(schemaValid(x), false, `${name}: schema`);
       assert.notEqual(manifestProblem(x), undefined, `${name}: engine`);
     }
+  }
+});
+
+// Logos: a valid entry per scheme, then mutations each layer must refuse alike.
+const LOGO = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><title>Logo ficticio</title></svg>');
+const sha256 = createHash('sha256').update(LOGO).digest('hex');
+const withLogo = (m: ThemeManifestV1): any => ({ ...structuredClone(m), assets: { 'logo/light': { path: `logo-light.${sha256.slice(0, 12)}.svg`, mediaType: 'image/svg+xml', sha256, integrity: `sha384-${createHash('sha384').update(LOGO).digest('base64')}`, bytes: LOGO.length, alt: 'Logo de Fixture (ficticio)' } } });
+const ASSET_MUTATIONS: [string, (m: any) => void][] = [
+  ['asset key', (m) => { m.assets['logo/print'] = m.assets['logo/light']; }],
+  ['asset path scheme mismatch', (m) => { m.assets['logo/light'].path = m.assets['logo/light'].path.replace('light', 'dark'); }],
+  ['asset path traversal', (m) => { m.assets['logo/light'].path = '../logo-light.abcdefabcdef.svg'; }],
+  ['asset path url', (m) => { m.assets['logo/light'].path = 'https://evil.invalid/logo.svg'; }],
+  ['asset media type', (m) => { m.assets['logo/light'].mediaType = 'text/html'; }],
+  ['asset sha', (m) => { m.assets['logo/light'].sha256 = 'XYZ'; }],
+  ['asset integrity', (m) => { m.assets['logo/light'].integrity = 'sha256-abc'; }],
+  ['asset too big', (m) => { m.assets['logo/light'].bytes = 262145; }],
+  ['asset alt empty', (m) => { m.assets['logo/light'].alt = ''; }],
+  ['asset extra', (m) => { m.assets['logo/light'].href = 'x'; }],
+];
+
+test('[G05][G07] manifest assets: schema and engine agree on valid logos and on every mutation', () => {
+  for (const t of Object.keys(index)) {
+    const m = withLogo(manifest(t));
+    assert.equal(schemaValid(m), true, `${t}: ${JSON.stringify(schemaValid.errors)}`);
+    assert.equal(manifestProblem(m), undefined, t);
+    for (const [name, mutate] of ASSET_MUTATIONS) {
+      const x = structuredClone(m);
+      mutate(x);
+      assert.equal(schemaValid(x), false, `${name}: schema`);
+      assert.notEqual(manifestProblem(x), undefined, `${name}: engine`);
+    }
+  }
+});
+
+test('[G07] loadAsset re-hashes the logo: tampered, substituted or unreachable bytes never reach the page', async () => {
+  const m = withLogo(manifest('gi'));
+  const real = globalThis.fetch;
+  const serve = (body: Uint8Array | null) => { globalThis.fetch = (async () => (body ? new Response(body as BodyInit) : new Response('', { status: 404 }))) as typeof fetch; };
+  try {
+    serve(LOGO);
+    const ok = await loadAsset(m, 'logo/light', '/t/');
+    assert.ok(ok?.url.startsWith('blob:'));
+    assert.equal(ok?.alt, 'Logo de Fixture (ficticio)');
+    const blob = await (await real(ok!.url).catch(() => undefined))?.blob().catch(() => undefined);
+    if (blob) assert.equal(blob.type, 'image/svg+xml'); // type from the manifest, not from the response
+    URL.revokeObjectURL(ok!.url);
+    assert.equal(await loadAsset(m, 'logo/dark', '/t/'), undefined);
+    const tampered = new Uint8Array(LOGO); tampered[10] ^= 1;
+    serve(tampered);
+    await assert.rejects(loadAsset(m, 'logo/light', '/t/'), (e: unknown) => e instanceof ThemeError && e.code === 'INTEGRITY_MISMATCH');
+    serve(new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'));
+    await assert.rejects(loadAsset(m, 'logo/light', '/t/'), (e: unknown) => e instanceof ThemeError && e.code === 'INTEGRITY_MISMATCH');
+    serve(null);
+    await assert.rejects(loadAsset(m, 'logo/light', '/t/'), (e: unknown) => e instanceof ThemeError && e.code === 'ARTIFACT_UNAVAILABLE');
+  } finally {
+    globalThis.fetch = real;
   }
 });
 

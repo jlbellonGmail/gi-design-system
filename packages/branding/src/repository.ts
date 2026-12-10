@@ -7,7 +7,9 @@ export interface Draft { id: string; tenantId: string; spec: ThemeSpecV1; create
 export interface Revision { tenantId: string; revision: number; spec: ThemeSpecV1; manifest: ThemeManifestV1; createdBy: string }
 export interface Pointer { tenantId: string; activeRevision: number; previousRevision: number | null }
 export interface StoredArtifact { path: string; mediaType: string; sha256: string; bytes: number; content: string }
-export interface AuditEntry { tenantId: string; actor: string; action: 'draft.save' | 'preview' | 'publish' | 'rollback' | 'publish.rejected'; revision: number | null; detail: Record<string, unknown> }
+/** A tenant brand asset. Bytes live inline (`content`) or in an external blob store (`storagePath`), never both. */
+export interface StoredAsset { assetId: string; mediaType: 'image/svg+xml' | 'image/png'; bytes: number; content?: Uint8Array; storagePath?: string; createdBy: string }
+export interface AuditEntry { tenantId: string; actor: string; action: 'draft.save' | 'preview' | 'publish' | 'rollback' | 'publish.rejected' | 'asset.upload'; revision: number | null; detail: Record<string, unknown> }
 
 export class ConflictError extends Error { constructor(m: string) { super(m); this.name = 'ConflictError'; } }
 
@@ -25,6 +27,9 @@ export interface TenantTx {
   setPointer(next: number, expected: number | null, actor: string): Promise<Pointer>;
   audit(e: AuditEntry): Promise<void>;
   listAudit(): Promise<AuditEntry[]>;
+  /** Records an asset of this tenant; recording the same asset id again is a no-op (content addressing). */
+  putAsset(a: StoredAsset): Promise<void>;
+  getAsset(assetId: string): Promise<StoredAsset | undefined>;
 }
 
 export interface BrandingRepository {
@@ -34,10 +39,10 @@ export interface BrandingRepository {
 
 /** In-memory adapter for tests and local demos. Transactions are serialized per repository and rolled back on error. */
 export function memoryRepository(): BrandingRepository {
-  type State = { drafts: Map<string, Draft>; revisions: Map<string, Revision>; artifacts: Map<string, StoredArtifact>; pointers: Map<string, Pointer>; audit: AuditEntry[] };
-  let state: State = { drafts: new Map(), revisions: new Map(), artifacts: new Map(), pointers: new Map(), audit: [] };
+  type State = { drafts: Map<string, Draft>; revisions: Map<string, Revision>; artifacts: Map<string, StoredArtifact>; pointers: Map<string, Pointer>; audit: AuditEntry[]; assets: Map<string, StoredAsset> };
+  let state: State = { drafts: new Map(), revisions: new Map(), artifacts: new Map(), pointers: new Map(), audit: [], assets: new Map() };
   let chain: Promise<unknown> = Promise.resolve();
-  const clone = (s: State): State => ({ drafts: new Map(s.drafts), revisions: new Map(s.revisions), artifacts: new Map(s.artifacts), pointers: new Map(s.pointers), audit: [...s.audit] });
+  const clone = (s: State): State => ({ drafts: new Map(s.drafts), revisions: new Map(s.revisions), artifacts: new Map(s.artifacts), pointers: new Map(s.pointers), audit: [...s.audit], assets: new Map(s.assets) });
   return {
     withTenant(tenantId, fn) {
       const run = chain.then(async () => {
@@ -67,6 +72,8 @@ export function memoryRepository(): BrandingRepository {
           },
           async audit(e) { if (e.tenantId !== tenantId) throw new Error('tenant mismatch'); work.audit.push(structuredClone(e)); },
           async listAudit() { return work.audit.filter((e) => e.tenantId === tenantId).map((e) => structuredClone(e)); },
+          async putAsset(a) { const k = `${tenantId}/${a.assetId}`; if (!work.assets.has(k)) work.assets.set(k, structuredClone(a)); },
+          async getAsset(id) { const a = work.assets.get(`${tenantId}/${id}`); return a && structuredClone(a); },
         };
         const result = await fn(tx);
         state = work; // commit

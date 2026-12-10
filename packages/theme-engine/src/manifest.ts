@@ -20,7 +20,7 @@ const int = (v: unknown, min: number) => Number.isInteger(v) && (v as number) >=
 /** Returns the first structural problem, or undefined when the manifest is well formed. */
 export function manifestProblem(m: unknown): string | undefined {
   if (!obj(m)) return 'manifest';
-  if (!only(m, ['schemaVersion', 'tenantId', 'brandRevision', 'status', 'tokenVersion', 'tokenContractMajor', 'engineRange', 'profileVersion', 'contentHash', 'contexts', 'defaults', 'artifacts'])) return 'unknown property';
+  if (!only(m, ['schemaVersion', 'tenantId', 'brandRevision', 'status', 'tokenVersion', 'tokenContractMajor', 'engineRange', 'profileVersion', 'contentHash', 'contexts', 'defaults', 'artifacts', 'assets'])) return 'unknown property';
   if (m.schemaVersion !== 1) return 'schemaVersion';
   if (typeof m.tenantId !== 'string' || !TENANT.test(m.tenantId)) return 'tenantId';
   if (!int(m.brandRevision, 1)) return 'brandRevision';
@@ -47,6 +47,20 @@ export function manifestProblem(m: unknown): string | undefined {
     if (typeof a.sha256 !== 'string' || !HEX64.test(a.sha256)) return `artifacts.${k}.sha256`;
     if (a.integrity !== undefined && (typeof a.integrity !== 'string' || !/^sha384-[A-Za-z0-9+/]{64}$/.test(a.integrity))) return `artifacts.${k}.integrity`;
     if (!int(a.bytes, 1)) return `artifacts.${k}.bytes`;
+  }
+  const assets = m.assets;
+  if (assets !== undefined) {
+    if (!obj(assets) || !Object.keys(assets).length) return 'assets';
+    for (const [k, a] of Object.entries(assets)) {
+      const scheme = /^logo\/(light|dark)$/.exec(k)?.[1];
+      if (!scheme || !obj(a) || !only(a, ['path', 'mediaType', 'sha256', 'integrity', 'bytes', 'alt'])) return `assets.${k}`;
+      if (typeof a.path !== 'string' || !new RegExp(`^logo-${scheme}[.][0-9a-f]{12}[.](svg|png)$`).test(a.path)) return `assets.${k}.path`;
+      if (a.mediaType !== 'image/svg+xml' && a.mediaType !== 'image/png') return `assets.${k}.mediaType`;
+      if (typeof a.sha256 !== 'string' || !HEX64.test(a.sha256)) return `assets.${k}.sha256`;
+      if (typeof a.integrity !== 'string' || !/^sha384-[A-Za-z0-9+/]{64}$/.test(a.integrity)) return `assets.${k}.integrity`;
+      if (!int(a.bytes, 1) || (a.bytes as number) > 262144) return `assets.${k}.bytes`;
+      if (typeof a.alt !== 'string' || !a.alt || a.alt.length > 120) return `assets.${k}.alt`;
+    }
   }
   return undefined;
 }

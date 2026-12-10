@@ -13,6 +13,12 @@ export type Contrast = 'standard' | 'high';
 export type Density = 'comfortable' | 'compact';
 
 export interface ThemeArtifact { path: string; mediaType: 'text/css' | 'application/json'; sha256: string; integrity: string; bytes: number }
+/** Brand asset keys a manifest may carry (tenant logos, one per scheme). */
+export const ASSET_KEYS = ['logo/light', 'logo/dark'] as const;
+export type AssetKey = (typeof ASSET_KEYS)[number];
+export type AssetMediaType = 'image/svg+xml' | 'image/png';
+/** A content-addressed brand asset: `sha256` is also its id in the tenant's asset store. */
+export interface ThemeAsset { path: string; mediaType: AssetMediaType; sha256: string; integrity: string; bytes: number; alt: string }
 export interface ThemeManifestV1 {
   schemaVersion: 1;
   tenantId: string;
@@ -26,6 +32,8 @@ export interface ThemeManifestV1 {
   contexts: Record<'scheme' | 'contrast' | 'density' | 'script' | 'motion', string[]>;
   defaults: { scheme: Scheme; contrast: Contrast; density: Density };
   artifacts: Record<string, ThemeArtifact>;
+  /** Optional brand assets (logos); their hashes are part of contentHash. */
+  assets?: Partial<Record<AssetKey, ThemeAsset>>;
 }
 
 export interface ContrastResult { context: string; fg: string; bg: string; kind: string; ratio: number; threshold: number; pass: boolean }
@@ -38,6 +46,8 @@ export interface CompileInput {
   brand: JsonObject;
   status: ThemeManifestV1['status'];
   defaults?: ThemeManifestV1['defaults'];
+  /** Brand assets already validated by their owner (the branding service) and their alternative text. */
+  assets?: Partial<Record<AssetKey, { content: Uint8Array; mediaType: AssetMediaType; alt: string }>>;
 }
 
 export interface CompileResult {
@@ -65,8 +75,8 @@ function fromDiagnostics(list: Diagnostic[]): ThemeError[] {
   }));
 }
 
-async function digest(alg: 'SHA-256' | 'SHA-384', text: string): Promise<Uint8Array> {
-  return new Uint8Array(await crypto.subtle.digest(alg, new TextEncoder().encode(text)));
+async function digest(alg: 'SHA-256' | 'SHA-384', data: string | Uint8Array): Promise<Uint8Array> {
+  return new Uint8Array(await crypto.subtle.digest(alg, (typeof data === 'string' ? new TextEncoder().encode(data) : data) as BufferSource));
 }
 const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
 const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
@@ -209,14 +219,25 @@ export async function compileTheme(input: CompileInput): Promise<CompileResult> 
     artifacts[f.key] = { path, mediaType: f.ext === 'css' ? 'text/css' : 'application/json', sha256: sha, integrity: `sha384-${b64(await digest('SHA-384', f.content))}`, bytes: new TextEncoder().encode(f.content).length };
     out.files.set(path, f.content);
   }
+  const assets: Partial<Record<AssetKey, ThemeAsset>> = {};
+  for (const key of ASSET_KEYS) {
+    const a = input.assets?.[key];
+    if (!a) continue;
+    const sha = hex(await digest('SHA-256', a.content));
+    const ext = a.mediaType === 'image/svg+xml' ? 'svg' : 'png';
+    assets[key] = { path: `${key.replace('/', '-')}.${sha.slice(0, 12)}.${ext}`, mediaType: a.mediaType, sha256: sha, integrity: `sha384-${b64(await digest('SHA-384', a.content))}`, bytes: a.content.length, alt: a.alt };
+  }
+  const hasAssets = Object.keys(assets).length > 0;
   const contexts = Object.fromEntries(AXES.map((a) => [a, [...loaded.modifiers.get(a)!.contexts.keys()]])) as ThemeManifestV1['contexts'];
-  const contentHash = `sha256-${hex(await digest('SHA-256', stableStringify({ tenantId, revision, tokenVersion: catalog.tokenVersion, artifacts: Object.fromEntries(Object.entries(artifacts).map(([k, a]) => [k, a.sha256])) })))}`;
+  // Assets enter the hash only when present, so manifests without them keep their previous contentHash.
+  const contentHash = `sha256-${hex(await digest('SHA-256', stableStringify({ tenantId, revision, tokenVersion: catalog.tokenVersion, artifacts: Object.fromEntries(Object.entries(artifacts).map(([k, a]) => [k, a.sha256])), ...(hasAssets ? { assets: Object.fromEntries(Object.entries(assets).map(([k, a]) => [k, { sha256: a.sha256, alt: a.alt }])) } : {}) })))}`;
   out.manifest = {
     schemaVersion: 1, tenantId, brandRevision: revision, status: input.status,
     tokenVersion: catalog.tokenVersion, tokenContractMajor: catalog.tokenContractMajor, engineRange: catalog.engineRange, profileVersion: catalog.profileVersion,
     contentHash, contexts,
     defaults: input.defaults ?? { scheme: defaults.scheme as Scheme, contrast: defaults.contrast as Contrast, density: defaults.density as Density },
     artifacts,
+    ...(hasAssets ? { assets } : {}),
   };
   out.ok = true;
   return out;
