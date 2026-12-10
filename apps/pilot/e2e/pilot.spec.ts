@@ -31,6 +31,14 @@ ${e.message}`);
   });
 };
 
+/** WCAG relative-luminance contrast of two computed rgb()/rgba() colors (opaque). */
+const contrast = (a: string, b: string) => {
+  const lum = (c: string) => { const [r, g, bl] = c.match(/[\d.]+/g)!.slice(0, 3).map((x) => { const v = Number(x) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r! + 0.7152 * g! + 0.0722 * bl!; };
+  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+  return (x! + 0.05) / (y! + 0.05);
+};
+const CONTEXTS = [['light', 'standard'], ['light', 'high'], ['dark', 'standard'], ['dark', 'high']] as const;
+
 test.describe('pilot consumer', () => {
   // Clean storage once per test (not on reloads, which must see the persisted preferences).
   test.beforeEach(async ({ page }) => { await page.addInitScript(() => { if (!sessionStorage.getItem('gi-e2e')) { localStorage.clear(); sessionStorage.setItem('gi-e2e', '1'); } }); });
@@ -212,6 +220,110 @@ test.describe('pilot consumer', () => {
     expect(await axe(page)).toEqual([]);
   });
 
+  test('[G06] dangerous action: identified by text and icon, not by color alone, in the four color contexts', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // settled colors
+    await open(page);
+    const voidButton = page.getByRole('button', { name: 'Anular cobro' });
+    await expect(voidButton).toBeVisible();
+    await expect(voidButton).toHaveAccessibleDescription(/no solo por el color/);
+    for (const [scheme, level] of CONTEXTS) {
+      await select(page, 'scheme', scheme);
+      await select(page, 'contrast', level);
+      const r = await page.evaluate(() => {
+        const v = document.getElementById('void')!, s = document.getElementById('submit')!;
+        const cv = getComputedStyle(v), cs = getComputedStyle(s);
+        const surface = getComputedStyle(v.closest('.app__card')!).backgroundColor;
+        return {
+          text: v.textContent!.trim(), icon: !!v.querySelector('svg[aria-hidden="true"]'),
+          bg: cv.backgroundColor, color: cv.color, border: cv.borderTopColor, borderWidth: parseFloat(cv.borderTopWidth),
+          primaryBg: cs.backgroundColor, primaryBorder: cs.borderTopColor, primaryBorderWidth: parseFloat(cs.borderTopWidth), surface,
+        };
+      });
+      const ctx = `${scheme}/${level}`;
+      // Meaning carried by words and a symbol; the treatment is not the primary (Crimson) fill either.
+      expect(r.text, ctx).toBe('Anular cobro');
+      expect(r.icon, ctx).toBe(true);
+      expect(r.bg, ctx).not.toBe(r.primaryBg);
+      expect(contrast(r.color, r.bg), `${ctx} text`).toBeGreaterThanOrEqual(4.5);
+      expect(r.borderWidth, ctx).toBeGreaterThanOrEqual(1);
+      expect(contrast(r.border, r.surface), `${ctx} danger border (WCAG 1.4.11)`).toBeGreaterThanOrEqual(3);
+      // The primary button keeps the approved Crimson fill and white label; its own border delimits it at >= 3:1.
+      expect(r.primaryBorderWidth, ctx).toBeGreaterThanOrEqual(1);
+      expect(contrast(r.primaryBorder, r.surface), `${ctx} primary border (WCAG 1.4.11)`).toBeGreaterThanOrEqual(3);
+    }
+    await voidButton.click();
+    await expect(page.locator('#status')).toHaveText('Cobro anulado (simulado).');
+  });
+
+  test('[G06] language: every interface text follows the chosen language; "System" says what it resolves to', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await open(page);
+    await expect(page.locator('option[data-system="scheme"]')).toHaveText('Sistema (Claro)');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(page.locator('option[data-system="scheme"]')).toHaveText('Sistema (Oscuro)');
+    const expected = { en: ['Collections', 'Record payment', 'Void payment', 'System (Dark)', 'ltr'], ar: ['التحصيل', 'تسجيل دفعة', 'إبطال الدفعة', 'النظام (داكن)', 'rtl'], he: ['גבייה', 'רישום תשלום', 'ביטול תשלום', 'מערכת (כהה)', 'rtl'], ja: ['入金管理', '入金を登録', '入金を取り消す', 'システム（ダーク）', 'ltr'] } as const;
+    const spanish = await page.$$eval('[data-i18n]', (els) => els.map((e) => e.textContent));
+    for (const [locale, [h1, title, voidLabel, system, dir]] of Object.entries(expected)) {
+      await page.selectOption('#locale', locale);
+      await expect(page.locator('h1')).toHaveText(h1);
+      await expect(page.locator('#form-title')).toHaveText(title);
+      await expect(page.locator('#void')).toHaveText(voidLabel);
+      await expect(page.locator('option[data-system="scheme"]')).toHaveText(system);
+      await expect(page.locator('#app')).toHaveAttribute('dir', dir);
+      await expect(page.locator('html')).toHaveAttribute('lang', locale);
+      // No interface string left empty or in Spanish (proper names and codes are not [data-i18n]).
+      const texts = await page.$$eval('[data-i18n]', (els) => els.map((e) => e.textContent));
+      expect(texts.filter((x) => !x?.trim()), locale).toEqual([]);
+      expect(texts.filter((x, i) => x === spanish[i] && !/^(Total|Pilot|Piloto)$/.test(x!)), locale).toEqual([]);
+      expect(await page.$$eval('[data-i18n-aria]', (els) => els.map((e) => e.getAttribute('aria-label')))).not.toContain('Ayuda');
+    }
+  });
+
+  test('[G06] motion is perceptible and explained: the demo moves with the theme duration, and not at all when reduced', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await open(page);
+    await expect(page.locator('#motion-readout')).toHaveText('Duración larga actual: 400 ms (estándar).');
+    const play = () => page.evaluate(() => { document.getElementById('motion-play')!.click(); return document.getElementById('motion-dot')!.getAnimations().map((a) => Number(a.effect!.getTiming().duration)); });
+    expect(await play()).toEqual([400]);
+    await select(page, 'motion', 'reduced');
+    await expect(page.locator('#motion-readout')).toHaveText('Duración larga actual: 0 ms (reducido).');
+    expect(await play()).toEqual([]);
+    // An OS request to reduce wins over the user's "standard".
+    await select(page, 'motion', 'standard');
+    expect(await play()).toEqual([400]);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(page.locator('#app')).toHaveAttribute('data-gi-motion', 'reduced');
+    await expect(page.locator('#motion-readout')).toHaveText('Duración larga actual: 0 ms (reducido).');
+    expect(await play()).toEqual([]);
+  });
+
+  test('[G07] reference catalog proxy is read-only and allow-listed; the page degrades when the catalog is down', async ({ page, request }) => {
+    expect((await request.post('/api/reference/v1/currencies/by-code/ARS')).status()).toBe(405);
+    for (const path of ['/v1/currencies', '/v1/countries?status=active', '/v1/currencies/by-code/ARS?limit=1', '/v1/currencies/by-code/ARS?locale_id=x', '/v1/../admin', '/v1/units']) {
+      expect((await request.get(`/api/reference${path}`)).status(), path).toBe(404);
+    }
+    await page.route('**/api/reference/**', (r) => r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"reference catalog unavailable"}' }));
+    await open(page);
+    await expect(page.locator('#reference-data')).toContainText('no está disponible');
+    await expect(page.locator('#head-ars')).toHaveText('Pesos (ARS)');
+  });
+
+  // [REF], not a gate tag: it needs the separate GI-COMMON-REFERENCE service (npm run reference:up), which CI does not run.
+  test('[REF] reference catalog: names come from GI-COMMON-REFERENCE in the chosen language, never invented', async ({ page, request }) => {
+    test.skip(!(await request.get('/api/reference/v1/locales/by-code/es')).ok(), 'GI-COMMON-REFERENCE no está corriendo (npm run reference:up)');
+    await open(page);
+    await expect(page.locator('#reference-data')).toContainText('Argentina');
+    await expect(page.locator('#reference-data')).toContainText('peso argentino');
+    await expect(page.locator('#head-ars')).toHaveText('peso argentino (ARS)');
+    await page.selectOption('#locale', 'en');
+    await expect(page.locator('#reference-data')).toContainText('US Dollar');
+    // Japanese: the catalog has no names; the page says so and keeps its own column headers.
+    await page.selectOption('#locale', 'ja');
+    await expect(page.locator('#reference-data')).toContainText('カタログに翻訳なし');
+    await expect(page.locator('#head-ars')).toHaveText('ペソ（ARS）');
+    expect(await axe(page)).toEqual([]);
+  });
+
   test('[G07] two brands at once: independent scopes, no variable leaks between them', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' }); // no color transitions while sampling
     await open(page);
@@ -276,6 +388,44 @@ test.describe('branding admin (dev backend: PGlite + RLS, simulated session)', (
     await page.click('[data-rollback="1"]');
     await expect(page.locator('#live-label')).toContainText('Revisión 1', COMPILE);
     await expect.poll(() => page.$eval('#live .gi-button', (b) => getComputedStyle(b).backgroundColor)).toBe(r1);
+  });
+
+  test('[G07] tenant logos: only inert images are accepted, published with their hash, invisible to other tenants', async ({ page, browserName, request }) => {
+    test.setTimeout(120_000);
+    const a = unique(browserName);
+    await openAdmin(page, a);
+    // A logo with a script is refused by the server, and the page says why.
+    await page.setInputFiles('#logo', { name: 'malo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>') });
+    await expect(page.locator('#result')).toContainText('Logo rechazado');
+    const logo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 24"><title>Logo ficticio</title><rect width="24" height="24" rx="4" fill="#0d7a72"/><text x="30" y="17" font-size="14" fill="#18212b">Ficticia</text></svg>';
+    await page.setInputFiles('#logo', { name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(logo) });
+    await expect(page.locator('#result')).toHaveText('Logo cargado. Se usará en el próximo borrador.');
+    await expect(page.locator('#logo-draft img')).toBeVisible();
+    await page.click('#spec button[type="submit"]');
+    await expect(page.locator('#publish')).toBeEnabled(COMPILE);
+    await page.click('#publish');
+    await expect(page.locator('#result')).toHaveText('Publicada la revisión 1.', COMPILE);
+    // Shown from a verified blob (loadAsset re-hashes it against the manifest), with its text alternative.
+    await expect(page.locator('#live-logo img')).toHaveAttribute('alt', `Logo de ${a}`, COMPILE);
+    expect(await page.$eval('#live-logo img', (i: HTMLImageElement) => i.complete && i.naturalWidth > 0 && i.src.startsWith('blob:'))).toBe(true);
+    expect(await axe(page)).toEqual([]);
+    const manifest = await (await page.request.get(`/api/themes/${a}/active`)).json();
+    const entry = manifest.assets['logo/light'];
+    expect(entry).toMatchObject({ mediaType: 'image/svg+xml', bytes: Buffer.byteLength(logo) });
+    // Served as an inert image: own type, no sniffing, a CSP that sandboxes it.
+    const served = await page.request.get(`/api/themes/${a}/r1/${entry.path}`);
+    expect(served.headers()['content-type']).toBe('image/svg+xml');
+    expect(served.headers()['x-content-type-options']).toBe('nosniff');
+    expect(served.headers()['content-security-policy']).toContain('sandbox');
+    expect(await served.text()).toBe(logo);
+    // Another tenant: neither the published logo nor the draft asset.
+    await request.post('/api/branding/session', { data: { tenantId: `${a}-b`, role: 'admin' } });
+    expect((await request.get(`/api/themes/${a}/r1/${entry.path}`)).status()).toBe(403);
+    expect((await request.get(`/api/branding/assets/${entry.sha256}`)).status()).toBe(404);
+    // A viewer of the same tenant reads it but cannot upload.
+    await request.post('/api/branding/session', { data: { tenantId: a, role: 'viewer' } });
+    expect((await request.get(`/api/themes/${a}/r1/${entry.path}`)).ok()).toBe(true);
+    expect((await request.post('/api/branding/assets', { headers: { 'content-type': 'image/svg+xml' }, data: Buffer.from(logo) })).status()).toBe(403);
   });
 
   test('[G04][G12] a brand that fails contrast cannot be published and the errors are announced', async ({ page, browserName }) => {

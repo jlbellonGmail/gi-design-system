@@ -24,7 +24,7 @@ const MOUNTS = {
   '/vendor/fonts/': 'apps/pilot/dist/fonts/',
 };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 
 /** Maps a URL path to a file under a mount, refusing traversal. */
 function resolveFile(urlPath) {
@@ -77,6 +77,24 @@ function proxy(req, res, port) {
   });
 }
 
+// GI-COMMON-REFERENCE: a read-only proxy to its public HTTP API (scripts/reference/local.mjs runs it locally).
+// Only the lookups the pilot uses, GET only, and only a locale_id query: the pilot cannot write or browse the catalog.
+const REFERENCE = process.env.GI_REFERENCE_URL ?? 'http://127.0.0.1:55480';
+const REFERENCE_PATHS = /^\/v1\/(locales\/by-code\/[a-z]{2,3}|countries\/by-alpha2\/[A-Z]{2}|currencies\/by-code\/[A-Z]{3})$/;
+async function referenceProxy(req, res, url) {
+  const path = url.pathname.slice('/api/reference'.length);
+  const params = [...url.searchParams.keys()];
+  const reply = (status, body, type = 'application/json') => { res.writeHead(status, { 'content-type': type, 'content-length': Buffer.byteLength(body), 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }); res.end(body); };
+  if (req.method !== 'GET') return reply(405, JSON.stringify({ error: 'read-only' }));
+  if (!REFERENCE_PATHS.test(path) || params.some((k) => k !== 'locale_id') || (url.searchParams.has('locale_id') && !/^[0-9a-f-]{36}$/.test(url.searchParams.get('locale_id')))) return reply(404, JSON.stringify({ error: 'not found' }));
+  try {
+    const r = await fetch(`${REFERENCE}${path}${url.search}`, { signal: AbortSignal.timeout(4000) });
+    return reply(r.status, await r.text(), r.headers.get('content-type') ?? 'application/json');
+  } catch {
+    return reply(502, JSON.stringify({ error: 'reference catalog unavailable' }));
+  }
+}
+
 async function handle(req, res) {
   const url = new URL(req.url, `http://${req.headers.host}`);
   let path = url.pathname;
@@ -86,6 +104,7 @@ async function handle(req, res) {
 
   if (path === '/' || path === '/index.html') { res.writeHead(302, { location: '/pilot/' }); return res.end(); }
   if (path === '/ssr') return ssr(url, res);
+  if (path.startsWith('/api/reference/')) return referenceProxy(req, res, url);
   if (path.startsWith('/api/branding/') || path.startsWith('/api/themes/')) {
     branding ??= startBranding();
     const port = await branding;

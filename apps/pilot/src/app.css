@@ -7,7 +7,9 @@ body { background: #ffffff; }
 .app__brand { font: var(--gi-sys-typography-heading-sm); margin: 0; }
 .app__notice { margin: 0; padding: var(--gi-sys-spacing-xs) var(--gi-sys-spacing-gutter); background: var(--gi-sys-color-status-warning-subtle); color: var(--gi-sys-color-status-warning-text); font: var(--gi-sys-typography-body-sm); }
 .app__controls { display: flex; flex-wrap: wrap; gap: var(--gi-sys-spacing-sm); padding: var(--gi-sys-spacing-sm) var(--gi-sys-spacing-gutter); font: var(--gi-sys-typography-label-md); }
+.app__control { display: grid; gap: var(--gi-sys-spacing-2xs); align-content: start; inline-size: 13rem; max-inline-size: 100%; }
 .app__controls label { display: grid; gap: var(--gi-sys-spacing-2xs); }
+.app__hint { margin: 0; font: var(--gi-sys-typography-body-sm); color: var(--gi-sys-color-text-secondary); }
 .app__controls select { min-block-size: var(--gi-comp-field-height); border: var(--gi-comp-field-border); border-radius: var(--gi-comp-field-radius); background: var(--gi-sys-color-surface-default); color: var(--gi-sys-color-text-primary); font: var(--gi-sys-typography-body-md); padding-inline: var(--gi-sys-spacing-xs); }
 .app__main { padding: var(--gi-sys-spacing-md) var(--gi-sys-spacing-gutter); display: grid; gap: var(--gi-sys-spacing-lg); max-inline-size: 72rem; }
 .app__main h1 { font: var(--gi-sys-typography-heading-lg); letter-spacing: var(--gi-sys-typography-heading-lg-letter-spacing); margin: 0; }
@@ -24,3 +26,16 @@ body { background: #ffffff; }
 .admin ul { padding-inline-start: var(--gi-sys-spacing-md); margin: 0; }
 .admin li { margin-block: var(--gi-sys-spacing-2xs); }
 .admin__errors { color: var(--gi-sys-color-status-danger-text); }
+.app__danger { display: grid; gap: var(--gi-sys-spacing-2xs); justify-items: start; padding-block-start: var(--gi-sys-spacing-sm); border-block-start: var(--gi-comp-table-row-divider); }
+/* Motion demo: travels with the theme's long duration and standard easing; reduced motion resolves them to 0 ms. */
+.app__motion-track { position: relative; block-size: 1.5rem; margin-block: var(--gi-sys-spacing-sm); border-radius: 999px; background: var(--gi-sys-color-surface-canvas); }
+.app__motion-dot { position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 1.5rem; border-radius: 50%; background: var(--gi-sys-color-action-primary-background); transition: inset-inline-start var(--gi-sys-motion-duration-long) var(--gi-sys-motion-easing-standard); }
+.app__motion-dot--end { inset-inline-start: calc(100% - 1.5rem); }
+.app__facts { display: grid; gap: var(--gi-sys-spacing-xs); margin: 0 0 var(--gi-sys-spacing-sm); }
+.app__facts div { display: grid; grid-template-columns: minmax(6rem, auto) 1fr; gap: var(--gi-sys-spacing-sm); }
+.app__facts dt { font: var(--gi-sys-typography-label-md); }
+.app__facts dd { margin: 0; }
+.app__card h2 svg { inline-size: 1em; block-size: 1em; vertical-align: -0.125em; }
+.app__actions--end { align-self: end; }
+.admin__logo { margin: 0; }
+.admin__logo img { display: block; max-inline-size: 12rem; max-block-size: 3rem; }
