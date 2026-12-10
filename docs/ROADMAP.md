@@ -86,6 +86,7 @@ Para cerrar E1/E2 no hace falta desarrollar todos los componentes, un editor vis
   - La API de branding corre en un proceso hijo. Compilar las 64 permutaciones y cargar PGlite bloqueaban los estáticos hasta 4,3 s; ahora el pico medido es 0,7 s.
   - El proxy usa un pool keep-alive (60 s) por debajo del keepAliveTimeout del hijo (120 s), y el servidor principal también mantiene 120 s. Con los 5 s por defecto de Node, WebKit reutilizaba un socket que se estaba cerrando y fallaba («Load failed»). Con `Connection: close`, Windows truncaba las respuestas grandes.
   - Las esperas de las pruebas posteriores a una compilación son de 30 s y la de cada cambio de preferencia, de 15 s: verifican corrección; la latencia se mide en G10.
+  - Estación local (Windows 11), 10/12/2026: bajo la carga de la suite de navegadores, el loopback TCP de la máquina se detiene unos 10 s (a veces 20 o 30 s). Un servidor HTTP de control de una línea, ajeno al proyecto y en otro puerto, se detuvo en los mismos instantes; sin carga, 150 s sin detenciones. Causa: el entorno, no el código. Algunas corridas locales de G05–G07 fallan por eso; no se agregan reintentos que lo oculten. CI (Linux) no lo presenta.
 - Pendiente: integrar el piloto en un módulo GI real. No hay acceso autorizado a un módulo GI.
 
 ### Evidencia de E5
