@@ -2,7 +2,7 @@
   "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
   "version": "2025.10",
   "name": "GI theme",
-  "description": "Resolver GI por revisión de marca. El set brand apunta a la marca GI (paleta PROVISIONAL); el build de cada tenant reemplaza sólo ese set. Orden: foundation, brand-ref (incluye brand-role), scheme, density, script, contrast, motion (DESIGN-03 §7).",
+  "description": "Resolver GI por revisión de marca. El set brand apunta a la marca GI (paleta aprobada, DESIGN-02); el build de cada tenant reemplaza sólo ese set. Orden: foundation, brand-ref (incluye brand-role), scheme, density, script, contrast, motion (DESIGN-03 §7).",
   "sets": {
     "foundation": {
       "description": "Referencias, roles no cromáticos y bindings de componentes de GI.",

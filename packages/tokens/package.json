@@ -2,7 +2,7 @@
   "name": "@gi/tokens",
   "version": "0.1.0",
   "private": true,
-  "description": "Artefactos de tokens GI generados (CSS por scope, JSON, constantes TS y manifiestos). Paleta GI PROVISIONAL.",
+  "description": "Artefactos de tokens GI generados (CSS por scope, JSON, constantes TS y manifiestos). Paleta GI aprobada (DESIGN-02).",
   "license": "UNLICENSED",
   "type": "module",
   "exports": {
