@@ -7,7 +7,7 @@ const ICONS: Record<string, string> = { check: Check, 'circle-alert': CircleExcl
 const icon = (name: string) => ICONS[name]!.replace('<svg', '<svg aria-hidden="true" focusable="false"');
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const USER = 'demo-user';
-const NAMES: Record<string, string> = { gi: 'GI (paleta provisional)', 'fixture-teal': 'Fixture Teal (ficticia)', 'fixture-sun': 'Fixture Sun (ficticia)' };
+const NAMES: Record<string, string> = { gi: 'GI', 'fixture-teal': 'Fixture Teal (ficticia)', 'fixture-sun': 'Fixture Sun (ficticia)' };
 const SAMPLES: Record<string, string> = {
   'es-AR': 'Texto de lectura en Geist: el cobro se registra en pesos y se informa su equivalente en dólares.',
   en: 'Reading text in Geist: the payment is recorded in pesos and reported with its dollar equivalent.',

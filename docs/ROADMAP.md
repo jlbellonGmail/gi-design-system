@@ -1,17 +1,17 @@
 # Roadmap y seguimiento
 
-Fuente única del estado del proyecto. Las seis etapas E0–E5 provienen de la sección 17 de [DESIGN-03](design/DESIGN-03.md), sin cambios de alcance. Actualizado: 9/12/2026.
+Fuente única del estado del proyecto. Las seis etapas E0–E5 provienen de la sección 17 de [DESIGN-03](design/DESIGN-03.md), sin cambios de alcance. Actualizado: 10/12/2026.
 
 ## Resumen
 
 | Dato | Valor |
 | --- | --- |
-| Etapa actual | **Etapa 6 de 6 — cierre**. E1, E3, E4 y E5 tienen la parte técnica ejecutable completa y están bloqueadas por decisiones o accesos externos (tabla Crimson, backend real, módulo GI real, dispositivo Android y macOS); E2 terminó. |
-| Terminadas | E0 y E2 (2 de 6). |
-| Pendientes | E1 (tabla Crimson), E3 (backend real), E4 (módulo GI real), E5 (dispositivo Android, Compose, macOS). |
+| Etapa actual | **Etapa 6 de 6 — cierre**. E1 y E2 terminaron. E3, E4 y E5 tienen la parte técnica ejecutable completa y dependen de accesos o decisiones externas (Supabase, una aplicación GI real, emulador Android y macOS). |
+| Terminadas | E0, E1 y E2 (3 de 6). E1 cerró con la paleta GI aprobada el 10/12/2026 ([DESIGN-02-APROBACION](design/DESIGN-02-APROBACION.md)). |
+| Pendientes | E3 (backend Supabase), E4 (aplicación GI real), E5 (emulador Android, Compose, macOS). |
 | Paso actual | Ejecución autónoma E1–E5 en la rama `milestone/e1-e5-implementacion`; cierre con PR a `main` sin fusionar. |
-| Próximo paso | Segunda revisión independiente sobre el commit final y aprobación humana final del PR #1 (sin fusionar antes). |
-| Bloqueos | Tabla GI Crimson aprobada y texto de DESIGN-01: no encontrados en Drive, Gmail ni repositorios locales. La marca `gi` usa una paleta PROVISIONAL rotulada como tal. |
+| Próximo paso | Aprobación humana final del PR #1 (sin fusionar antes). |
+| Bloqueos | Ninguno técnico dentro del alcance. La release requiere la aprobación humana final y el texto íntegro de DESIGN-01 sigue sin recuperarse (no bloquea la paleta). |
 | Último commit de referencia | Se consulta con `git log -1`; no se copia aquí para no desactualizarlo. |
 
 ## Tres planos que no se mezclan
@@ -29,7 +29,7 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
 | n | Etapa | Alcance (DESIGN-03 §17) | Salida verificable | Estado |
 | --- | --- | --- | --- | --- |
 | 1 | E0 — esta etapa | Baseline, investigación, arquitectura, repo y adopción verificable donde el entorno lo permita. | Propuesta revisable y estado real, sin publicar un motor ficticio. | Terminada |
-| 2 | E1 — contrato y build | Conformidad completa DTCG 2025.10, tabla Crimson recuperada, esquemas GI, ownership, resolver completo y CSS/JSON. | Matriz normativa completa en PASS + build reproducible + cuatro temas GI accesibles. | Bloqueada: técnica completa, falta la tabla Crimson |
+| 2 | E1 — contrato y build | Conformidad completa DTCG 2025.10, tabla Crimson recuperada, esquemas GI, ownership, resolver completo y CSS/JSON. | Matriz normativa completa en PASS + build reproducible + cuatro temas GI accesibles. | Terminada |
 | 3 | E2 — motor web | Runtime, SSR, preferencias, scopes, cache y fallback. | Dos marcas simultáneas, cuatro contextos de color y pruebas de aislamiento/cambio/fallo. | Terminada |
 | 4 | E3 — branding | Borrador, preview, revisión publicada y rollback en backend existente. | Aislamiento por tenant y publicación accesible, atómica y auditable. | Bloqueada: adaptador local completo, falta la integración con el backend existente |
 | 5 | E4 — consumidor piloto | Botón, campo, tabla ARS/USD y diálogo en un módulo GI. | Consumo del paquete real, accesibilidad y compatibilidad con versión previa. | Bloqueada: piloto independiente completo, falta un módulo GI real donde integrarlo |
@@ -48,8 +48,14 @@ Para cerrar E1/E2 no hace falta desarrollar todos los componentes, un editor vis
 - `@gi/dtcg`: procesador propio DTCG 2025.10. Suite oficial: Format 220/220 y Resolver 30/30. Herramientas evaluadas antes de decidir: Terrazzo 2.11.0 (190/220, 22/30) y Style Dictionary 5.8.0 (99/220, sin Resolver).
 - G01 (`node scripts/conformance/run.mjs`): 173 enunciados extraídos de las especificaciones vendorizadas. Resultado: 153 PASS con pruebas ejecutadas, 3 MAY no soportados con motivo, 4 no aplicables con motivo (ningún MUST) y 13 informativos. Evidencia en `acceptance/evidence/g01-dtcg-conformance.json`.
 - `@gi/theme-build`: ownership por capa, convenciones, colisiones (CSS/Kotlin/Swift), independencia de ejes contra las 64 permutaciones, contraste sobre el sRGB emitido y manifiesto con SRI.
-- `@gi/tokens`: tres marcas (`gi` provisional, `fixture-teal` y `fixture-sun` ficticias) × cuatro contextos de color en PASS de contraste; dos builds limpios byte a byte iguales.
-- Falta para cerrar E1: la tabla Crimson aprobada. La paleta `gi` actual no es identidad aprobada.
+- `@gi/tokens`: tres marcas (`gi` aprobada; `fixture-teal` y `fixture-sun` ficticias) × cuatro contextos de color en PASS de contraste; dos builds limpios byte a byte iguales.
+- Paleta GI aprobada:
+  - Los seis primitivos están exactos en `ref.color.gi` y anclan la escala neutral y `brand.600`.
+  - Las variantes derivadas se generan de forma reproducible con `scripts/palette/gi-palette.mjs`.
+  - La acción principal es Crimson con texto blanco (5,88:1) en claro y en oscuro.
+  - Los 168 pares de contraste de `gi` pasan.
+  - G09: 0 cambios incompatibles y 1292 cambios de valor; la línea base de 0.1.0 se reescribió porque esa versión no está publicada.
+  - Prueba en navegador de tipografía (Inter cargada en controles y datos; Geist en lectura) e íconos Lucide.
 
 ### Evidencia de E2
 
@@ -76,7 +82,10 @@ Para cerrar E1/E2 no hace falta desarrollar todos los componentes, un editor vis
 - Administración de marca contra la API de desarrollo (PGlite + RLS, sesión simulada): borrador, preview en scope aislado, publicación, segunda revisión y rollback.
 - Playwright + axe-core (WCAG 2.2 AA) en Chromium, Firefox y WebKit, local (Windows) y en CI (Ubuntu). Cubre las tres marcas en los cuatro contextos de color y el diálogo abierto; foco visible por teclado; error de campo; trampa y retorno de foco; reflow a 320 px; espaciado de texto (WCAG 1.4.12); RTL árabe y japonés; motion; forced-colors (solo se emula en Chromium); dos marcas a la vez; persistencia de preferencias; publicación y rollback; rechazo por contraste; aislamiento de API entre tenants. axe evalúa el estado estable, después de las transiciones de color.
 - G09 (PARTIAL): `scripts/gates/api-diff.mjs` compara el build con `contracts/baseline/api.json` (162 nombres de token, 3492 declaraciones CSS de 15 artefactos y exports de runtime). Una eliminación o un cambio de tipo es breaking salvo con versión mayor. No existe una versión previa publicada: la línea base es 0.1.0 y la compatibilidad con una versión anterior real queda por probar en la primera actualización.
-- Servidor de desarrollo: la API de branding corre en un proceso hijo. Compilar las 64 permutaciones y cargar PGlite bloqueaban los estáticos hasta 4,3 s; ahora el pico medido es 0,7 s. La espera de cada cambio de preferencia en las pruebas es de 15 s y verifica corrección; la latencia se mide en G10.
+- Servidor de desarrollo:
+  - La API de branding corre en un proceso hijo. Compilar las 64 permutaciones y cargar PGlite bloqueaban los estáticos hasta 4,3 s; ahora el pico medido es 0,7 s.
+  - El proxy usa un pool keep-alive (60 s) por debajo del keepAliveTimeout del hijo (120 s), y el servidor principal también mantiene 120 s. Con los 5 s por defecto de Node, WebKit reutilizaba un socket que se estaba cerrando y fallaba («Load failed»). Con `Connection: close`, Windows truncaba las respuestas grandes.
+  - Las esperas de las pruebas posteriores a una compilación son de 30 s y la de cada cambio de preferencia, de 15 s: verifican corrección; la latencia se mide en G10.
 - Pendiente: integrar el piloto en un módulo GI real. No hay acceso autorizado a un módulo GI.
 
 ### Evidencia de E5
@@ -99,7 +108,7 @@ Resultado de cierre (Windows 11, Node 26.12.1, árbol limpio; el commit exacto e
 | G07 | PARTIAL | Logos por tenant sin probar: el servicio los rechaza hasta tener almacenamiento de assets. |
 | G08 | BLOCKED | Dispositivo o emulador Android, binding Compose y SwiftUI/macOS. Kotlin y Swift pasan 1266/1266 cada uno. |
 | G09 | PARTIAL | No existe una versión publicada anterior para probar un consumidor previo. |
-| G12 | BLOCKED | Paleta GI provisional y aprobación humana final pendiente. La parte técnica pasa 13/13. Con el árbol modificado, G12 es FAIL. |
+| G12 | BLOCKED | Solo por la aprobación humana final. La paleta está aprobada y la parte técnica pasa 13/13. Con el árbol modificado, G12 es FAIL. |
 
 CI (GitHub Actions, ubuntu-24.04) corre los cuatro jobs en cada push. Corrigió dos supuestos locales: el typecheck del piloto sin dependencias y una semilla de prueba que falla contraste.
 
@@ -109,9 +118,8 @@ Se conservan todos; ninguno se da por resuelto sin evidencia.
 
 | Pendiente | Etapa | Nota |
 | --- | --- | --- |
-| Recuperar la tabla exacta GI Crimson y el texto íntegro de DESIGN-01 | E1 | La recuperación parcial no prueba ausencia en el chat original. Ningún valor ilustrativo la sustituye. Bloquea la primera release. |
+| Texto íntegro de DESIGN-01 | — | Fuente estratégica original (AGENTS.md). La paleta ya no depende de él. |
 | Style Dictionary | — | No se adoptó: 99/220 en la suite Format y sin Resolver. La matriz completa la cubre `@gi/dtcg`. |
-| Reemplazar la paleta PROVISIONAL de `gi` por la tabla aprobada | E1 | La release estable queda bloqueada por G12 mientras siga provisional. |
 | Runner Android y macOS | E5 | Dispositivo o emulador Android y un runner macOS (los de GitHub para repos privados consumen minutos 10×; evaluar costo antes). Decidir si se adopta Jetpack Compose. |
 | Módulo GI real para el piloto | E4 | Requiere elegir el módulo y acceso a su repositorio. |
 | Integración de branding con el backend existente | E3 | Requiere un backend de desarrollo autorizado, su esquema de autenticación y el almacenamiento de artefactos (Supabase Storage o equivalente). |
@@ -123,12 +131,6 @@ Se conservan todos; ninguno se da por resuelto sin evidencia.
 | Licencias | Continuo | Verificar la licencia de cada versión distribuida. Confirmar que los modelos por defecto de los adaptadores generados (Codex `gpt-5.5`, opencode `opencode-go/kimi-k2.7-code`) no obliguen a un servicio pago. |
 | AI-NATIVE v4.1.0 | — | El PR #190 estaba abierto y en draft el 8/12/2026. Solo se adopta como release estable verificada. |
 | Copia local `D:\Proyectos\ai-native` | — | Tiene cambios locales; no se tocó. |
-
-## Inicio de E1
-
-Primera tarea concreta: recuperar desde los chats DESIGN-01 y DESIGN-02 la tabla exacta de GI Crimson (todos los pasos y estados, incluidos hover, pressed, disabled y alto contraste) y el documento estratégico original. Guardar el resultado en `docs/design/` como fuente trazable, con su origen identificado y separada de los valores ilustrativos. Si no se encuentra, registrar la búsqueda realizada y pedir a José Luis el dato; no inventar valores.
-
-Esa tarea desbloquea la paleta de E1. En paralelo no depende de ella la matriz normativa DTCG 2025.10.
 
 ## Reporte de ejecución
 

@@ -4,7 +4,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-// Preview and publish compile all 64 context permutations on the dev server: allow for that under parallel load.
+// Preview and publish compile all 64 context permutations on the dev server, which serializes them (one process for
+// every browser under test); what follows a compile (history, active manifest, live load) waits behind it too.
 const COMPILE = { timeout: 30_000 };
 const open = async (page: Page, query = '') => {
   await page.goto(`/pilot/index.html${query}`);
@@ -22,7 +23,12 @@ const select = async (page: Page, id: string, value: string) => {
   // measures that): 15 s absorbs load spikes on a shared workstation (1.9 s seen in 180 local switches).
   // waitForFunction, not expect().toHaveAttribute: the latter's polling crashed the Firefox content process on
   // Windows while adoptedStyleSheets were swapped.
-  await page.waitForFunction(([k, v]) => document.getElementById('app')!.getAttribute(`data-gi-${k}`) === v, [id, value] as const, { timeout: 15_000 });
+  await page.waitForFunction(([k, v]) => document.getElementById('app')!.getAttribute(`data-gi-${k}`) === v, [id, value] as const, { timeout: 15_000 }).catch(async (e) => {
+    // Still a failure; the message says where the engine stood (diagnosis of stalls seen only on local Windows runs).
+    const state = await page.evaluate(() => ({ context: (window as any).giPilot?.engine.getContext(), status: document.getElementById('status')?.textContent, attrs: [...document.getElementById('app')!.attributes].map((a) => `${a.name}=${a.value}`).join(' ') })).catch((x) => String(x));
+    throw new Error(`${id}=${value} not applied: ${JSON.stringify(state)}
+${e.message}`);
+  });
 };
 
 test.describe('pilot consumer', () => {
@@ -34,7 +40,10 @@ test.describe('pilot consumer', () => {
     expect(info.installed).toEqual({ '@gi/tokens': '0.1.0', '@gi/theme-engine': '0.1.0', '@gi/components': '0.1.0' });
     await open(page);
     await expect(page.locator('#app')).toHaveAttribute('data-gi-theme', 'gi');
-    await expect(page.locator('#notice')).toContainText('PROVISIONAL');
+    // The GI brand is the approved identity: no provisional notice. Fictitious brands keep theirs.
+    await expect(page.locator('#notice')).toBeHidden();
+    await page.selectOption('#tenant', 'fixture-teal');
+    await expect(page.locator('#notice')).toContainText('ficticia');
   });
 
   for (const tenant of ['gi', 'fixture-teal', 'fixture-sun']) {
@@ -120,6 +129,27 @@ test.describe('pilot consumer', () => {
     expect(['end', 'right']).toContain(style[0]);
     expect(style[1]).toContain('tabular-nums');
     expect(await page.$$eval('.gi-badge svg[aria-hidden="true"]', (n) => n.length)).toBe(4);
+  });
+
+  test('[G06] approved typography and icons: Inter for controls and data, Geist for reading, both loaded; Lucide icons', async ({ page }) => {
+    await open(page);
+    const r = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const fam = (sel: string) => getComputedStyle(document.querySelector(sel)!).fontFamily;
+      return {
+        button: fam('#submit'), label: fam('.gi-field__label'), input: fam('.gi-input'), cell: fam('td.gi-num'),
+        reading: fam('#script-sample'),
+        // Loaded, not only declared (a missing font file would fall back silently).
+        loaded: [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')),
+        icons: [...document.querySelectorAll('#app svg.lucide')].length,
+        iconsHidden: [...document.querySelectorAll('#app svg.lucide')].every((s) => s.getAttribute('aria-hidden') === 'true'),
+      };
+    });
+    for (const k of ['button', 'label', 'input', 'cell'] as const) expect(r[k], k).toMatch(/^"?Inter Variable"?/);
+    expect(r.reading).toMatch(/^"?Geist/);
+    expect(r.loaded).toEqual(expect.arrayContaining(['Inter Variable', 'Geist Variable']));
+    expect(r.icons).toBeGreaterThan(0);
+    expect(r.iconsHidden).toBe(true); // decorative: the text next to them carries the meaning
   });
 
   test('[G06] RTL and scripts: Arabic sets dir=rtl, Noto Sans Arabic, mirrored layout; Japanese uses Noto Sans JP', async ({ page }) => {
@@ -230,7 +260,7 @@ test.describe('branding admin (dev backend: PGlite + RLS, simulated session)', (
     await expect(page.locator('#history')).toContainText('Sin revisiones');
     await page.click('#publish');
     await expect(page.locator('#result')).toHaveText('Publicada la revisión 1.', COMPILE);
-    await expect(page.locator('#live')).toHaveAttribute('data-gi-theme', tenant);
+    await expect(page.locator('#live')).toHaveAttribute('data-gi-theme', tenant, COMPILE);
     const r1 = await page.$eval('#live .gi-button', (b) => getComputedStyle(b).backgroundColor);
 
     await page.fill('#seed', '#6b46c1');
@@ -238,13 +268,13 @@ test.describe('branding admin (dev backend: PGlite + RLS, simulated session)', (
     await expect(page.locator('#result')).toContainText('Vista previa válida', COMPILE);
     await page.click('#publish');
     await expect(page.locator('#result')).toHaveText('Publicada la revisión 2.', COMPILE);
-    await expect(page.locator('#live-label')).toContainText('Revisión 2');
+    await expect(page.locator('#live-label')).toContainText('Revisión 2', COMPILE);
     const r2 = await page.$eval('#live .gi-button', (b) => getComputedStyle(b).backgroundColor);
     expect(r2).not.toBe(r1);
     expect(await axe(page)).toEqual([]);
 
     await page.click('[data-rollback="1"]');
-    await expect(page.locator('#live-label')).toContainText('Revisión 1');
+    await expect(page.locator('#live-label')).toContainText('Revisión 1', COMPILE);
     await expect.poll(() => page.$eval('#live .gi-button', (b) => getComputedStyle(b).backgroundColor)).toBe(r1);
   });
 

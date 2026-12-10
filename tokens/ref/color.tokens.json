@@ -2,15 +2,64 @@
   "$extensions": {
     "org.gi.design": {
       "layer": "foundation",
-      "status": "provisional",
-      "note": "PROVISIONAL: valor técnico de desarrollo; NO es la tabla aprobada GI Crimson (DESIGN-01/DESIGN-02 pendiente de recuperar)."
+      "status": "approved",
+      "note": "Primitivos GI aprobados (DESIGN-02, decisión HITL en docs/design/DESIGN-02-APROBACION.md) en ref.color.gi; la escala neutral los usa como anclas y deriva el resto con scripts/palette/gi-palette.mjs. Estado, foco y datos son semánticas GI derivadas, validadas por los pares de contraste."
     }
   },
   "ref": {
     "color": {
       "$type": "color",
-      "neutral": {
-        "0": {
+      "gi": {
+        "$description": "Primitivos aprobados de la identidad GI. Valores definitivos: no se reinterpretan ni se modifican.",
+        "crimson": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.784314,
+              0.062745,
+              0.180392
+            ],
+            "hex": "#c8102e"
+          },
+          "$description": "GI Crimson — Identidad y acciones principales"
+        },
+        "graphite": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.094118,
+              0.129412,
+              0.168627
+            ],
+            "hex": "#18212b"
+          },
+          "$description": "GI Graphite — Texto principal e identidad neutra"
+        },
+        "slate": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.321569,
+              0.376471,
+              0.443137
+            ],
+            "hex": "#526071"
+          },
+          "$description": "GI Slate — Texto secundario"
+        },
+        "cloud": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.968627,
+              0.972549,
+              0.980392
+            ],
+            "hex": "#f7f8fa"
+          },
+          "$description": "GI Cloud — Fondo general"
+        },
+        "white": {
           "$value": {
             "colorSpace": "srgb",
             "components": [
@@ -19,127 +68,113 @@
               1
             ],
             "hex": "#ffffff"
-          }
+          },
+          "$description": "GI White — Superficies de trabajo"
         },
-        "50": {
+        "silver": {
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.968627,
-              0.968627,
-              0.972549
+              0.878431,
+              0.898039,
+              0.921569
             ],
-            "hex": "#f7f7f8"
-          }
+            "hex": "#e0e5eb"
+          },
+          "$description": "GI Silver — Separadores decorativos"
+        }
+      },
+      "neutral": {
+        "0": {
+          "$value": "{ref.color.gi.white}"
+        },
+        "50": {
+          "$value": "{ref.color.gi.cloud}"
         },
         "100": {
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.933333,
+              0.92549,
               0.937255,
-              0.945098
+              0.952941
             ],
-            "hex": "#eeeff1"
+            "hex": "#eceff3"
           }
         },
         "200": {
-          "$value": {
-            "colorSpace": "srgb",
-            "components": [
-              0.87451,
-              0.882353,
-              0.894118
-            ],
-            "hex": "#dfe1e4"
-          }
+          "$value": "{ref.color.gi.silver}"
         },
         "300": {
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.776471,
-              0.788235,
-              0.807843
+              0.764706,
+              0.792157,
+              0.823529
             ],
-            "hex": "#c6c9ce"
+            "hex": "#c3cad2"
           }
         },
         "400": {
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.615686,
-              0.635294,
-              0.662745
+              0.6,
+              0.639216,
+              0.686275
             ],
-            "hex": "#9da2a9"
+            "hex": "#99a3af"
           }
         },
         "500": {
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.423529,
-              0.447059,
-              0.482353
+              0.4,
+              0.45098,
+              0.513725
             ],
-            "hex": "#6c727b"
+            "hex": "#667383"
           }
         },
         "600": {
-          "$value": {
-            "colorSpace": "srgb",
-            "components": [
-              0.356863,
-              0.380392,
-              0.415686
-            ],
-            "hex": "#5b616a"
-          }
+          "$value": "{ref.color.gi.slate}"
         },
         "700": {
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.270588,
-              0.290196,
-              0.321569
+              0.243137,
+              0.294118,
+              0.352941
             ],
-            "hex": "#454a52"
+            "hex": "#3e4b5a"
           }
         },
         "800": {
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.184314,
-              0.2,
-              0.227451
+              0.160784,
+              0.203922,
+              0.25098
             ],
-            "hex": "#2f333a"
+            "hex": "#293440"
           }
         },
         "900": {
-          "$value": {
-            "colorSpace": "srgb",
-            "components": [
-              0.113725,
-              0.12549,
-              0.14902
-            ],
-            "hex": "#1d2026"
-          }
+          "$value": "{ref.color.gi.graphite}"
         },
         "950": {
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.07451,
-              0.082353,
-              0.098039
+              0.054902,
+              0.086275,
+              0.117647
             ],
-            "hex": "#131519"
+            "hex": "#0e161e"
           }
         },
         "1000": {

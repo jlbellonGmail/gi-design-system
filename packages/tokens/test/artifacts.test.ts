@@ -57,7 +57,7 @@ test('[G09][G12] built manifests validate; every artifact matches its sha256, SR
   const v = schema('theme-manifest');
   const index = JSON.parse(readFileSync(join(dist, 'themes/index.json'), 'utf8'));
   assert.deepEqual(Object.keys(index), ['fixture-sun', 'fixture-teal', 'gi']);
-  assert.equal(index.gi.status, 'provisional');
+  assert.equal(index.gi.status, 'approved');
   for (const { manifest } of Object.values(index) as { manifest: string }[]) {
     const m = JSON.parse(readFileSync(join(dist, manifest), 'utf8'));
     assert.ok(v(m), ajv2020.errorsText(v.errors));

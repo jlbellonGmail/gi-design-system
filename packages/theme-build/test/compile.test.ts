@@ -13,7 +13,7 @@ test('[G02][G03][G04] the three catalog brands compile in every context permutat
     const r = await compiled(id);
     assert.deepEqual(r.errors, [], id);
     assert.equal(r.resolved.size, 64, `${id}: 2 schemes × 2 contrasts × 2 densities × 4 scripts × 2 motions`);
-    assert.equal(r.manifest!.status, id === 'gi' ? 'provisional' : 'fixture');
+    assert.equal(r.manifest!.status, id === 'gi' ? 'approved' : 'fixture');
   }
 });
 
@@ -53,15 +53,15 @@ test('[G02][FMT.x5-1-name-and-value.2][FMT.x6-10-3-translation-tools.1] names de
 
 test('[G02][G03] oracle: overrides reach the final value through aliases resolved after ordering', async () => {
   // fixture-sun's brand-role makes the primary foreground dark in light scheme; comp tokens follow the final graph.
-  assert.equal(await decl('fixture-sun', LS, '--gi-sys-color-action-primary-foreground'), '#131519');
+  assert.equal(await decl('fixture-sun', LS, '--gi-sys-color-action-primary-foreground'), '#0e161e'); // neutral.950, derived from GI Graphite
   assert.equal(await decl('fixture-sun', LS, '--gi-sys-color-action-primary-background'), '#ffc61a');
   assert.equal(await decl('gi', LS, '--gi-sys-color-action-primary-foreground'), '#ffffff');
   // Brand shape preset flows into components.
   assert.equal(await decl('fixture-teal', LS, '--gi-comp-button-radius'), '10px');
   assert.equal(await decl('gi', LS, '--gi-comp-button-radius'), '4px');
   // contrast=high (order 7) wins over scheme (order 3).
-  assert.equal(await decl('gi', 'light/high/comfortable/latn/standard', '--gi-sys-color-text-secondary'), '#1d2026');
-  assert.equal(await decl('gi', LS, '--gi-sys-color-text-secondary'), '#5b616a');
+  assert.equal(await decl('gi', 'light/high/comfortable/latn/standard', '--gi-sys-color-text-secondary'), '#18212b'); // GI Graphite
+  assert.equal(await decl('gi', LS, '--gi-sys-color-text-secondary'), '#526071'); // GI Slate
 });
 
 test('[G03] brand revisions cannot write status, focus, neutral or sys roles, even if a later layer would fix it', async () => {
@@ -155,10 +155,10 @@ test('[G09] compilation is deterministic and independent of catalog key order', 
   const a = await compiled('gi');
   const cat = freshCatalog();
   cat.files = Object.fromEntries(Object.entries(cat.files).reverse());
-  const b = await compileTheme({ catalog: cat, tenantId: 'gi', revision: 1, brand: brandDoc('gi'), status: 'provisional' });
+  const b = await compileTheme({ catalog: cat, tenantId: 'gi', revision: 1, brand: brandDoc('gi'), status: 'approved' });
   assert.deepEqual([...b.files], [...a.files]);
   assert.equal(b.manifest!.contentHash, a.manifest!.contentHash);
-  const c = await compileTheme({ catalog: cat, tenantId: 'gi', revision: 2, brand: brandDoc('gi'), status: 'provisional' });
+  const c = await compileTheme({ catalog: cat, tenantId: 'gi', revision: 2, brand: brandDoc('gi'), status: 'approved' });
   assert.notEqual(c.manifest!.contentHash, a.manifest!.contentHash, 'the revision is part of the content identity');
 });
 

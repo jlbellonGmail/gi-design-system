@@ -45,7 +45,7 @@ export async function handle(req, res, url) {
     if (path === '/api/branding/session' && req.method === 'GET') return send(res, 200, { tenantId: actor.tenantId, roles: actor.roles, tokenVersion: catalog.tokenVersion });
     if (path === '/api/branding/drafts' && req.method === 'POST') return send(res, 200, await service.saveDraft(actor, (await readBody(req)).spec));
     let m;
-    if ((m = /^\/api\/branding\/drafts\/([0-9a-f-]{36})\/preview$/.exec(path)) && req.method === 'POST') return send(res, 200, await service.preview(actor, actor.tenantId, m[1]));
+    if ((m = /^\/api\/branding\/drafts\/([0-9a-f-]{36})\/preview$/.exec(path)) && req.method === 'POST') { await readBody(req); return send(res, 200, await service.preview(actor, actor.tenantId, m[1])); } // body consumed: never answered unread
     if ((m = /^\/api\/branding\/drafts\/([0-9a-f-]{36})\/publish$/.exec(path)) && req.method === 'POST') return send(res, 200, await service.publish(actor, actor.tenantId, m[1], (await readBody(req)).expectedActive ?? null));
     if (path === '/api/branding/rollback' && req.method === 'POST') { const b = await readBody(req); return send(res, 200, await service.rollback(actor, actor.tenantId, b.toRevision, b.expectedActive)); }
     if (path === '/api/branding/history' && req.method === 'GET') return send(res, 200, await service.history(actor, actor.tenantId));

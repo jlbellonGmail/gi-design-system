@@ -3,8 +3,8 @@
     "org.gi.design": {
       "layer": "brand-ref",
       "brand": "gi",
-      "status": "provisional",
-      "note": "PROVISIONAL: valor técnico de desarrollo; NO es la tabla aprobada GI Crimson (DESIGN-01/DESIGN-02 pendiente de recuperar)."
+      "status": "approved",
+      "note": "Marca GI aprobada (DESIGN-02). brand.600 es GI Crimson exacto; el resto de la escala se deriva con gi-seed-v1 desde Crimson (scripts/palette/gi-palette.mjs)."
     }
   },
   "ref": {
@@ -14,124 +14,136 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.992157,
-              0.94902,
-              0.956863
+              1,
+              0.945098,
+              0.937255
             ],
-            "hex": "#fdf2f4"
+            "hex": "#fff1ef"
           }
         },
         "100": {
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.984314,
-              0.890196,
-              0.905882
+              1,
+              0.886275,
+              0.87451
             ],
-            "hex": "#fbe3e7"
+            "hex": "#ffe2df"
           }
         },
         "200": {
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.964706,
-              0.764706,
-              0.8
+              1,
+              0.776471,
+              0.764706
             ],
-            "hex": "#f6c3cc"
+            "hex": "#ffc6c3"
           }
         },
         "300": {
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.933333,
-              0.580392,
-              0.643137
+              1,
+              0.615686,
+              0.603922
             ],
-            "hex": "#ee94a4"
+            "hex": "#ff9d9a"
           }
         },
         "400": {
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.890196,
-              0.364706,
-              0.462745
+              1,
+              0.435294,
+              0.439216
             ],
-            "hex": "#e35d76"
+            "hex": "#ff6f70"
           }
         },
         "500": {
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.819608,
-              0.184314,
-              0.305882
+              0.933333,
+              0.258824,
+              0.301961
             ],
-            "hex": "#d12f4e"
+            "hex": "#ee424d"
           }
         },
         "600": {
-          "$value": {
-            "colorSpace": "srgb",
-            "components": [
-              0.690196,
-              0.117647,
-              0.235294
-            ],
-            "hex": "#b01e3c"
-          }
+          "$value": "{ref.color.gi.crimson}"
         },
         "700": {
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.572549,
-              0.086275,
-              0.196078
+              0.690196,
+              0.023529,
+              0.14902
             ],
-            "hex": "#921632"
+            "hex": "#b00626"
           }
         },
         "800": {
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.454902,
-              0.070588,
-              0.164706
+              0.552941,
+              0,
+              0.101961
             ],
-            "hex": "#74122a"
+            "hex": "#8d001a"
           }
         },
         "900": {
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.352941,
-              0.058824,
-              0.133333
+              0.423529,
+              0,
+              0.070588
             ],
-            "hex": "#5a0f22"
+            "hex": "#6c0012"
           }
         },
         "950": {
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.227451,
-              0.031373,
-              0.082353
+              0.286275,
+              0,
+              0.035294
             ],
-            "hex": "#3a0815"
+            "hex": "#490009"
           }
         },
         "$type": "color"
+      },
+      "role": {
+        "$type": "color",
+        "$description": "Oscuro: GI Crimson con texto blanco (5,88:1), igual que en claro. Alto contraste usa las variantes derivadas de la base.",
+        "dark": {
+          "action-primary": {
+            "background": {
+              "$value": "{ref.color.brand.600}"
+            },
+            "background-hover": {
+              "$value": "{ref.color.brand.700}"
+            },
+            "background-pressed": {
+              "$value": "{ref.color.brand.800}"
+            },
+            "foreground": {
+              "$value": "{ref.color.neutral.0}"
+            }
+          }
+        }
       }
     }
   }

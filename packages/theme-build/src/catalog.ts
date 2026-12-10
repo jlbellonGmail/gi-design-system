@@ -19,7 +19,7 @@ export interface Catalog {
   /** Catalog documents by path relative to the catalog root (POSIX separators). */
   files: Record<string, JsonObject>;
   contracts: { ownership: Ownership; conventions: Conventions; contrastPairs: ContrastPairs; themeSpecSchema: JsonObject; themeManifestSchema: JsonObject };
-  /** Brands shipped with the catalog: GI (provisional palette) and fictitious fixtures. */
+  /** Brands shipped with the catalog: GI (approved identity) and fictitious fixtures. */
   brands: Record<string, { path: string; status: 'provisional' | 'fixture' | 'approved' }>;
 }
 

@@ -8,7 +8,7 @@ Etapa, pendientes y próximo paso: [Roadmap](docs/ROADMAP.md), única fuente del
 
 Decisiones recuperadas de DESIGN-02: GI Crimson; Inter Variable para operación y datos; Geist Sans para párrafos; Noto como respaldo internacional; Lucide; temas claro, oscuro y de alto contraste; objetivo WCAG 2.2 AA. Licenciamiento adicional: cero.
 
-La tabla exacta de valores de GI Crimson debe verificarse en las fuentes originales de DESIGN-01/DESIGN-02 antes de publicar la primera paleta estable. Ningún valor ilustrativo de DESIGN-03 sustituye esa decisión.
+Paleta GI aprobada (10/12/2026): Crimson #C8102E, Graphite #18212B, Slate #526071, Cloud #F7F8FA, White #FFFFFF y Silver #E0E5EB. Ver [DESIGN-02-APROBACION](docs/design/DESIGN-02-APROBACION.md). Los valores ilustrativos de DESIGN-03 no forman parte de ella.
 
 Correcciones obligatorias: DTCG 2025.10 completo (Format, Color y Resolver); repositorio definitivo en D:\Proyectos\gi-design-system; fuente estratégica DESIGN-01.
 
@@ -25,7 +25,7 @@ AI-NATIVE: plataforma v4.0.2 adoptada con el perfil oficial static-site, verific
 
 ## Desarrollo
 
-Implementación de E1–E5 en revisión (rama `milestone/e1-e5-implementacion`). No hay paquetes publicados ni temas desplegados. La paleta GI es PROVISIONAL y las marcas `fixture-*` son ficticias.
+Implementación de E1–E5 en revisión (rama `milestone/e1-e5-implementacion`). No hay paquetes publicados ni temas desplegados. La marca `gi` usa la paleta aprobada y las marcas `fixture-*` son ficticias.
 
 | Ruta | Contenido |
 |---|---|

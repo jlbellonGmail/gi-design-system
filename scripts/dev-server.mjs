@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Local development and test server (no external services). Serves the engine bundle, built theme artifacts,
 // e2e pages, the SSR demo and, when present, the pilot app and branding API. Development data only:
-// the "gi" palette is PROVISIONAL and fixture-* brands are fictitious.
+// the "gi" palette is the approved GI identity and fixture-* brands are fictitious.
 //
 //   node scripts/dev-server.mjs [--port 4173]
 //
 // Fault injection for tests: /faulty/tamper/<path> (modified bytes), /faulty/slow/<ms>/<path>, /faulty/fail/<path> (503).
 import { fork } from 'node:child_process';
-import { createServer, request } from 'node:http';
+import { Agent, createServer, request } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,14 +50,31 @@ function startBranding() {
   return new Promise((resolve) => {
     const child = fork(entry, [], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
     child.once('message', (m) => resolve(m.port));
-    child.once('exit', () => { branding = undefined; resolve(null); });
+    child.once('exit', (code, signal) => { console.error('branding API exited', code, signal); branding = undefined; resolve(null); });
     process.once('exit', () => child.kill());
   });
 }
+// Proxy to the branding child over a dedicated keep-alive pool. Not `Connection: close` (agent: false): on Windows the
+// child then reset large responses mid-body (ECONNRESET, truncated JSON). Pooled sockets idle at most 60 s, below the
+// child's 120 s keepAliveTimeout, so the pool never reuses a socket the child is closing. The body is read whole
+// (1 MB limit) and sent with an explicit content-length.
+const brandingAgent = new Agent({ keepAlive: true, timeout: 60_000 });
 function proxy(req, res, port) {
-  const upstream = request({ host: '127.0.0.1', port, method: req.method, path: req.url, headers: req.headers }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
-  upstream.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end('branding API unavailable'); });
-  req.pipe(upstream);
+  const chunks = [];
+  let size = 0;
+  req.on('data', (c) => { size += c.length; if (size > 1e6) { res.writeHead(413); res.end('body too large'); req.destroy(); } else chunks.push(c); });
+  req.on('end', () => {
+    if (res.writableEnded) return;
+    const body = Buffer.concat(chunks);
+    const { 'transfer-encoding': _te, 'content-length': _cl, connection: _c, ...headers } = req.headers;
+    const upstream = request({ host: '127.0.0.1', port, method: req.method, path: req.url, headers: { ...headers, 'content-length': body.length }, agent: brandingAgent }, (r) => {
+      const { connection: _rc, 'keep-alive': _ka, 'transfer-encoding': _rte, ...out } = r.headers;
+      res.writeHead(r.statusCode, out);
+      r.pipe(res);
+    });
+    upstream.on('error', (e) => { console.error('branding proxy', req.method, req.url, e.code); if (!res.headersSent) res.writeHead(502, { 'content-type': 'application/json' }); res.end(JSON.stringify({ error: 'branding API unavailable' })); });
+    upstream.end(body);
+  });
 }
 
 async function handle(req, res) {
@@ -119,5 +136,9 @@ ${renderThemeHead(manifest, ctx, base)}
   res.end(html);
 }
 
-createServer((req, res) => { handle(req, res).catch((e) => { console.error(e); if (!res.headersSent) res.writeHead(500); res.end('error'); }); })
-  .listen(port, '127.0.0.1', () => console.log(`gi dev server http://127.0.0.1:${port}/  (pilot: /pilot/, engine e2e: /e2e/engine.html, SSR: /ssr?tenant=fixture-teal)`));
+const server = createServer((req, res) => { handle(req, res).catch((e) => { console.error(e); if (!res.headersSent) res.writeHead(500); res.end('error'); }); });
+// Browsers reuse idle keep-alive connections. With Node's 5 s default the server can close a socket while WebKit sends
+// a request on it ("Load failed"; a POST is not retried). Idle sockets are kept longer than browsers keep them.
+server.keepAliveTimeout = 120_000;
+server.headersTimeout = 125_000;
+server.listen(port, '127.0.0.1', () => console.log(`gi dev server http://127.0.0.1:${port}/  (pilot: /pilot/, engine e2e: /e2e/engine.html, SSR: /ssr?tenant=fixture-teal)`));

@@ -25,7 +25,8 @@
     "dev": "node scripts/dev-server.mjs",
     "build:pilot": "node apps/pilot/scripts/build.mjs",
     "gate:api-diff": "node scripts/gates/api-diff.mjs",
-    "demo": "npm run build && npm run build:pilot && node scripts/dev-server.mjs --port 4173"
+    "demo": "npm run build && npm run build:pilot && node scripts/dev-server.mjs --port 4173",
+    "palette:gi": "node --conditions=gi-source scripts/palette/gi-palette.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
