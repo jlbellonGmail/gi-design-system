@@ -5,10 +5,13 @@
 //   node scripts/gates/api-diff.mjs            compare dist with contracts/baseline/api.json → evidence
 //   node scripts/gates/api-diff.mjs --write    record the current dist as the baseline (only for a reviewed version)
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+// GI_EVIDENCE_DIR redirects the evidence of a verification run (scripts/gates/isolated.mjs); the versioned
+// evidence in acceptance/evidence is written by scripts/gates/run.mjs.
+const evidenceDir = process.env.GI_EVIDENCE_DIR ? resolve(process.env.GI_EVIDENCE_DIR) : join(root, 'acceptance/evidence');
 
 /** Parses the flat rules our compiler emits ("selector { decl; decl }", optionally inside one @media). */
 export function cssDeclarations(css) {
@@ -89,8 +92,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     const d = diff(base, cur);
     const allowed = major(cur.version) > major(base.version);
     const status = d.breaking.length && !allowed ? 'FAIL' : 'PASS';
-    mkdirSync(join(root, 'acceptance/evidence'), { recursive: true });
-    writeFileSync(join(root, 'acceptance/evidence/g09-api-diff.json'), `${JSON.stringify({ status, baseline: base.version, current: cur.version, summary: { removedTokens: d.removedTokens.length, addedTokens: d.addedTokens.length, typeChanged: d.typeChanged.length, valueChanges: d.valueChanges, removedExports: d.removedExports.length, addedExports: d.addedExports.length }, breaking: d.breaking, addedTokens: d.addedTokens, addedExports: d.addedExports, cssChanged: d.cssChanged.slice(0, 500) }, null, 2)}\n`);
+    mkdirSync(evidenceDir, { recursive: true });
+    writeFileSync(join(evidenceDir, 'g09-api-diff.json'), `${JSON.stringify({ status, baseline: base.version, current: cur.version, summary: { removedTokens: d.removedTokens.length, addedTokens: d.addedTokens.length, typeChanged: d.typeChanged.length, valueChanges: d.valueChanges, removedExports: d.removedExports.length, addedExports: d.addedExports.length }, breaking: d.breaking, addedTokens: d.addedTokens, addedExports: d.addedExports, cssChanged: d.cssChanged.slice(0, 500) }, null, 2)}\n`);
     console.log(`G09 api diff ${base.version} → ${cur.version}: ${status}; breaking ${d.breaking.length}, value changes ${d.valueChanges}, added tokens ${d.addedTokens.length}`);
     if (status === 'FAIL') process.exit(1);
   }

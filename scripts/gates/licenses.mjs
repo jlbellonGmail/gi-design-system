@@ -3,10 +3,13 @@
 // ship (production dependencies), plus the development tooling, and reads each package's declared license.
 // An unknown or non-allowlisted license in a distributed tree FAILS the gate; tooling is inventoried and flagged.
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve as resolvePath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+// GI_EVIDENCE_DIR redirects the evidence of a verification run (scripts/gates/isolated.mjs); the versioned
+// evidence in acceptance/evidence is written by scripts/gates/run.mjs.
+const evidenceDir = process.env.GI_EVIDENCE_DIR ? resolvePath(process.env.GI_EVIDENCE_DIR) : join(root, 'acceptance/evidence');
 // Permissive or weak-copyleft licenses with no fee. MPL-2.0 only for unmodified files; OFL-1.1 for fonts.
 export const ALLOWED = new Set(['MIT', 'ISC', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD', 'CC0-1.0', 'BlueOak-1.0.0', 'OFL-1.1', 'MPL-2.0', 'Python-2.0', 'CC-BY-4.0', 'Unlicense']);
 const OWN = /^(@gi\/|gi-pilot$|gi-design-system$)/;
@@ -86,8 +89,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const inv = inventory();
   const status = inv.problems.length ? 'FAIL' : 'PASS';
   const summary = Object.fromEntries(Object.entries(inv.distributed).map(([k, l]) => [k, l.filter((x) => !x.own).map((x) => `${x.name}@${x.version} ${x.license}`)]));
-  mkdirSync(join(root, 'acceptance/evidence'), { recursive: true });
-  writeFileSync(join(root, 'acceptance/evidence/g11-licenses.json'), `${JSON.stringify({ gate: 'G11', status, allowed: [...ALLOWED], distributedThirdParty: summary, problems: inv.problems, tooling: inv.tooling, toolingFlags: inv.toolingFlags, toolchains: inv.toolchains, paidServices: { declared: 'ninguno', verification: 'declaración del inventario: no hay una comprobación automática de servicios contratados' } }, null, 2)}\n`);
+  mkdirSync(evidenceDir, { recursive: true });
+  writeFileSync(join(evidenceDir, 'g11-licenses.json'), `${JSON.stringify({ gate: 'G11', status, allowed: [...ALLOWED], distributedThirdParty: summary, problems: inv.problems, tooling: inv.tooling, toolingFlags: inv.toolingFlags, toolchains: inv.toolchains, paidServices: { declared: 'ninguno', verification: 'declaración del inventario: no hay una comprobación automática de servicios contratados' } }, null, 2)}\n`);
   console.log(`G11 licenses: ${status}`);
   for (const [k, l] of Object.entries(summary)) console.log(`  ${k}: ${l.length ? l.join(', ') : '(sin terceros)'}`);
   if (inv.problems.length) console.log(`  problems:\n    ${inv.problems.join('\n    ')}`);

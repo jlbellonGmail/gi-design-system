@@ -11,10 +11,13 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+// GI_EVIDENCE_DIR redirects the evidence of a verification run (scripts/gates/isolated.mjs); the versioned
+// evidence in acceptance/evidence is written by scripts/gates/run.mjs.
+const evidenceDir = process.env.GI_EVIDENCE_DIR ? resolve(process.env.GI_EVIDENCE_DIR) : join(root, 'acceptance/evidence');
 const rel = (p) => relative(root, p).replace(/\\/g, '/');
 const fail = [];
 
@@ -89,8 +92,8 @@ const evidence = {
   generatedAt: new Date().toISOString(),
   summary, failures: fail, requirements: report,
 };
-mkdirSync(join(root, 'acceptance/evidence'), { recursive: true });
-writeFileSync(join(root, 'acceptance/evidence/g01-dtcg-conformance.json'), `${JSON.stringify(evidence, null, 2)}\n`);
+mkdirSync(evidenceDir, { recursive: true });
+writeFileSync(join(evidenceDir, 'g01-dtcg-conformance.json'), `${JSON.stringify(evidence, null, 2)}\n`);
 console.log(`G01 ${evidence.status} ${JSON.stringify(summary)}`);
 for (const f of fail.slice(0, 40)) console.log(`  - ${f}`);
 if (fail.length > 40) console.log(`  … ${fail.length - 40} more`);

@@ -2,10 +2,13 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', '..');
+// GI_EVIDENCE_DIR redirects the evidence of a verification run (scripts/gates/isolated.mjs); the versioned
+// evidence in acceptance/evidence is written by scripts/gates/run.mjs.
+const evidenceDir = process.env.GI_EVIDENCE_DIR ? resolve(process.env.GI_EVIDENCE_DIR) : join(root, 'acceptance/evidence');
 
 test('[G07] concurrent SSR requests for different tenants never cross', async ({ request }) => {
   const tenants = ['gi', 'fixture-teal', 'fixture-sun'];
@@ -81,8 +84,8 @@ test('[G10] budgets: engine ≤ 8 KiB gzip, token CSS per context ≤ 20 KiB gzi
     tokenCssGzipBytes: css,
     switch: { nodes: perf.nodes, iterations: perf.iterations, jsP95Ms: perf.jsP95, nextFrameP95Ms: perf.frameP95, nextFrameMedianMs: perf.frameMedian, budgetP95Ms: 50, note: 'desde setContext hasta el siguiente frame con artefactos precargados; JS = resolución de setContext' },
   };
-  mkdirSync(join(root, 'acceptance/evidence'), { recursive: true });
-  writeFileSync(join(root, 'acceptance/evidence/g10-performance.json'), `${JSON.stringify(evidence, null, 2)}\n`);
+  mkdirSync(evidenceDir, { recursive: true });
+  writeFileSync(join(evidenceDir, 'g10-performance.json'), `${JSON.stringify(evidence, null, 2)}\n`);
   expect(size.gzipBytes).toBeLessThanOrEqual(8192);
   for (const [k, v] of Object.entries(css)) expect(v, k).toBeLessThanOrEqual(20 * 1024);
   expect(perf.nodes).toBeGreaterThanOrEqual(1000);

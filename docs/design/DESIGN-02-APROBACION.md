@@ -41,6 +41,6 @@ También quedan aprobados:
   - Fondo general: Cloud.
   - Superficies: White.
   - Separador decorativo: Silver.
-  - Modo oscuro: superficie Graphite.
+  - Modo oscuro: superficie Graphite. Ahí el fondo Crimson del botón primario queda a 2,76:1 contra Graphite (3,10:1 contra el fondo general oscuro). WCAG 1.4.11 no exige ese contraste cuando la etiqueta de texto identifica el control (texto blanco 5,88:1), y el foco tiene su propio anillo, que sí se mide. Por eso `contracts/contrast-pairs.json` no declara el par. Si se quisiera 3:1 contra la superficie, el botón oscuro necesitaría un fondo derivado distinto de Crimson: es una decisión de identidad, no técnica.
 - **Variantes derivadas.** El resto de los pasos se deriva en `scripts/palette/gi-palette.mjs`: la escala neutral se interpola en OKLCH entre las anclas y la de marca sale de gi-seed-v1 desde Crimson. De ahí salen hover, pressed, alto contraste, selección y los neutros intermedios. Ninguna es un primitivo aprobado; el gate de contraste del build las valida en los cuatro contextos de color.
 - **Semántica de estado.** Danger, success, warning e info no forman parte de esta paleta y no se modificaron. Danger (#C4161C) es cercano a Crimson. DESIGN-03 §9 exige distinguirlos por tratamiento y contexto (texto e ícono además del color).

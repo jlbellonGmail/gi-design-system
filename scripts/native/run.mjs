@@ -7,11 +7,14 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { goldenChecks, kotlinHarness, swiftHarness, TOLERANCE } from './golden.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+// GI_EVIDENCE_DIR redirects the evidence of a verification run (scripts/gates/isolated.mjs); the versioned
+// evidence in acceptance/evidence is written by scripts/gates/run.mjs.
+const evidenceDir = process.env.GI_EVIDENCE_DIR ? resolve(process.env.GI_EVIDENCE_DIR) : join(root, 'acceptance/evidence');
 const arg = process.argv.indexOf('--platform');
 const platform = arg > 0 ? process.argv[arg + 1] : 'all';
 const win = process.platform === 'win32';
@@ -143,8 +146,8 @@ for (const [name, fn] of [['android', android], ['swift', swift]]) {
   if (!detected(m)) results[name].status = 'FAIL';
 }
 const evidence = { gate: 'G08', generatedAt: new Date().toISOString().slice(0, 10), oracle: 'resolved DTCG values + unit rules of contracts/capabilities.json, reimplemented (independent of the emitter code, not of the unit rules or of @gi/dtcg color conversion)', tolerance: { color: 'exact ARGB8888', float: TOLERANCE }, checksPerLanguage: total, tenants: golden.tenants.map((t) => ({ tenant: t.tenant, type: t.type, checks: t.checks.length })), declaredLosses: golden.losses, results };
-mkdirSync(join(root, 'acceptance/evidence'), { recursive: true });
-writeFileSync(join(root, 'acceptance/evidence/g08-native.json'), `${JSON.stringify(evidence, null, 2)}\n`);
+mkdirSync(evidenceDir, { recursive: true });
+writeFileSync(join(evidenceDir, 'g08-native.json'), `${JSON.stringify(evidence, null, 2)}\n`);
 for (const [k, v] of Object.entries(results)) console.log(`${k}: ${v.status}${v.reason ? ` (${v.reason})` : ''}\n${v.output ?? ''}\n  negative control: ${v.negativeControl ?? 'n/a'}${v.androidClasspath ? `\n  android classpath: ${v.androidClasspath.status} ${v.androidClasspath.platform ?? ''} ${v.androidClasspath.output ?? ''}` : ''}`);
 // --require (CI): a missing toolchain is an error, not a green job.
 const required = process.argv.includes('--require');

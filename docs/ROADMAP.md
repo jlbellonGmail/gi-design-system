@@ -100,7 +100,7 @@ Para cerrar E1/E2 no hace falta desarrollar todos los componentes, un editor vis
 
 `node scripts/gates/run.mjs` borra la evidencia anterior, ejecuta todo y escribe `acceptance/evidence/gates.json` con el commit. Un gate es PASS solo si cada escenario obligatorio tiene una prueba ejecutada en PASS. Es PARTIAL si un requisito del gate no tiene prueba. Es BLOCKED si falta un runner o una aprobación. El árbol se verifica al inicio y al final: si cambia, la evidencia queda marcada como no limpia y G12 lo informa.
 
-Resultado de cierre (Windows 11, Node 26.12.1, árbol limpio; el commit exacto está en `gates.json`): 363 pruebas de Node y 102 de navegador (98 PASS, 4 omitidas por emulación de forced-colors solo en Chromium, 0 fallas).
+Resultado de cierre (Windows 11, Node 26.12.1, árbol limpio; el commit exacto está en `gates.json`): 368 pruebas de Node y 105 de navegador (101 PASS, 4 omitidas por emulación de forced-colors solo en Chromium, 0 fallas).
 
 | Gate | Estado | Motivo cuando no es PASS |
 | --- | --- | --- |
