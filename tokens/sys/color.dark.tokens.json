@@ -67,6 +67,9 @@
           "foreground": {
             "$value": "{ref.color.role.dark.action-primary.foreground}"
           },
+          "border": {
+            "$value": "{ref.color.role.dark.action-primary.border}"
+          },
           "background-disabled": {
             "$value": "{ref.color.neutral.800}"
           },
@@ -231,6 +234,9 @@
             },
             "foreground": {
               "$value": "{ref.color.role.dark.high.action-primary.foreground}"
+            },
+            "border": {
+              "$value": "{ref.color.role.dark.high.action-primary.border}"
             }
           },
           "link": {

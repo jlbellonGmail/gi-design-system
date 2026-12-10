@@ -15,7 +15,9 @@
 .gi-button {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--gi-sys-spacing-xs);
   min-block-size: var(--gi-comp-button-height); padding-inline: var(--gi-comp-button-padding-inline);
-  border-radius: var(--gi-comp-button-radius); border: var(--gi-sys-shape-border-width-default) solid transparent;
+  /* The border delimits the control against its surface (WCAG 1.4.11) where the fill alone does not, as Crimson on
+     Graphite in dark mode; in light it is the fill color itself. */
+  border-radius: var(--gi-comp-button-radius); border: var(--gi-sys-shape-border-width-default) solid var(--gi-sys-color-action-primary-border);
   font: var(--gi-comp-button-label); letter-spacing: var(--gi-comp-button-label-letter-spacing);
   background: var(--gi-sys-color-action-primary-background); color: var(--gi-sys-color-action-primary-foreground);
   cursor: pointer; text-decoration: none;
@@ -26,6 +28,11 @@
 .gi-button--secondary { background: var(--gi-sys-color-action-secondary-background); color: var(--gi-sys-color-action-secondary-foreground); border: var(--gi-comp-button-secondary-border); }
 .gi-button--secondary:hover { background: var(--gi-sys-color-action-secondary-background-hover); }
 .gi-button--secondary:active { background: var(--gi-sys-color-action-secondary-background-pressed); }
+/* Danger action (DESIGN-03 §9): never a filled red that could read as the Crimson primary action. Outlined, on the
+   surface, with danger text and border, and always an icon plus an explicit verb in the label. */
+.gi-button--danger { background: var(--gi-sys-color-surface-default); color: var(--gi-sys-color-status-danger-text); border-color: var(--gi-sys-color-status-danger-border); }
+.gi-button--danger:hover { background: var(--gi-sys-color-status-danger-subtle); }
+.gi-button--danger:active { background: var(--gi-sys-color-status-danger-subtle); }
 .gi-button:disabled, .gi-button[aria-disabled="true"] { background: var(--gi-sys-color-action-primary-background-disabled); color: var(--gi-sys-color-action-primary-foreground-disabled); border-color: transparent; cursor: not-allowed; }
 .gi-button svg { inline-size: var(--gi-sys-size-icon-md); block-size: var(--gi-sys-size-icon-md); flex: none; }
 .gi-button--icon { padding-inline: 0; inline-size: var(--gi-comp-button-height); }

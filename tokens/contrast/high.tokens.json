@@ -40,6 +40,9 @@
           },
           "foreground": {
             "$value": "{ref.color.scheme.high.action-primary.foreground}"
+          },
+          "border": {
+            "$value": "{ref.color.scheme.high.action-primary.border}"
           }
         }
       },

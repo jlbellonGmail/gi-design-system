@@ -135,7 +135,7 @@
       },
       "role": {
         "$type": "color",
-        "$description": "Primario amarillo: texto oscuro sobre el amarillo en light (el blanco no alcanza 4.5:1).",
+        "$description": "Primario amarillo: texto oscuro sobre el amarillo en light (el blanco no alcanza 4.5:1). El relleno no delimita el control contra la superficie clara: borde brand.700 (≥ 3:1, WCAG 1.4.11).",
         "light": {
           "action-primary": {
             "background": {
@@ -149,6 +149,9 @@
             },
             "foreground": {
               "$value": "{ref.color.neutral.950}"
+            },
+            "border": {
+              "$value": "{ref.color.brand.700}"
             }
           },
           "high": {

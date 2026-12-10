@@ -43,13 +43,17 @@ const hexValue = (h: string) => {
 };
 const ref = (p: string) => ({ $value: `{${p}}` });
 
-function role(tone: Tone, fg: 'light' | 'dark') {
+function role(scheme: 'light' | 'dark', tone: Tone, fg: 'light' | 'dark') {
   const i = TONES.indexOf(tone);
   const at = (d: number) => `ref.color.brand.${TONES[Math.min(TONES.length - 1, Math.max(0, i + d))]}`;
+  // The border delimits the control against its surface (WCAG 1.4.11, 3:1). A fill that already contrasts with the
+  // surface (dark fill in light, light fill in dark) is its own border; otherwise a tone on the surface's far side.
+  const contrasting = (scheme === 'light') === (fg === 'light');
+  const border = ref(contrasting ? at(0) : scheme === 'light' ? 'ref.color.brand.700' : 'ref.color.brand.400');
   // Light text sits on darker tones: hover/pressed go darker. Dark text: hover lighter, pressed darker.
   return fg === 'light'
-    ? { background: ref(at(0)), 'background-hover': ref(at(1)), 'background-pressed': ref(at(2)), foreground: ref('ref.color.neutral.0') }
-    : { background: ref(at(0)), 'background-hover': ref(at(-1)), 'background-pressed': ref(at(1)), foreground: ref('ref.color.neutral.950') };
+    ? { background: ref(at(0)), 'background-hover': ref(at(1)), 'background-pressed': ref(at(2)), foreground: ref('ref.color.neutral.0'), border }
+    : { background: ref(at(0)), 'background-hover': ref(at(-1)), 'background-pressed': ref(at(1)), foreground: ref('ref.color.neutral.950'), border };
 }
 
 /** The brand-ref document a spec compiles from. */
@@ -58,7 +62,7 @@ export function brandDocument(spec: ThemeSpecV1): JsonObject {
   const roles: JsonObject = {};
   for (const scheme of ['light', 'dark'] as const) {
     const r = spec.brand.primaryOn?.[scheme];
-    if (r) roles[scheme] = { 'action-primary': role(r.tone, r.foreground) } as JsonObject;
+    if (r) roles[scheme] = { 'action-primary': role(scheme, r.tone, r.foreground) } as JsonObject;
   }
   const rounded = spec.brand.radiusPreset === 'rounded';
   return {

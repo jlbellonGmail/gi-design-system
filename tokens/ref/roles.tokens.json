@@ -22,6 +22,9 @@
             },
             "foreground": {
               "$value": "{ref.color.neutral.0}"
+            },
+            "border": {
+              "$value": "{ref.color.brand.600}"
             }
           },
           "high": {
@@ -37,6 +40,9 @@
               },
               "foreground": {
                 "$value": "{ref.color.neutral.0}"
+              },
+              "border": {
+                "$value": "{ref.color.brand.800}"
               }
             }
           }
@@ -54,6 +60,9 @@
             },
             "foreground": {
               "$value": "{ref.color.neutral.950}"
+            },
+            "border": {
+              "$value": "{ref.color.brand.400}"
             }
           },
           "high": {
@@ -69,6 +78,9 @@
               },
               "foreground": {
                 "$value": "{ref.color.neutral.950}"
+              },
+              "border": {
+                "$value": "{ref.color.brand.200}"
               }
             }
           }
