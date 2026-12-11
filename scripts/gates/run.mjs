@@ -71,7 +71,7 @@ const REQUIRED = {
   G04: [/every declared pair passes/, /blocks publication/, /not published/],
   G05: [/four color contexts/, /integrity failure/, /cancelled load/, /rapid tenant switching/, /during a tenant switch/, /dispose releases/, /preference precedence/],
   G06: [/axe WCAG 2\.2 AA/, /keyboard/, /zoom\/reflow/, /RTL/, /motion/, /forced colors/, /dangerous action/, /language:/, /motion is perceptible/],
-  G07: [/tenant A cannot read/, /row level security/, /SSR/, /portals of two tenants/, /tenant B cannot read/, /two brands at once/, /tenant logos/, /loadAsset re-hashes/, /reference catalog proxy/],
+  G07: [/tenant A cannot read/, /row level security/, /SSR/, /portals of two tenants/, /tenant B cannot read/, /two brands at once/, /tenant logos/, /loadAsset re-hashes/, /reference catalog proxy/, /reference catalog consumer/],
   G09: [/two clean builds/, /installed packages/, /every kind of change/, /deterministic/],
   G12: [/rollback/, /exactly one wins/, /matches its sha256/],
 };

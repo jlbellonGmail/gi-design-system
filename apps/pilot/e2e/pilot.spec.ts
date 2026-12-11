@@ -311,18 +311,49 @@ test.describe('pilot consumer', () => {
     await expect(page.locator('#head-ars')).toHaveText('Pesos (ARS)');
   });
 
-  // [REF], not a gate tag: it needs the separate GI-COMMON-REFERENCE service (npm run reference:up), which CI does not run.
-  test('[REF] reference catalog: names come from GI-COMMON-REFERENCE in the chosen language, never invented', async ({ page, request }) => {
-    test.skip(!(await request.get('/api/reference/v1/locales/by-code/es')).ok(), 'GI-COMMON-REFERENCE no está corriendo (npm run reference:up)');
+  test('[G07] reference catalog consumer: renders the API answer as data, and an incomplete answer is reported, never shown', async ({ page }) => {
+    // Deterministic, in every engine and in CI: the catalog API is stubbed with its own response shape.
+    let failCountry = false;
+    const LOCALE = '00000000-0000-4000-8000-000000000001';
+    const body = (data: object) => JSON.stringify({ snapshot_version: 7, data });
+    await page.route('**/api/reference/**', (r) => {
+      const u = new URL(r.request().url());
+      if (u.pathname.includes('/locales/by-code/')) return r.fulfill({ contentType: 'application/json', body: body({ locale_id: LOCALE, code: 'es' }) });
+      if (u.pathname.includes('/countries/by-alpha2/AR')) return failCountry ? r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"reference catalog unavailable"}' }) : r.fulfill({ contentType: 'application/json', body: body({ alpha2: 'AR', alpha3: 'ARG', calling_code: '54', name: 'País <b id="injected">ficticio</b>' }) });
+      const code = u.pathname.endsWith('/ARS') ? 'ARS' : 'USD';
+      return r.fulfill({ contentType: 'application/json', body: body({ alphabetic_code: code, numeric_code: code === 'ARS' ? '032' : '840', minor_units: 2, name: `moneda ficticia ${code}` }) });
+    });
     await open(page);
-    await expect(page.locator('#reference-data')).toContainText('Argentina');
-    await expect(page.locator('#reference-data')).toContainText('peso argentino');
-    await expect(page.locator('#head-ars')).toHaveText('peso argentino (ARS)');
+    const box = page.locator('#reference-data');
+    await expect(box).toContainText('País <b id="injected">ficticio</b>');
+    expect(await page.locator('#injected').count()).toBe(0);
+    await expect(box).toContainText('moneda ficticia USD');
+    await expect(box).toContainText('snapshot 7');
+    await expect(page.locator('#head-ars')).toHaveText('moneda ficticia ARS (ARS)');
+    failCountry = true;
     await page.selectOption('#locale', 'en');
-    await expect(page.locator('#reference-data')).toContainText('US Dollar');
+    await expect(box).toContainText('answered incompletely');
+    await expect(box).not.toContainText('moneda ficticia');
+    await expect(page.locator('#head-ars')).toHaveText('Pesos (ARS)');
+  });
+
+  // [REF], not a gate tag: it needs the separate GI-COMMON-REFERENCE service (npm run reference:up), which CI does not run.
+  test('[REF] reference catalog: names come from GI-COMMON-REFERENCE in the chosen language, never invented', async ({ page, request, browserName }) => {
+    // Against the real external service, once, on the reference browser: under three browsers in parallel the documented
+    // Windows loopback stalls exceed its allowance. Rendering, partial answers and degradation run in every browser (G07).
+    test.skip(browserName !== 'chromium', 'real catalog checked once on the reference browser; [G07] covers the consumer in every engine');
+    test.skip(!(await request.get('/api/reference/v1/locales/by-code/es')).ok(), 'GI-COMMON-REFERENCE no está corriendo (npm run reference:up)');
+    // The page waits up to 15 s for the catalog (src/reference.ts); assertions on it get the same allowance.
+    const catalog = { timeout: 20_000 };
+    await open(page);
+    await expect(page.locator('#reference-data')).toContainText('Argentina', catalog);
+    await expect(page.locator('#reference-data')).toContainText('peso argentino', catalog);
+    await expect(page.locator('#head-ars')).toHaveText('peso argentino (ARS)', catalog);
+    await page.selectOption('#locale', 'en');
+    await expect(page.locator('#reference-data')).toContainText('US Dollar', catalog);
     // Japanese: the catalog has no names; the page says so and keeps its own column headers.
     await page.selectOption('#locale', 'ja');
-    await expect(page.locator('#reference-data')).toContainText('カタログに翻訳なし');
+    await expect(page.locator('#reference-data')).toContainText('カタログに翻訳なし', catalog);
     await expect(page.locator('#head-ars')).toHaveText('ペソ（ARS）');
     expect(await axe(page)).toEqual([]);
   });

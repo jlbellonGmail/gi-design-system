@@ -76,12 +76,14 @@ async function main() {
     const box = $('reference-data');
     if (reference === 'loading' || reference === 'unavailable') { box.innerHTML = `<p>${tr(reference === 'loading' ? 'ref.loading' : 'ref.unavailable')}</p>`; return; }
     const r = reference;
-    const name = (n: string | null) => n ?? `— (${tr('ref.untranslated')})`;
+    // Catalog values are external data: escaped, never interpreted as markup.
+    const esc = (s: string | number) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+    const name = (n: string | null) => (n === null ? `— (${tr('ref.untranslated')})` : esc(n));
     const row = (label: string, value: string) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
     box.innerHTML = `<dl class="app__facts">${[
-      r.country ? row(tr('ref.country'), `${name(r.country.name)} · ${r.country.alpha2} / ${r.country.alpha3} · +${r.country.calling_code}`) : '',
-      ...(['ARS', 'USD'] as const).map((c) => { const x = r.currencies[c]; return x ? row(`${tr('ref.currency')} ${c}`, `${name(x.name)} · ${x.numeric_code} · ${tr('ref.minor', { n: x.minor_units })}`) : ''; }),
-    ].join('')}</dl><p class="app__hint">GI-COMMON-REFERENCE · snapshot ${r.snapshots.join(' / ')}</p>`;
+      r.country ? row(tr('ref.country'), `${name(r.country.name)} · ${esc(r.country.alpha2)} / ${esc(r.country.alpha3)} · +${esc(r.country.calling_code)}`) : '',
+      ...(['ARS', 'USD'] as const).map((c) => { const x = r.currencies[c]; return x ? row(`${tr('ref.currency')} ${c}`, `${name(x.name)} · ${esc(x.numeric_code)} · ${tr('ref.minor', { n: esc(x.minor_units) })}`) : ''; }),
+    ].join('')}</dl><p class="app__hint">GI-COMMON-REFERENCE · snapshot ${esc(r.snapshots.join(' / '))}</p>`;
   }
   async function refreshReference() {
     reference = 'loading';

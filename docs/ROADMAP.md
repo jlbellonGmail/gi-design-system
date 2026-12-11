@@ -78,13 +78,14 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
   - Textos de interfaz en es-AR, en, ar, he y ja (dirección y tipografía según escritura); cada opción «Sistema» indica a qué resuelve.
   - Cada control tiene una ayuda que explica su efecto.
   - Sección de movimiento con la duración real del tema (400 ms; 0 ms con movimiento reducido).
-  - Catálogo **GI-COMMON-REFERENCE** consumido por su API pública de solo lectura (país y monedas en el idioma elegido; sin traducción en el catálogo se informa, no se inventa). Proxy con lista blanca: GET, tres búsquedas, solo `locale_id`. `npm run reference:up` levanta el servicio según su runbook (contenedor propio, roles, alembic, release PREP v1.0.0) sin modificar su repositorio.
+  - Catálogo **GI-COMMON-REFERENCE** consumido por su API pública de solo lectura (país y monedas en el idioma elegido; sin traducción en el catálogo se informa, no se inventa). Proxy con lista blanca: GET, tres búsquedas, solo `locale_id`. Los valores del catálogo se escapan (son datos externos) y una respuesta incompleta se informa como no disponible, nunca se muestra a medias. `npm run reference:up` levanta el servicio según su runbook (contenedor propio, roles, alembic, release PREP v1.0.0) sin modificar su repositorio.
   - Administración de marca: login Supabase real, carga de logo y logo publicado verificado (`npm run demo:supabase`); el modo por defecto conserva PGlite con sesión simulada.
 - Playwright + axe-core (WCAG 2.2 AA) en tres navegadores, local y CI: tres marcas en cuatro contextos y diálogo; teclado; reflow a 320 px; espaciado de texto; RTL y japonés; motion; forced-colors; acción peligrosa en cuatro contextos; idioma; dos marcas a la vez; preferencias; publicación y rollback; rechazo por contraste; aislamiento de API y logos.
 - Pruebas omitidas, con su motivo real (el informe anterior las atribuía todas a forced-colors, y era incorrecto):
   - forced-colors: solo Chromium emula `forced-colors`; Firefox y WebKit la omiten (2).
   - G10 rendimiento: se mide una vez en el navegador de referencia (Chromium); Firefox y WebKit la omiten (2).
-  - `[REF]` catálogo real: requiere el servicio GI-COMMON-REFERENCE, que CI no levanta; se omite cuando no responde (3 en CI). No es un escenario de gate; el proxy y la degradación sí lo son (G07).
+  - `[REF]` catálogo real: se ejecuta una vez, en Chromium, contra el servicio GI-COMMON-REFERENCE; Firefox y WebKit la omiten (2), y CI también la omite en Chromium porque no levanta el servicio (1). Con tres navegadores en paralelo, las pausas del loopback local superaban su margen. No es un escenario de gate: el consumidor (respuesta como datos, respuesta incompleta, degradación) y el proxy se prueban en los tres navegadores con la API simulada (G07).
+  - Total: 6 omitidas localmente con el servicio arriba; 7 en CI.
 - Falta: integrar en un módulo GI real (sin acceso autorizado) y probar un consumidor de una versión previa (no existe ninguna publicada).
 
 ### E5

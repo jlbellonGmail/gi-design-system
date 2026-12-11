@@ -37,7 +37,7 @@ Restricciones del mandato:
 - RF-12. THE SYSTEM SHALL identificar la acción peligrosa por texto e ícono, no solo por color, en los cuatro contextos.
 - RF-13. THE SYSTEM SHALL mostrar todos los textos de interfaz de la demo en es-AR, en, ar, he y ja, con dirección y tipografía según la escritura, y cada opción «Sistema» SHALL indicar a qué resuelve.
 - RF-14. THE SYSTEM SHALL hacer perceptible y explicar el movimiento del tema, y reducirlo a 0 ms cuando corresponda.
-- RF-15. THE SYSTEM SHALL consumir GI-COMMON-REFERENCE solo por su API pública de solo lectura, sin leer su base ni copiar sus catálogos; los nombres SHALL provenir del catálogo en el idioma elegido o declararse ausentes, y la demo SHALL degradar sin él.
+- RF-15. THE SYSTEM SHALL consumir GI-COMMON-REFERENCE solo por su API pública de solo lectura, sin leer su base ni copiar sus catálogos; los nombres SHALL provenir del catálogo en el idioma elegido o declararse ausentes, sus valores SHALL tratarse como datos (escapados), una respuesta incompleta SHALL informarse como no disponible, y la demo SHALL degradar sin él.
 
 ### E5 — nativo
 - RF-16. THE SYSTEM SHALL generar adaptadores Kotlin y Swift cuyos valores coincidan con el oráculo DTCG (G08), con un control negativo que demuestre que la comparación no es vacía.

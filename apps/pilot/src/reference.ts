@@ -10,15 +10,17 @@ const get = async <T>(path: string): Promise<{ snapshot_version: number; data: T
   return r.ok ? r.json() : undefined;
 };
 
-/** undefined when the service is unavailable. Language = the primary subtag (the catalog's locale codes). */
+/** undefined when the service is unavailable or answers only in part: an incomplete answer is never shown as if it were
+ * the catalog. Language = the primary subtag (the catalog's locale codes). */
 export async function loadReference(locale: string): Promise<ReferenceData | undefined> {
   try {
     const lang = await get<{ locale_id: string }>(`/v1/locales/by-code/${locale.split('-')[0]}`);
     if (!lang) return undefined;
     const q = `?locale_id=${encodeURIComponent(lang.data.locale_id)}`;
     const [country, ars, usd] = await Promise.all([get<RefCountry>(`/v1/countries/by-alpha2/AR${q}`), get<RefCurrency>(`/v1/currencies/by-code/ARS${q}`), get<RefCurrency>(`/v1/currencies/by-code/USD${q}`)]);
-    const snapshots = [...new Set([lang, country, ars, usd].filter((x) => x).map((x) => x!.snapshot_version))];
-    return { country: country?.data, currencies: { ...(ars ? { ARS: ars.data } : {}), ...(usd ? { USD: usd.data } : {}) }, snapshots };
+    if (!country || !ars || !usd) return undefined;
+    const snapshots = [...new Set([lang, country, ars, usd].map((x) => x.snapshot_version))];
+    return { country: country.data, currencies: { ARS: ars.data, USD: usd.data }, snapshots };
   } catch {
     return undefined;
   }
