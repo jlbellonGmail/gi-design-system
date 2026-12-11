@@ -116,10 +116,13 @@ Resultado de cierre del candidato `1e2babb`, registrado en `acceptance/evidence/
 
 Las dos fallas no se declaran PASS. Evidencia de que son del entorno y no del código:
 
+- Datos verificables: `acceptance/evidence/environment-loopback.json`, con cada falla y las pausas medidas en su ventana (sonda: `scripts/diagnostics/loopback-probe.mjs`).
 - Un servidor de control trivial, ajeno al código y consultado cada 500 ms durante la corrida, registró pausas de 10 a 20 s y conexiones fallidas. Las dos pruebas corrieron entre 17:38:07 y 17:39:07 UTC, el minuto de mayor concentración de pausas. Sin carga, el mismo control dio 0 pausas en 240 consultas.
 - El trace de la prueba de G05 muestra que `themes/index.json` y tres manifiestos, archivos estáticos pequeños del servidor local, tardaron unos 20 s en responder.
 - Las mismas pruebas, solas en WebKit, pasaron 8 de 9 veces; la novena coincidió con otra pausa medida.
 - En CI (Linux), sobre el mismo commit `1e2babb` (run 48824509457, job de navegadores): 119 PASS, 7 omitidas y 0 fallas en Chromium, Firefox y WebKit.
+
+Las dos corridas de `npx playwright test` en la validación formal de AI-NATIVE (`sdd review validate`) también fallaron: 4 y 3 pruebas, otras distintas y todas timeouts, con 18 y 30 pausas medidas. Están registradas como FAIL.
 
 Dos corridas anteriores sobre el mismo commit, con más carga (stack Supabase y servicio de referencia encendidos), dieron 7 y 9 fallas, todas por timeout. En una de ellas el control registró 66 pausas de más de 1 s en unos 30 minutos, que empezaron durante G01, antes de los navegadores. Sus resultados no se versionan: la evidencia registrada es la de la última corrida.
 
@@ -146,6 +149,7 @@ Dos corridas anteriores sobre el mismo commit, con más carga (stack Supabase y 
 | Registro HITL formal de la adopción | — | La aprobación humana fue una autorización explícita, no un evento de AI-NATIVE. |
 | Licencias | Continuo | G11 verifica las versiones distribuidas. Herramientas de desarrollo nuevas: supabase 3.5.0 (MIT), Gradle 8.11.1 (Apache-2.0), Temurin 21 (GPLv2+CE), AGP/Compose/AndroidX (Apache-2.0); ninguna se distribuye con los paquetes. |
 | Pausas del loopback local (Windows) | Entorno | Bajo carga, el loopback de esta estación se detiene en escalones de unos 10 s (hasta 80 s), y un servidor de control ajeno se detiene a la vez. Hay filtrado de red local activo (Norton Firewall y VPN); la causa no está confirmada y no se modifica software de seguridad del usuario. Deja 1 a 9 fallas por timeout según la corrida. No se agregan reintentos que lo oculten; CI (Linux) no lo presenta. Para cerrar G05 y G07 en local hace falta una estación sin esas pausas. |
+| Lectura del veredicto en AI-NATIVE v4.0.2 | — | `sdd review record` toma el veredicto de la primera línea `VERDICT:` aunque siga texto. El 11/12 una respuesta CHANGES_REQUESTED que empezaba con «VERDICT: APPROVED no se puede emitir…» quedó registrada como APPROVED. Ese registro falso no se versionó: se retiró antes de cualquier commit, con copia como constancia, y la revisión se repitió. Hay que informarlo aguas arriba; no se modifica AI-NATIVE. |
 | AI-NATIVE v4.1.0 | — | Solo como release estable verificada. |
 
 ## Reporte de ejecución

@@ -1,6 +1,6 @@
 # 002 — Implementación E1–E5 (alcance completo del PR #1)
 
-Status: implemented
+Status: implemented — validation incomplete: the local browser gates (G05, G06, G07) are not green on the reference workstation; see «Estado de los criterios».
 
 ## Contexto y objetivo
 
@@ -71,3 +71,9 @@ Restricciones del mandato:
 - `packages/branding/test/supabase.ci.ts` y `postgres-real.ci.ts` en PASS (CI jobs `supabase` y `postgres`).
 - CI del PR en verde en los cinco jobs.
 - Revisión independiente aislada del alcance completo contra `develop`.
+
+### Estado de los criterios (11/12/2026, sin maquillar)
+
+- **No cumplido en local:** `node scripts/gates/run.mjs` sobre `1e2babb` dio G05 FAIL (54/55) y G07 FAIL (39/40), las dos fallas en WebKit; además, las dos corridas de `npx playwright test` en `sdd review validate` fallaron (4 y 3 pruebas). Todas las fallas son timeouts y cada corrida falla en pruebas distintas. La estación de referencia (Windows) tiene pausas de loopback medidas con una sonda ajena al código: `acceptance/evidence/environment-loopback.json` correlaciona cada falla con las pausas de esa ventana. La correlación es evidencia de causa ambiental, no un PASS: el criterio sigue abierto hasta tener una corrida local verde en una estación sin esas pausas.
+- **Cumplido en CI (Linux):** el job de navegadores pasa los tres motores sin fallas sobre los commits de este PR (por ejemplo, el run 48824509457 sobre `1e2babb`: 119 PASS, 7 omitidas y 0 fallas). El resultado de CI de la revisión revisada se consulta en el PR, porque no puede estar dentro de su propio commit.
+- **Cumplidos:** Node 372/372, G01–G04, G10, G11, `supabase.ci.ts` (3/3), `postgres-real.ci.ts` (job `postgres`) y G08 con iOS BLOCKED. G09 PARTIAL y G12 BLOCKED por los motivos declarados.
