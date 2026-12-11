@@ -97,10 +97,26 @@ function swift(src = native, tag = 'golden') {
   const c = exec([...files, '-O', '-o', bin, ...(sdkArgs ? ['-sdk', sdkArgs] : [])]);
   if (c.status !== 0) return { status: 'FAIL', step: 'compile (Linux)', toolchain: version, output: tail(c) };
   const r = win ? run('wsl', ['-d', 'Ubuntu', '--', `/mnt/${bin[0].toLowerCase()}${bin.slice(2).replace(/\\/g, '/')}`], { env: { ...process.env, MSYS_NO_PATHCONV: '1' } }) : run(bin, []);
-  return {
+  const res = {
     status: r.status === 0 ? 'PASS' : 'FAIL', toolchain: version, host: win ? 'WSL Ubuntu 22.04 (x86_64)' : process.platform, sysroot: sdkArgs ? 'Ubuntu jammy .deb packages (scripts/native/setup-swift-linux.sh)' : 'system', output: tail(r),
-    swiftui: { status: 'BLOCKED', reason: 'SwiftUI and the iOS SDK require macOS; no macOS runner (G08)' },
+    swiftui: { status: 'BLOCKED', reason: 'SwiftUI and the iOS SDK require macOS; no authorized Mac (G08)', mapping: tag === 'golden' ? swiftuiMapping(exec, sdkArgs) : undefined },
   };
+  if (res.swiftui.mapping?.status === 'FAIL') res.status = 'FAIL';
+  return res;
+}
+
+/** The SwiftUI binding mapping (no SwiftUI) compiled with the generated tokens and checked on this host. */
+function swiftuiMapping(exec, sdkArgs) {
+  const dir = join(out, 'swiftui-mapping');
+  mkdirSync(dir, { recursive: true });
+  for (const f of readdirSync(join(native, 'ios')).filter((x) => x.endsWith('.swift'))) writeFileSync(join(dir, f), readFileSync(join(native, 'ios', f)));
+  writeFileSync(join(dir, 'GiSwiftUI.swift'), readFileSync(join(root, 'apps/ios/Sources/GiSwiftUI/GiSwiftUI.swift'), 'utf8').replace('import GiTokens', '// import GiTokens: one module here'));
+  writeFileSync(join(dir, 'main.swift'), readFileSync(join(root, 'scripts/native/swiftui-mapping-check.swift')));
+  const bin = join(dir, 'mapping');
+  const c = exec([...readdirSync(dir).filter((f) => f.endsWith('.swift')).map((f) => join(dir, f)), '-o', bin, ...(sdkArgs ? ['-sdk', sdkArgs] : [])]);
+  if (c.status !== 0) return { status: 'FAIL', step: 'compile', output: tail(c) };
+  const r = win ? run('wsl', ['-d', 'Ubuntu', '--', `/mnt/${bin[0].toLowerCase()}${bin.slice(2).replaceAll(String.fromCharCode(92), '/')}`], { env: { ...process.env, MSYS_NO_PATHCONV: '1' } }) : run(bin, []);
+  return { status: r.status === 0 ? 'PASS' : 'FAIL', output: tail(r) };
 }
 
 // Negative control: one altered constant of each kind (color, float, ms, int, string, list of strings, list of
