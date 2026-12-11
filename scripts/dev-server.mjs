@@ -88,7 +88,8 @@ async function referenceProxy(req, res, url) {
   if (req.method !== 'GET') return reply(405, JSON.stringify({ error: 'read-only' }));
   if (!REFERENCE_PATHS.test(path) || params.some((k) => k !== 'locale_id') || (url.searchParams.has('locale_id') && !/^[0-9a-f-]{36}$/.test(url.searchParams.get('locale_id')))) return reply(404, JSON.stringify({ error: 'not found' }));
   try {
-    const r = await fetch(`${REFERENCE}${path}${url.search}`, { signal: AbortSignal.timeout(4000) });
+    // 12 s: above the ~10 s local loopback stalls documented in docs/ROADMAP.md, below the page's own 15 s.
+    const r = await fetch(`${REFERENCE}${path}${url.search}`, { signal: AbortSignal.timeout(12_000) });
     return reply(r.status, await r.text(), r.headers.get('content-type') ?? 'application/json');
   } catch {
     return reply(502, JSON.stringify({ error: 'reference catalog unavailable' }));

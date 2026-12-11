@@ -221,6 +221,7 @@ test.describe('pilot consumer', () => {
   });
 
   test('[G06] dangerous action: identified by text and icon, not by color alone, in the four color contexts', async ({ page }) => {
+    test.setTimeout(120_000); // four color contexts, each a full theme switch
     await page.emulateMedia({ reducedMotion: 'reduce' }); // settled colors
     await open(page);
     const voidButton = page.getByRole('button', { name: 'Anular cobro' });
@@ -245,10 +246,11 @@ test.describe('pilot consumer', () => {
       expect(r.icon, ctx).toBe(true);
       expect(r.bg, ctx).not.toBe(r.primaryBg);
       expect(contrast(r.color, r.bg), `${ctx} text`).toBeGreaterThanOrEqual(4.5);
-      expect(r.borderWidth, ctx).toBeGreaterThanOrEqual(1);
+      // A border is drawn (1px token). Firefox on Windows snaps it to device pixels: 0.667 CSS px at 150 % scaling.
+      expect(r.borderWidth, ctx).toBeGreaterThan(0);
       expect(contrast(r.border, r.surface), `${ctx} danger border (WCAG 1.4.11)`).toBeGreaterThanOrEqual(3);
       // The primary button keeps the approved Crimson fill and white label; its own border delimits it at >= 3:1.
-      expect(r.primaryBorderWidth, ctx).toBeGreaterThanOrEqual(1);
+      expect(r.primaryBorderWidth, ctx).toBeGreaterThan(0);
       expect(contrast(r.primaryBorder, r.surface), `${ctx} primary border (WCAG 1.4.11)`).toBeGreaterThanOrEqual(3);
     }
     await voidButton.click();
@@ -256,6 +258,7 @@ test.describe('pilot consumer', () => {
   });
 
   test('[G06] language: every interface text follows the chosen language; "System" says what it resolves to', async ({ page }) => {
+    test.setTimeout(120_000); // four languages, each loading its script's fonts
     await page.emulateMedia({ colorScheme: 'light' });
     await open(page);
     await expect(page.locator('option[data-system="scheme"]')).toHaveText('Sistema (Claro)');
