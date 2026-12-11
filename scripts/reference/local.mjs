@@ -2,12 +2,16 @@
 // Runs GI-COMMON-REFERENCE locally as an independent service, the way its own runbook (docs/operacion.md) says,
 // so the pilot consumes its public HTTP API like any other consumer. This repository never reads its database,
 // never copies its catalogs and never writes to its repository: it only drives its CLI and API from its checkout.
-//   node scripts/reference/local.mjs up      Postgres (own container) → roles → alembic → PREP release → API (foreground)
-//   node scripts/reference/local.mjs down    removes the container and its data
+//   node scripts/reference/local.mjs up [--ttl <min>]  Postgres (own container) → roles → alembic → PREP release → API
+//        (foreground). Bounded lifetime: it stops by itself after --ttl minutes (default 240; 0 = until Ctrl+C), and
+//        whenever the API ends (Ctrl+C, TTL or crash) the container is stopped too, so nothing outlives the session.
+//   node scripts/reference/local.mjs down    stops an API left orphaned (a hard-killed parent on Windows does not run
+//        signal handlers, so its child survives) and removes the container and its data
+//   node scripts/reference/local.mjs status  API, its pid and expiry, and the container state
 // Paths (defaults are the sibling checkouts): GI_REFERENCE_REPO, GI_REFERENCE_PREP_CATALOGS. API: 127.0.0.1:55480.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { root } from '../supabase/status.mjs';
 
@@ -55,27 +59,54 @@ async function up() {
   return { secrets, incorporate: inc.trim().split('\n').slice(-7).join('\n') };
 }
 
+const pidFile = join(state, 'api.json');
+const killTree = (pid) => (process.platform === 'win32' ? spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { encoding: 'utf8' }) : (() => { try { process.kill(pid, 'SIGTERM'); } catch {} })());
+
 /** Runbook §3: the read-only API with the reader role, in the foreground (Ctrl+C stops it), like a dev server. */
-function serve(secrets) {
+function serve(secrets, ttlMinutes) {
   const api = spawn(python, ['-m', 'uvicorn', '--factory', 'gi_common_reference.app:app_from_environment', '--host', '127.0.0.1', '--port', '55480'], { cwd: REPO, env: { ...process.env, REFERENCE_READER_DATABASE_URL: url('reference_reader', secrets.reader) }, stdio: 'inherit', windowsHide: true });
-  for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => api.kill());
-  api.on('exit', (code) => process.exit(code ?? 0));
+  const expiresAt = ttlMinutes > 0 ? new Date(Date.now() + ttlMinutes * 60_000).toISOString() : null;
+  writeFileSync(pidFile, JSON.stringify({ api: api.pid, parent: process.pid, expiresAt }));
+  let stopping = false;
+  const stop = (why) => { if (stopping) return; stopping = true; console.log(`GI-COMMON-REFERENCE: ${why}; stopping the API`); killTree(api.pid); };
+  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) process.on(sig, () => stop(sig));
+  if (expiresAt) setTimeout(() => stop(`TTL of ${ttlMinutes} min reached`), ttlMinutes * 60_000).unref();
+  api.on('exit', (code) => {
+    // The container goes with the API; its data stays for a fast next `up` (`down` removes it).
+    spawnSync('docker', ['stop', CONTAINER], { encoding: 'utf8' });
+    rmSync(pidFile, { force: true });
+    process.exit(stopping ? 0 : (code ?? 0));
+  });
 }
 
-function down() {
+async function down() {
+  const rec = existsSync(pidFile) ? JSON.parse(readFileSync(pidFile, 'utf8')) : undefined;
+  // Only while the API answers: a stale pid file must never kill an unrelated process that reused the pid.
+  if (rec?.api && (await referenceHealthy())) killTree(rec.api);
+  rmSync(pidFile, { force: true });
   spawnSync('docker', ['rm', '-f', CONTAINER], { encoding: 'utf8' });
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   const cmd = process.argv[2];
   if (cmd === 'up') {
-    if (await referenceHealthy()) { console.log(`GI-COMMON-REFERENCE API already up: ${REFERENCE_API}`); process.exit(0); }
+    const i = process.argv.indexOf('--ttl');
+    const ttl = i > 0 ? Number(process.argv[i + 1]) : 240;
+    if (!Number.isFinite(ttl) || ttl < 0) { console.error('--ttl takes minutes (0 = no limit)'); process.exit(2); }
+    if (await referenceHealthy()) { console.log(`GI-COMMON-REFERENCE API already up: ${REFERENCE_API} (\`npm run reference:down\` stops it)`); process.exit(0); }
     const r = await up();
     console.log(r.incorporate);
-    console.log(`GI-COMMON-REFERENCE API: ${REFERENCE_API} (Ctrl+C la detiene; \`npm run reference:down\` borra su base local)`);
-    serve(r.secrets);
+    console.log(`GI-COMMON-REFERENCE API: ${REFERENCE_API} — ${ttl > 0 ? `stops by itself in ${ttl} min, ` : ''}Ctrl+C stops it; \`npm run reference:down\` removes its local database`);
+    serve(r.secrets, ttl);
   }
-  else if (cmd === 'down') { down(); console.log('reference stopped'); }
-  else if (cmd === 'status') console.log((await referenceHealthy()) ? `up ${REFERENCE_API}` : 'down');
-  else { console.error('usage: node scripts/reference/local.mjs up|down|status'); process.exit(2); }
+  else if (cmd === 'down') { await down(); console.log('reference stopped'); }
+  else if (cmd === 'status') {
+    const rec = existsSync(pidFile) ? JSON.parse(readFileSync(pidFile, 'utf8')) : undefined;
+    const container = (spawnSync('docker', ['inspect', '-f', '{{.State.Status}}', CONTAINER], { encoding: 'utf8' }).stdout ?? '').trim() || 'absent';
+    const healthy = await referenceHealthy();
+    console.log(`${healthy ? `up ${REFERENCE_API}` : 'down'}${rec ? ` · api pid ${rec.api} · expires ${rec.expiresAt ?? 'never'}` : ''} · container ${container}`);
+    // A force-killed `up` runs no handler: its container keeps running without an API. Say so and how to clean up.
+    if (!healthy && (container === 'running' || rec)) console.log('leftover from an interrupted `up`: run `npm run reference:down`');
+  }
+  else { console.error('usage: node scripts/reference/local.mjs up [--ttl <min>] | down | status'); process.exit(2); }
 }
