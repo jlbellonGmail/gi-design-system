@@ -47,7 +47,8 @@ async function up() {
   if (!exists) {
     run('docker', ['run', '-d', '--name', CONTAINER, '-e', `POSTGRES_PASSWORD=${secrets.postgres}`, '-e', 'POSTGRES_DB=reference', '-p', `127.0.0.1:${PG_PORT}:5432`, 'postgres:16-alpine']);
   } else run('docker', ['start', CONTAINER]);
-  for (let i = 0; spawnSync('docker', ['exec', CONTAINER, 'pg_isready', '-U', 'postgres', '-d', 'reference']).status !== 0; i++) { if (i > 60) throw new Error('reference Postgres did not start'); await sleep(1000); }
+  // Over TCP: on first start the image runs a socket-only init server and shuts it down; only the final server listens on TCP.
+  for (let i = 0; spawnSync('docker', ['exec', CONTAINER, 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'reference']).status !== 0; i++) { if (i > 60) throw new Error('reference Postgres did not start'); await sleep(1000); }
   // Runbook §1: roles first, then §2: migrations as the schema owner (here the container's administrator).
   psql(`do $$ begin
     if not exists (select 1 from pg_roles where rolname = 'reference_reader') then create role reference_reader login password '${secrets.reader}'; end if;
