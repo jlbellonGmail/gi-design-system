@@ -11,7 +11,7 @@ Estados: **Hecha** (la salida verificable de DESIGN-03 tiene evidencia ejecutada
 | Etapa actual | **Etapa 6 de 6 — E5 nativo**, con E3 y E4 parciales. Implementación completa en `milestone/e1-e5-implementacion`; PR #1 en borrador hacia `develop`, sin fusionar. |
 | Hechas | E0, E1 y E2 (3 de 6). |
 | Parciales | E3 (falta el backend GI existente), E4 (falta un módulo GI real y una versión previa publicada), E5 (falta validar iOS/SwiftUI en un Mac). |
-| Próximo paso | Revisión humana final del PR #1. La revisión independiente formal de todo el alcance está registrada en `specs/002-implementacion-e1-e5/reviews.jsonl`. |
+| Próximo paso | Revisión independiente formal de todo el alcance del PR (spec 002, base `develop`) y, después, revisión humana final del PR #1. El veredicto y la revisión cubierta quedan en `specs/002-implementacion-e1-e5/reviews.jsonl`. |
 | Bloqueos reales | Acceso a un módulo GI y al backend GI (Supabase de GI en la nube); un Mac autorizado; un release de AI-NATIVE que admita `develop` como rama de integración. |
 | Último commit de referencia | Se consulta con `git log -1`; no se copia aquí para no desactualizarlo. |
 
@@ -103,14 +103,25 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
 
 Modo que no modifica la evidencia: `node scripts/gates/isolated.mjs <comando>` ejecuta cualquier paso (por ejemplo `node scripts/gates/isolated.mjs node scripts/native/run.mjs`) con `GI_EVIDENCE_DIR` en un directorio temporal. Sirve para verificar sin cambiar la revisión que `sdd review validate` evalúa.
 
-Resultado de cierre: se registra en `acceptance/evidence/gates.json` con el commit evaluado; el resumen de la última corrida limpia se copia aquí al registrar la evidencia.
+Resultado de cierre del candidato `1e2babb`, registrado en `acceptance/evidence/gates.json` (Windows 11, Node 26.12.1, árbol limpio): 372 pruebas de Node en PASS; navegadores, 126 pruebas: 117 PASS, 7 omitidas y 2 fallas.
 
-| Gate | Estado esperado al cierre | Motivo cuando no es PASS |
+| Gate | Corrida local | Motivo cuando no es PASS |
 | --- | --- | --- |
-| G01–G07, G10, G11 | PASS | — |
-| G08 | BLOCKED | Solo iOS/SwiftUI: requiere un Mac autorizado. Kotlin, Swift (Linux), mapeo SwiftUI en Linux y Compose en emulador pasan. |
+| G01–G04, G06, G10, G11 | PASS | — |
+| G05 | FAIL (54/55) | WebKit, «preferences persist per tenant and survive reload»: timeout por pausa del loopback local (ver abajo). |
+| G07 | FAIL (39/40) | WebKit, «two brands at once»: el mismo timeout, en el mismo minuto. |
+| G08 | BLOCKED | Solo iOS/SwiftUI: requiere un Mac autorizado. Pasan Kotlin y Swift (1278/1278 cada uno; el control negativo detecta 7 de 7), classpath Android 35, mapeo SwiftUI en Linux (13/13) y Compose en el emulador (3/3). |
 | G09 | PARTIAL | No existe una versión publicada anterior para probar un consumidor previo. |
-| G12 | BLOCKED | Solo por la aprobación humana final. La parte técnica pasa. |
+| G12 | BLOCKED | Solo por la aprobación humana final. La parte técnica pasa 15/15. |
+
+Las dos fallas no se declaran PASS. Evidencia de que son del entorno y no del código:
+
+- Un servidor de control trivial, ajeno al código y consultado cada 500 ms durante la corrida, registró pausas de 10 a 20 s y conexiones fallidas. Las dos pruebas corrieron entre 17:38:07 y 17:39:07 UTC, el minuto de mayor concentración de pausas. Sin carga, el mismo control dio 0 pausas en 240 consultas.
+- El trace de la prueba de G05 muestra que `themes/index.json` y tres manifiestos, archivos estáticos pequeños del servidor local, tardaron unos 20 s en responder.
+- Las mismas pruebas, solas en WebKit, pasaron 8 de 9 veces; la novena coincidió con otra pausa medida.
+- En CI (Linux), sobre el mismo commit `1e2babb` (run 48824509457, job de navegadores): 119 PASS, 7 omitidas y 0 fallas en Chromium, Firefox y WebKit.
+
+Dos corridas anteriores sobre el mismo commit, con más carga (stack Supabase y servicio de referencia encendidos), dieron 7 y 9 fallas, todas por timeout. En una de ellas el control registró 66 pausas de más de 1 s en unos 30 minutos, que empezaron durante G01, antes de los navegadores. Sus resultados no se versionan: la evidencia registrada es la de la última corrida.
 
 ## Modelo de ramas
 
@@ -134,7 +145,7 @@ Resultado de cierre: se registra en `acceptance/evidence/gates.json` con el comm
 | Perfil Node de AI-NATIVE | Decisión | En v4.0.2 ningún perfil declara `productTestCommand` para Node/TypeScript; el control `product` del L3 da NOT_APPLICABLE y las pruebas corren en el CI propio. |
 | Registro HITL formal de la adopción | — | La aprobación humana fue una autorización explícita, no un evento de AI-NATIVE. |
 | Licencias | Continuo | G11 verifica las versiones distribuidas. Herramientas de desarrollo nuevas: supabase 3.5.0 (MIT), Gradle 8.11.1 (Apache-2.0), Temurin 21 (GPLv2+CE), AGP/Compose/AndroidX (Apache-2.0); ninguna se distribuye con los paquetes. |
-| Pausas del loopback local (Windows) | Entorno | Bajo carga de navegadores el loopback se detiene ~10 s; un servidor de control ajeno también se detiene. No se agregan reintentos que lo oculten; CI (Linux) no lo presenta. |
+| Pausas del loopback local (Windows) | Entorno | Bajo carga, el loopback de esta estación se detiene en escalones de unos 10 s (hasta 80 s), y un servidor de control ajeno se detiene a la vez. Hay filtrado de red local activo (Norton Firewall y VPN); la causa no está confirmada y no se modifica software de seguridad del usuario. Deja 1 a 9 fallas por timeout según la corrida. No se agregan reintentos que lo oculten; CI (Linux) no lo presenta. Para cerrar G05 y G07 en local hace falta una estación sin esas pausas. |
 | AI-NATIVE v4.1.0 | — | Solo como release estable verificada. |
 
 ## Reporte de ejecución

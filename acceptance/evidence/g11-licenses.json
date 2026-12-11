@@ -81,6 +81,11 @@
       "license": "MIT"
     },
     {
+      "name": "supabase",
+      "version": "3.5.0",
+      "license": "MIT"
+    },
+    {
       "name": "typescript",
       "version": "7.0.2",
       "license": "Apache-2.0"

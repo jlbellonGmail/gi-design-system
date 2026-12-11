@@ -9,31 +9,31 @@
   },
   "engine": {
     "file": "dist/browser/gi-theme-engine.min.js",
-    "bytes": 10546,
-    "gzipBytes": 4255,
+    "bytes": 11925,
+    "gzipBytes": 4635,
     "budgetGzipBytes": 8192,
     "pass": true
   },
   "tokenCssGzipBytes": {
-    "gi light/standard": 2466,
-    "gi light/high": 2447,
-    "gi dark/standard": 2452,
-    "gi dark/high": 2438,
-    "fixture-teal light/standard": 2490,
-    "fixture-teal light/high": 2472,
-    "fixture-teal dark/standard": 2476,
-    "fixture-teal dark/high": 2466,
-    "fixture-sun light/standard": 2491,
-    "fixture-sun light/high": 2465,
-    "fixture-sun dark/standard": 2470,
-    "fixture-sun dark/high": 2459
+    "gi light/standard": 2477,
+    "gi light/high": 2457,
+    "gi dark/standard": 2468,
+    "gi dark/high": 2448,
+    "fixture-teal light/standard": 2501,
+    "fixture-teal light/high": 2483,
+    "fixture-teal dark/standard": 2487,
+    "fixture-teal dark/high": 2477,
+    "fixture-sun light/standard": 2505,
+    "fixture-sun light/high": 2479,
+    "fixture-sun dark/standard": 2481,
+    "fixture-sun dark/high": 2470
   },
   "switch": {
     "nodes": 1000,
     "iterations": 60,
-    "jsP95Ms": 0.8999999761581421,
-    "nextFrameP95Ms": 36.69999998807907,
-    "nextFrameMedianMs": 15.100000023841858,
+    "jsP95Ms": 0.8000000715255737,
+    "nextFrameP95Ms": 38.40000009536743,
+    "nextFrameMedianMs": 14.800000071525574,
     "budgetP95Ms": 50,
     "note": "desde setContext hasta el siguiente frame con artefactos precargados; JS = resolución de setContext"
   }
