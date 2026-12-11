@@ -116,8 +116,9 @@ else if (!g08) gates.G08 = { status: 'FAIL', reason: `no G08 evidence produced (
 else {
   const r = g08.results;
   const failed = nativeRun.status !== 0 || Object.values(r).some((x) => x.status !== 'PASS');
-  const blocked = ['Android: ejecución en dispositivo/emulador', 'Android: binding Jetpack Compose (no implementado)', 'iOS/SwiftUI: requiere runner macOS'];
-  gates.G08 = { status: failed ? 'FAIL' : 'BLOCKED', verified: { web: 'G06 (Playwright)', kotlinJvm: r.android?.status, androidClasspath: r.android?.androidClasspath?.status, swiftLinux: r.swift?.status, negativeControl: [r.android?.negativeControl, r.swift?.negativeControl] }, checksPerLanguage: g08.checksPerLanguage, blocked };
+  const device = r.android?.device;
+  const blocked = [...(device?.status === 'PASS' ? [] : [`Android: binding Compose en dispositivo/emulador — ${device?.status ?? 'sin resultado'}${device?.reason ? ` (${device.reason})` : ''}`]), 'iOS/SwiftUI: requiere un Mac autorizado (SDK de iOS solo en macOS)'];
+  gates.G08 = { status: failed ? 'FAIL' : 'BLOCKED', verified: { web: 'G06 (Playwright)', kotlinJvm: r.android?.status, androidClasspath: r.android?.androidClasspath?.status, androidCompose: device?.status === 'PASS' ? `PASS (${device.tests.length} pruebas instrumentadas · ${device.device})` : device?.status, swiftLinux: r.swift?.status, negativeControl: [r.android?.negativeControl, r.swift?.negativeControl] }, checksPerLanguage: g08.checksPerLanguage, blocked };
 }
 const t09 = fromTests('G09', { needE2e: true });
 gates.G09 = { ...t09, apiDiff: json(join(ev, 'g09-api-diff.json'))?.summary, status: apiDiff.status !== 0 ? 'FAIL' : t09.status };

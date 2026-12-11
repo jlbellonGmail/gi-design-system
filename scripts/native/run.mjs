@@ -10,6 +10,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { goldenChecks, kotlinHarness, swiftHarness, TOLERANCE } from './golden.mjs';
+import { androidDevice } from './android.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // GI_EVIDENCE_DIR redirects the evidence of a verification run (scripts/gates/isolated.mjs); the versioned
@@ -40,11 +41,14 @@ function android(src = native, tag = 'golden') {
   const jar = join(out, 'kotlin', `${tag}.jar`);
   const c = run(kotlinc, [...sources, join(out, 'kotlin', 'GoldenTest.kt'), '-include-runtime', '-d', jar, '-nowarn']);
   if (c.status !== 0) return { status: 'FAIL', step: 'compile (JVM)', toolchain: version, output: tail(c) };
-  const r = run('java', ['-jar', jar]);
-  const res = { status: r.status === 0 ? 'PASS' : 'FAIL', toolchain: version, java: tail(run('java', ['-version'])).split('\n')[0], sources: sources.map((s) => s.split(/[\\/]/).pop()), output: tail(r) };
+  // Temurin (GPLv2+CE) when installed for the Android runner; otherwise the java on PATH (CI: Temurin via setup-java).
+  const temurin = join(process.env.GI_JAVA_HOME ?? join(homedir(), '.cache/gi-toolchains/jdk-21.0.13.1+2'), 'bin', win ? 'java.exe' : 'java');
+  const javaBin = existsSync(temurin) ? temurin : 'java';
+  const r = run(javaBin, ['-jar', jar]);
+  const res = { status: r.status === 0 ? 'PASS' : 'FAIL', toolchain: version, java: tail(run(javaBin, ['-version'])).split('\n')[0], sources: sources.map((s) => s.split(/[\\/]/).pop()), output: tail(r) };
   if (tag !== 'golden') return res;
   // Android classpath: the same sources plus a consumer that maps the values to android.graphics types must compile
-  // against the platform android.jar. Running on a device or emulator is a separate, BLOCKED step (no system image).
+  // against the platform android.jar.
   const sdk = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT ?? join(homedir(), win ? 'AppData/Local/Android/Sdk' : 'Android/Sdk');
   const platforms = existsSync(join(sdk, 'platforms')) ? readdirSync(join(sdk, 'platforms')).filter((p) => /^android-\d+$/.test(p) && existsSync(join(sdk, 'platforms', p, 'android.jar'))).sort((a, b) => Number(b.split('-')[1]) - Number(a.split('-')[1])) : [];
   if (!platforms.length) res.androidClasspath = { status: 'BLOCKED', reason: 'Android SDK platform not found' };
@@ -66,7 +70,9 @@ fun alphaOf(argb: Long): Int = Color.alpha(argb.toInt())
     res.androidClasspath = ac.status === 0 ? { status: 'PASS', platform: p, note: 'compile only' } : { status: 'FAIL', platform: p, output: tail(ac) };
     if (ac.status !== 0) res.status = 'FAIL';
   }
-  res.device = { status: 'BLOCKED', reason: 'no Android system image/emulator or device runner; instrumentation not executed' };
+  // Jetpack Compose binding (apps/android) built from these generated sources, instrumented on an emulator/device.
+  res.device = process.argv.includes('--skip-device') ? { status: 'NOT_RUN', reason: '--skip-device' } : androidDevice();
+  if (res.device.status === 'FAIL') res.status = 'FAIL';
   return res;
 }
 
