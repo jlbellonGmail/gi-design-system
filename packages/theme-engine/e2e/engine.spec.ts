@@ -286,7 +286,8 @@ test.describe('theme engine', () => {
     });
     expect(first).toEqual(['dark', 'high', 'reduced', '0ms']);
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference', contrast: 'no-preference' });
-    await page.waitForFunction(() => (window as any).eng.getContext().scheme === 'light');
+    // Each media query fires its own change event (Firefox delivers them separately), so wait for all three.
+    await page.waitForFunction(() => { const c = (window as any).eng.getContext(); return c.scheme === 'light' && c.contrast === 'standard' && c.motion === 'standard'; }, undefined, { timeout: 5_000 }).catch(() => {});
     const second = await page.evaluate(() => { const c = (window as any).eng.getContext(); return [c.scheme, c.contrast, c.motion]; });
     expect(second).toEqual(['light', 'standard', 'standard']);
   });
