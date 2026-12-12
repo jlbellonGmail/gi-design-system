@@ -1,0 +1,285 @@
+{
+  "$extensions": {
+    "org.gi.design": {
+      "layer": "scheme",
+      "scheme": "light"
+    }
+  },
+  "sys": {
+    "color": {
+      "$type": "color",
+      "surface": {
+        "canvas": {
+          "$value": "{ref.color.neutral.50}"
+        },
+        "default": {
+          "$value": "{ref.color.neutral.0}"
+        },
+        "raised": {
+          "$value": "{ref.color.neutral.0}"
+        },
+        "sunken": {
+          "$value": "{ref.color.neutral.100}"
+        }
+      },
+      "text": {
+        "primary": {
+          "$value": "{ref.color.neutral.900}"
+        },
+        "secondary": {
+          "$value": "{ref.color.neutral.600}"
+        },
+        "placeholder": {
+          "$value": "{ref.color.neutral.500}"
+        },
+        "disabled": {
+          "$value": "{ref.color.neutral.400}"
+        },
+        "inverse": {
+          "$value": "{ref.color.neutral.0}"
+        },
+        "link": {
+          "$value": "{ref.color.status.info.700}"
+        }
+      },
+      "border": {
+        "default": {
+          "$value": "{ref.color.neutral.200}"
+        },
+        "interactive": {
+          "$value": "{ref.color.neutral.500}"
+        },
+        "strong": {
+          "$value": "{ref.color.neutral.700}"
+        }
+      },
+      "action": {
+        "primary": {
+          "background": {
+            "$value": "{ref.color.role.light.action-primary.background}"
+          },
+          "background-hover": {
+            "$value": "{ref.color.role.light.action-primary.background-hover}"
+          },
+          "background-pressed": {
+            "$value": "{ref.color.role.light.action-primary.background-pressed}"
+          },
+          "foreground": {
+            "$value": "{ref.color.role.light.action-primary.foreground}"
+          },
+          "border": {
+            "$value": "{ref.color.role.light.action-primary.border}"
+          },
+          "background-disabled": {
+            "$value": "{ref.color.neutral.200}"
+          },
+          "foreground-disabled": {
+            "$value": "{ref.color.neutral.400}"
+          }
+        },
+        "secondary": {
+          "background": {
+            "$value": "{ref.color.neutral.0}"
+          },
+          "background-hover": {
+            "$value": "{ref.color.neutral.100}"
+          },
+          "background-pressed": {
+            "$value": "{ref.color.neutral.200}"
+          },
+          "foreground": {
+            "$value": "{ref.color.neutral.900}"
+          }
+        }
+      },
+      "status": {
+        "danger": {
+          "solid": {
+            "$value": "{ref.color.status.danger.600}"
+          },
+          "on-solid": {
+            "$value": "{ref.color.neutral.0}"
+          },
+          "subtle": {
+            "$value": "{ref.color.status.danger.50}"
+          },
+          "text": {
+            "$value": "{ref.color.status.danger.700}"
+          },
+          "border": {
+            "$value": "{ref.color.status.danger.600}"
+          }
+        },
+        "success": {
+          "solid": {
+            "$value": "{ref.color.status.success.600}"
+          },
+          "on-solid": {
+            "$value": "{ref.color.neutral.0}"
+          },
+          "subtle": {
+            "$value": "{ref.color.status.success.50}"
+          },
+          "text": {
+            "$value": "{ref.color.status.success.700}"
+          },
+          "border": {
+            "$value": "{ref.color.status.success.600}"
+          }
+        },
+        "warning": {
+          "solid": {
+            "$value": "{ref.color.status.warning.400}"
+          },
+          "on-solid": {
+            "$value": "{ref.color.neutral.900}"
+          },
+          "subtle": {
+            "$value": "{ref.color.status.warning.50}"
+          },
+          "text": {
+            "$value": "{ref.color.status.warning.700}"
+          },
+          "border": {
+            "$value": "{ref.color.status.warning.600}"
+          }
+        },
+        "info": {
+          "solid": {
+            "$value": "{ref.color.status.info.600}"
+          },
+          "on-solid": {
+            "$value": "{ref.color.neutral.0}"
+          },
+          "subtle": {
+            "$value": "{ref.color.status.info.50}"
+          },
+          "text": {
+            "$value": "{ref.color.status.info.700}"
+          },
+          "border": {
+            "$value": "{ref.color.status.info.600}"
+          }
+        }
+      },
+      "focus": {
+        "ring": {
+          "$value": "{ref.color.focus.light}"
+        }
+      },
+      "selection": {
+        "background": {
+          "$value": "{ref.color.brand.100}"
+        },
+        "foreground": {
+          "$value": "{ref.color.neutral.900}"
+        }
+      },
+      "overlay": {
+        "scrim": {
+          "$value": "{ref.color.scrim}"
+        }
+      },
+      "data": {
+        "categorical": {
+          "1": {
+            "$value": "{ref.color.data.blue}"
+          },
+          "2": {
+            "$value": "{ref.color.data.orange}"
+          },
+          "3": {
+            "$value": "{ref.color.data.green}"
+          },
+          "4": {
+            "$value": "{ref.color.data.purple}"
+          },
+          "5": {
+            "$value": "{ref.color.data.teal}"
+          },
+          "6": {
+            "$value": "{ref.color.data.amber}"
+          }
+        }
+      }
+    }
+  },
+  "ref": {
+    "color": {
+      "scheme": {
+        "high": {
+          "$type": "color",
+          "$description": "Valores que el contexto contrast=high selecciona para este scheme (no públicos).",
+          "text-secondary": {
+            "$value": "{ref.color.neutral.900}"
+          },
+          "placeholder": {
+            "$value": "{ref.color.neutral.700}"
+          },
+          "divider": {
+            "$value": "{ref.color.neutral.600}"
+          },
+          "interactive": {
+            "$value": "{ref.color.neutral.800}"
+          },
+          "action-primary": {
+            "background": {
+              "$value": "{ref.color.role.light.high.action-primary.background}"
+            },
+            "background-hover": {
+              "$value": "{ref.color.role.light.high.action-primary.background-hover}"
+            },
+            "background-pressed": {
+              "$value": "{ref.color.role.light.high.action-primary.background-pressed}"
+            },
+            "foreground": {
+              "$value": "{ref.color.role.light.high.action-primary.foreground}"
+            },
+            "border": {
+              "$value": "{ref.color.role.light.high.action-primary.border}"
+            }
+          },
+          "link": {
+            "$value": "{ref.color.status.info.800}"
+          },
+          "danger-text": {
+            "$value": "{ref.color.status.danger.800}"
+          },
+          "danger-solid": {
+            "$value": "{ref.color.status.danger.800}"
+          },
+          "danger-on-solid": {
+            "$value": "{ref.color.neutral.0}"
+          },
+          "success-text": {
+            "$value": "{ref.color.status.success.800}"
+          },
+          "success-solid": {
+            "$value": "{ref.color.status.success.800}"
+          },
+          "success-on-solid": {
+            "$value": "{ref.color.neutral.0}"
+          },
+          "warning-text": {
+            "$value": "{ref.color.status.warning.800}"
+          },
+          "warning-solid": {
+            "$value": "{ref.color.status.warning.400}"
+          },
+          "warning-on-solid": {
+            "$value": "{ref.color.neutral.950}"
+          },
+          "info-text": {
+            "$value": "{ref.color.status.info.800}"
+          },
+          "info-solid": {
+            "$value": "{ref.color.status.info.800}"
+          },
+          "info-on-solid": {
+            "$value": "{ref.color.neutral.0}"
+          }
+        }
+      }
+    }
+  }
+}

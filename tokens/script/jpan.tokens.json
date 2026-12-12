@@ -1,0 +1,30 @@
+{
+  "$extensions": {
+    "org.gi.design": {
+      "layer": "script",
+      "script": "jpan"
+    }
+  },
+  "sys": {
+    "typography": {
+      "family": {
+        "$type": "fontFamily",
+        "ui": {
+          "$value": "{ref.font.noto-cjk}"
+        },
+        "reading": {
+          "$value": "{ref.font.noto-cjk}"
+        },
+        "international": {
+          "$value": "{ref.font.noto-cjk}"
+        }
+      },
+      "line-height": {
+        "$type": "number",
+        "body": {
+          "$value": "{ref.line-height.loose}"
+        }
+      }
+    }
+  }
+}

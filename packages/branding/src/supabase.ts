@@ -1,0 +1,90 @@
+// Supabase backend: Auth (GoTrue) verifies the end user's session, Postgres enforces tenant + membership through
+// row level security (migrations/supabase), and Storage keeps tenant logos under its own membership policies.
+// No Supabase SDK: plain HTTP to the documented Auth and Storage endpoints, and any node-postgres-like pool.
+import type { AssetMediaType } from './assets.ts';
+import type { SqlClient, SqlTx } from './postgres.ts';
+import type { AssetBlobStore } from './service.ts';
+
+export interface SupabaseConfig { url: string; publishableKey: string }
+export interface SupabaseUser { id: string; email: string | null }
+
+const json = { 'content-type': 'application/json' };
+
+/** The user behind an access token, asked to Supabase Auth itself (no local trust in the token). */
+export async function supabaseUser(cfg: SupabaseConfig, accessToken: string): Promise<SupabaseUser | undefined> {
+  const r = await fetch(`${cfg.url}/auth/v1/user`, { headers: { apikey: cfg.publishableKey, authorization: `Bearer ${accessToken}` } });
+  if (r.status === 401 || r.status === 403) return undefined;
+  if (!r.ok) throw new Error(`Supabase Auth ${r.status}`);
+  const u = (await r.json()) as { id?: unknown; email?: unknown };
+  return typeof u.id === 'string' ? { id: u.id, email: typeof u.email === 'string' ? u.email : null } : undefined;
+}
+
+/** Password sign-in (Auth token endpoint). Returns the session or undefined for bad credentials. */
+export async function supabaseSignIn(cfg: SupabaseConfig, email: string, password: string): Promise<{ accessToken: string; refreshToken: string; expiresIn: number } | undefined> {
+  const r = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, { method: 'POST', headers: { ...json, apikey: cfg.publishableKey }, body: JSON.stringify({ email, password }) });
+  if (r.status === 400 || r.status === 401) return undefined;
+  if (!r.ok) throw new Error(`Supabase Auth ${r.status}`);
+  const s = (await r.json()) as { access_token: string; refresh_token: string; expires_in: number };
+  return { accessToken: s.access_token, refreshToken: s.refresh_token, expiresIn: s.expires_in };
+}
+
+/** Claims for request.jwt.claims: what auth.uid() and the policies read. Built only from a verified user. */
+export const supabaseClaims = (u: SupabaseUser) => ({ sub: u.id, role: 'authenticated', ...(u.email ? { email: u.email } : {}) });
+
+/** The user's tenant memberships, read under row level security as that user. */
+export async function supabaseMemberships(db: SqlClient, u: SupabaseUser): Promise<{ tenantId: string; role: 'branding-admin' | 'viewer' }[]> {
+  return db.transaction(async (q) => {
+    await q.query('select set_config($1, $2, true)', ['request.jwt.claims', JSON.stringify(supabaseClaims(u))]);
+    await q.query('set local role authenticated');
+    const r = await q.query<{ tenant_id: string; role: 'branding-admin' | 'viewer' }>('select tenant_id, role from gi_tenant_member order by tenant_id');
+    return r.rows.map((x) => ({ tenantId: x.tenant_id, role: x.role }));
+  });
+}
+
+/** Logos in the private bucket, read and written with the end user's own token: Storage policies decide. */
+export function supabaseStorageBlobs(cfg: SupabaseConfig, accessToken: string, bucket = 'gi-tenant-assets'): AssetBlobStore {
+  const headers = { apikey: cfg.publishableKey, authorization: `Bearer ${accessToken}` };
+  const objectPath = (tenantId: string, assetId: string, mediaType: AssetMediaType) => `${tenantId}/${assetId}.${mediaType === 'image/png' ? 'png' : 'svg'}`;
+  return {
+    async put(tenantId, assetId, mediaType, bytes) {
+      const path = objectPath(tenantId, assetId, mediaType);
+      const r = await fetch(`${cfg.url}/storage/v1/object/${bucket}/${path}`, { method: 'POST', headers: { ...headers, 'content-type': mediaType, 'x-upsert': 'false' }, body: bytes as BodyInit });
+      // Content-addressed: the object already existing under its hash is success (the reader re-checks the hash).
+      if (!r.ok && !(r.status === 409 || (r.status === 400 && /duplicate|already exists/i.test(await r.text())))) throw new Error(`Supabase Storage upload ${r.status}`);
+      return path;
+    },
+    async get(_tenantId, storagePath) {
+      const r = await fetch(`${cfg.url}/storage/v1/object/authenticated/${bucket}/${storagePath}`, { headers });
+      if (r.status === 400 || r.status === 404) return undefined;
+      if (!r.ok) throw new Error(`Supabase Storage read ${r.status}`);
+      return new Uint8Array(await r.arrayBuffer());
+    },
+  };
+}
+
+interface PgClientLike { query(sql: string, params?: unknown[]): Promise<{ rows: any[]; rowCount?: number | null }>; release(): void }
+interface PgPoolLike { query(sql: string, params?: unknown[]): Promise<{ rows: any[]; rowCount?: number | null }>; connect(): Promise<PgClientLike> }
+
+/** Adapts a node-postgres Pool to the repository's SqlClient (one pooled connection per transaction). */
+export function supabasePgClient(pool: PgPoolLike): SqlClient {
+  const wrap = (c: { query: PgPoolLike['query'] }): SqlTx => ({
+    async query(sql, params) { const r = await c.query(sql, params); return { rows: r.rows, affectedRows: r.rowCount ?? undefined }; },
+  });
+  return {
+    ...wrap(pool),
+    async transaction(fn) {
+      const c = await pool.connect();
+      try {
+        await c.query('begin');
+        const out = await fn(wrap(c));
+        await c.query('commit');
+        return out;
+      } catch (e) {
+        await c.query('rollback').catch(() => undefined);
+        throw e;
+      } finally {
+        c.release();
+      }
+    },
+  };
+}

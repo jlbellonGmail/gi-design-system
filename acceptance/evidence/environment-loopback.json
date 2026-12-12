@@ -1,0 +1,179 @@
+{
+  "note": "Environment diagnostics for the local gates run recorded in gates.json (commit 1e2babb). Probe: scripts/diagnostics/loopback-probe.mjs (trivial HTTP server on its own port, pinged every 500 ms, unrelated to the code under test). Not a gate result.",
+  "gatesCommit": "1e2babb19a847cd4b72b5b9b1abec9d1013c4865",
+  "probe": {
+    "idleBaseline": {
+      "pings": 240,
+      "stallsOver1s": 0
+    },
+    "stallsOver1sDuringRun": 12,
+    "stalls": [
+      {
+        "end": "2026-12-11T17:36:36.925Z",
+        "ms": 9557,
+        "start": "2026-12-11T17:36:27.368Z"
+      },
+      {
+        "end": "2026-12-11T17:36:47.461Z",
+        "ms": 9557,
+        "start": "2026-12-11T17:36:37.904Z"
+      },
+      {
+        "end": "2026-12-11T17:38:04.033Z",
+        "ms": 9769,
+        "start": "2026-12-11T17:37:54.264Z"
+      },
+      {
+        "end": "2026-12-11T17:38:19.184Z",
+        "ms": 9594,
+        "start": "2026-12-11T17:38:09.590Z"
+      },
+      {
+        "end": "2026-12-11T17:38:39.252Z",
+        "ms": 19591,
+        "start": "2026-12-11T17:38:19.661Z"
+      },
+      {
+        "end": "2026-12-11T17:38:39.253Z",
+        "ms": 10042,
+        "start": "2026-12-11T17:38:29.211Z"
+      },
+      {
+        "end": "2026-12-11T17:38:49.266Z",
+        "ms": 9551,
+        "start": "2026-12-11T17:38:39.715Z"
+      },
+      {
+        "end": "2026-12-11T17:39:09.400Z",
+        "ms": 19656,
+        "start": "2026-12-11T17:38:49.744Z"
+      },
+      {
+        "end": "2026-12-11T17:39:09.413Z",
+        "ms": 10052,
+        "start": "2026-12-11T17:38:59.361Z"
+      },
+      {
+        "end": "2026-12-11T17:39:42.082Z",
+        "ms": 9600,
+        "start": "2026-12-11T17:39:32.482Z"
+      },
+      {
+        "end": "2026-12-11T17:39:58.327Z",
+        "ms": 9757,
+        "start": "2026-12-11T17:39:48.570Z"
+      },
+      {
+        "end": "2026-12-11T17:40:31.155Z",
+        "ms": 10008,
+        "start": "2026-12-11T17:40:21.147Z"
+      }
+    ]
+  },
+  "failures": [
+    {
+      "project": "webkit",
+      "test": "[G07] two brands at once: independent scopes, no variable leaks between them",
+      "start": "2026-12-11T17:38:07.019Z",
+      "durationMs": 60266,
+      "error": "Test timeout of 60000ms exceeded.",
+      "stallsDuringTest": [
+        {
+          "end": "2026-12-11T17:38:19.184Z",
+          "ms": 9594,
+          "start": "2026-12-11T17:38:09.590Z"
+        },
+        {
+          "end": "2026-12-11T17:38:39.252Z",
+          "ms": 19591,
+          "start": "2026-12-11T17:38:19.661Z"
+        },
+        {
+          "end": "2026-12-11T17:38:39.253Z",
+          "ms": 10042,
+          "start": "2026-12-11T17:38:29.211Z"
+        },
+        {
+          "end": "2026-12-11T17:38:49.266Z",
+          "ms": 9551,
+          "start": "2026-12-11T17:38:39.715Z"
+        },
+        {
+          "end": "2026-12-11T17:39:09.400Z",
+          "ms": 19656,
+          "start": "2026-12-11T17:38:49.744Z"
+        },
+        {
+          "end": "2026-12-11T17:39:09.413Z",
+          "ms": 10052,
+          "start": "2026-12-11T17:38:59.361Z"
+        }
+      ]
+    },
+    {
+      "project": "webkit",
+      "test": "[G05] preferences persist per tenant and survive reload",
+      "start": "2026-12-11T17:38:07.122Z",
+      "durationMs": 60361,
+      "error": "Test timeout of 60000ms exceeded.",
+      "stallsDuringTest": [
+        {
+          "end": "2026-12-11T17:38:19.184Z",
+          "ms": 9594,
+          "start": "2026-12-11T17:38:09.590Z"
+        },
+        {
+          "end": "2026-12-11T17:38:39.252Z",
+          "ms": 19591,
+          "start": "2026-12-11T17:38:19.661Z"
+        },
+        {
+          "end": "2026-12-11T17:38:39.253Z",
+          "ms": 10042,
+          "start": "2026-12-11T17:38:29.211Z"
+        },
+        {
+          "end": "2026-12-11T17:38:49.266Z",
+          "ms": 9551,
+          "start": "2026-12-11T17:38:39.715Z"
+        },
+        {
+          "end": "2026-12-11T17:39:09.400Z",
+          "ms": 19656,
+          "start": "2026-12-11T17:38:49.744Z"
+        },
+        {
+          "end": "2026-12-11T17:39:09.413Z",
+          "ms": 10052,
+          "start": "2026-12-11T17:38:59.361Z"
+        }
+      ]
+    }
+  ],
+  "validationRunsOnReviewedRevision": [
+    {
+      "command": "node scripts/gates/isolated.mjs npx playwright test",
+      "run": 1,
+      "result": "4 failed, 7 skipped, 115 passed",
+      "failed": [
+        "firefox [G09] installed packages",
+        "firefox [G06] axe (gi)",
+        "webkit [G06] motion",
+        "webkit [G07] reference catalog proxy"
+      ],
+      "stallsOver1sDuringRun": 18
+    },
+    {
+      "command": "node scripts/gates/isolated.mjs npx playwright test",
+      "run": 2,
+      "result": "3 failed, 7 skipped, 116 passed",
+      "failed": [
+        "webkit [G06] typography and icons",
+        "webkit [G06] RTL and scripts",
+        "webkit [G12] branding admin publish/rollback"
+      ],
+      "stallsOver1sDuringRun": 30
+    }
+  ],
+  "allFailuresAreTimeouts": true
+}

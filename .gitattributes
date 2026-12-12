@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.png binary
 *.woff2 binary
+vendor/dtcg-2025.10/*.html -text
+vendor/dtcg-2025.10/*.schema.json -text

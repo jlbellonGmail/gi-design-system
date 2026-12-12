@@ -1,0 +1,20 @@
+{
+  "name": "@gi/theme-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Theme Engine web de GI: carga atómica de artefactos con integridad, scopes independientes, preferencias, SSR, cache y fallback.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "gi-source": "./src/index.ts", "default": "./dist/index.js" },
+    "./server": { "types": "./dist/server.d.ts", "gi-source": "./src/server.ts", "default": "./dist/server.js" },
+    "./browser": "./dist/browser/gi-theme-engine.min.js"
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p . && node scripts/bundle.mjs",
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "engines": { "node": ">=22.18" }
+}

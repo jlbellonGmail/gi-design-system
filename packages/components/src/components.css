@@ -1,0 +1,94 @@
+/* GI components: button, field, table and dialog. They consume only public --gi-sys-* and --gi-comp-* variables
+   (the theme scope provides them) and use logical properties so RTL works without overrides. */
+
+.gi-root {
+  font: var(--gi-sys-typography-body-md);
+  letter-spacing: var(--gi-sys-typography-body-md-letter-spacing);
+  color: var(--gi-sys-color-text-primary);
+  background: var(--gi-sys-color-surface-canvas);
+}
+.gi-root ::selection { background: var(--gi-sys-color-selection-background); color: var(--gi-sys-color-selection-foreground); }
+.gi-root :focus-visible { outline: var(--gi-comp-focus-ring); outline-offset: var(--gi-sys-shape-focus-offset); }
+.gi-root a { color: var(--gi-sys-color-text-link); }
+
+/* ---------------------------------------------------------------- button */
+.gi-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--gi-sys-spacing-xs);
+  min-block-size: var(--gi-comp-button-height); padding-inline: var(--gi-comp-button-padding-inline);
+  /* The border delimits the control against its surface (WCAG 1.4.11) where the fill alone does not, as Crimson on
+     Graphite in dark mode; in light it is the fill color itself. */
+  border-radius: var(--gi-comp-button-radius); border: var(--gi-sys-shape-border-width-default) solid var(--gi-sys-color-action-primary-border);
+  font: var(--gi-comp-button-label); letter-spacing: var(--gi-comp-button-label-letter-spacing);
+  background: var(--gi-sys-color-action-primary-background); color: var(--gi-sys-color-action-primary-foreground);
+  cursor: pointer; text-decoration: none;
+  transition: background-color var(--gi-comp-button-transition), border-color var(--gi-comp-button-transition);
+}
+.gi-button:hover { background: var(--gi-sys-color-action-primary-background-hover); }
+.gi-button:active { background: var(--gi-sys-color-action-primary-background-pressed); }
+.gi-button--secondary { background: var(--gi-sys-color-action-secondary-background); color: var(--gi-sys-color-action-secondary-foreground); border: var(--gi-comp-button-secondary-border); }
+.gi-button--secondary:hover { background: var(--gi-sys-color-action-secondary-background-hover); }
+.gi-button--secondary:active { background: var(--gi-sys-color-action-secondary-background-pressed); }
+/* Danger action (DESIGN-03 §9): never a filled red that could read as the Crimson primary action. Outlined, on the
+   surface, with danger text and border, and always an icon plus an explicit verb in the label. */
+.gi-button--danger { background: var(--gi-sys-color-surface-default); color: var(--gi-sys-color-status-danger-text); border-color: var(--gi-sys-color-status-danger-border); }
+.gi-button--danger:hover { background: var(--gi-sys-color-status-danger-subtle); }
+.gi-button--danger:active { background: var(--gi-sys-color-status-danger-subtle); }
+.gi-button:disabled, .gi-button[aria-disabled="true"] { background: var(--gi-sys-color-action-primary-background-disabled); color: var(--gi-sys-color-action-primary-foreground-disabled); border-color: transparent; cursor: not-allowed; }
+.gi-button svg { inline-size: var(--gi-sys-size-icon-md); block-size: var(--gi-sys-size-icon-md); flex: none; }
+.gi-button--icon { padding-inline: 0; inline-size: var(--gi-comp-button-height); }
+
+/* ---------------------------------------------------------------- field */
+.gi-field { display: grid; gap: var(--gi-sys-spacing-2xs); max-inline-size: 28rem; }
+.gi-field__label { font: var(--gi-sys-typography-label-md); color: var(--gi-sys-color-text-primary); }
+.gi-field__hint { font: var(--gi-sys-typography-body-sm); color: var(--gi-sys-color-text-secondary); margin: 0; }
+.gi-field__error { font: var(--gi-sys-typography-body-sm); color: var(--gi-sys-color-status-danger-text); margin: 0; display: flex; gap: var(--gi-sys-spacing-2xs); align-items: center; }
+.gi-field__error[hidden] { display: none; }
+.gi-field__error svg { inline-size: var(--gi-sys-size-icon-sm); block-size: var(--gi-sys-size-icon-sm); flex: none; }
+.gi-input {
+  min-block-size: var(--gi-comp-field-height); padding-inline: var(--gi-sys-size-control-padding-inline); padding-block: var(--gi-sys-size-control-padding-block);
+  border: var(--gi-comp-field-border); border-radius: var(--gi-comp-field-radius);
+  background: var(--gi-sys-color-surface-default); color: var(--gi-sys-color-text-primary);
+  font: var(--gi-sys-typography-data-md); font-variant-numeric: tabular-nums;
+}
+.gi-input::placeholder { color: var(--gi-sys-color-text-placeholder); opacity: 1; }
+.gi-input[aria-invalid="true"] { border: var(--gi-comp-field-border-error); }
+
+/* ---------------------------------------------------------------- table */
+.gi-table-region { overflow-x: auto; max-inline-size: 100%; }
+.gi-table { border-collapse: collapse; inline-size: 100%; font: var(--gi-comp-table-numeric); background: var(--gi-sys-color-surface-default); }
+.gi-table caption { text-align: start; font: var(--gi-sys-typography-heading-sm); padding-block: var(--gi-sys-spacing-xs); color: var(--gi-sys-color-text-primary); }
+.gi-table th, .gi-table td { padding-block: var(--gi-sys-spacing-xs); padding-inline: var(--gi-sys-spacing-sm); border-block-end: var(--gi-comp-table-row-divider); text-align: start; }
+.gi-table th { font: var(--gi-sys-typography-label-md); color: var(--gi-sys-color-text-secondary); }
+.gi-table .gi-num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; unicode-bidi: isolate; }
+.gi-table tfoot td, .gi-table tfoot th { font-weight: 600; color: var(--gi-sys-color-text-primary); }
+.gi-badge { display: inline-flex; align-items: center; gap: var(--gi-sys-spacing-2xs); padding-inline: var(--gi-sys-spacing-xs); border-radius: var(--gi-sys-shape-radius-pill); font: var(--gi-sys-typography-label-sm); }
+.gi-badge svg { inline-size: var(--gi-sys-size-icon-sm); block-size: var(--gi-sys-size-icon-sm); }
+.gi-badge--success { background: var(--gi-sys-color-status-success-subtle); color: var(--gi-sys-color-status-success-text); }
+.gi-badge--warning { background: var(--gi-sys-color-status-warning-subtle); color: var(--gi-sys-color-status-warning-text); }
+.gi-badge--danger { background: var(--gi-sys-color-status-danger-subtle); color: var(--gi-sys-color-status-danger-text); }
+
+/* ---------------------------------------------------------------- dialog (native <dialog>: top layer, focus containment) */
+.gi-dialog {
+  inline-size: min(var(--gi-comp-dialog-width), calc(100vw - 2 * var(--gi-sys-spacing-md)));
+  padding: 0; border: var(--gi-sys-shape-border-width-default) solid var(--gi-sys-color-border-default);
+  border-radius: var(--gi-comp-dialog-radius); box-shadow: var(--gi-comp-dialog-shadow);
+  background: var(--gi-sys-color-surface-raised); color: var(--gi-sys-color-text-primary);
+}
+.gi-dialog::backdrop { background: var(--gi-sys-color-overlay-scrim); }
+.gi-dialog__header, .gi-dialog__body, .gi-dialog__footer { padding: var(--gi-sys-spacing-lg); }
+.gi-dialog__header { display: flex; align-items: center; justify-content: space-between; gap: var(--gi-sys-spacing-md); padding-block-end: 0; }
+.gi-dialog__title { font: var(--gi-sys-typography-heading-md); letter-spacing: var(--gi-sys-typography-heading-md-letter-spacing); margin: 0; }
+.gi-dialog__footer { display: flex; justify-content: flex-end; gap: var(--gi-sys-spacing-sm); padding-block-start: 0; flex-wrap: wrap; }
+
+/* ---------------------------------------------------------------- platform policies */
+/* Touch: keep the GI 44 × 44 target even in compact density. */
+@media (pointer: coarse) {
+  .gi-button, .gi-input { min-block-size: max(var(--gi-comp-button-height), var(--gi-sys-size-target-minimum)); }
+  .gi-button--icon { inline-size: max(var(--gi-comp-button-height), var(--gi-sys-size-target-minimum)); }
+}
+/* Forced colors: system palette; keep real borders and focus visible (no global forced-color-adjust: none). */
+@media (forced-colors: active) {
+  .gi-button, .gi-input, .gi-dialog, .gi-badge { border: 1px solid ButtonText; }
+  .gi-root :focus-visible { outline: 2px solid Highlight; }
+  .gi-button:disabled { color: GrayText; border-color: GrayText; }
+}

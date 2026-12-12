@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piloto GI — Cobranzas (datos ficticios)</title>
+<link rel="preload" href="/pilot/fonts/inter/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/pilot/fonts/fonts.css">
+<link rel="stylesheet" href="/pilot/assets/components.css">
+<link rel="stylesheet" href="/pilot/assets/app.css">
+<script type="module" src="/pilot/assets/main.js"></script>
+</head>
+<body>
+<div id="app" class="gi-root app">
+  <header class="app__bar">
+    <p class="app__brand" id="brand-name">Piloto GI</p>
+    <nav data-i18n-aria="nav.sections" aria-label="Secciones"><a href="/pilot/branding.html" data-i18n="nav.admin">Administrar marca</a></nav>
+  </header>
+  <p class="app__notice" id="notice" role="note" hidden></p>
+
+  <form class="app__controls" id="controls" data-i18n-aria="controls.label" aria-label="Preferencias de tema">
+    <div class="app__control"><label for="tenant" data-i18n="ctl.tenant">Marca</label><select id="tenant" aria-describedby="tenant-hint"></select><p class="app__hint" id="tenant-hint" data-i18n="hint.tenant"></p></div>
+    <div class="app__control"><label for="scheme" data-i18n="ctl.scheme">Esquema</label><select id="scheme" aria-describedby="scheme-hint"><option value="system" data-system="scheme">Sistema</option><option value="light" data-i18n="opt.light">Claro</option><option value="dark" data-i18n="opt.dark">Oscuro</option></select><p class="app__hint" id="scheme-hint" data-i18n="hint.scheme"></p></div>
+    <div class="app__control"><label for="contrast" data-i18n="ctl.contrast">Contraste</label><select id="contrast" aria-describedby="contrast-hint"><option value="system" data-system="contrast">Sistema</option><option value="standard" data-i18n="opt.standard">Estándar</option><option value="high" data-i18n="opt.high">Alto</option></select><p class="app__hint" id="contrast-hint" data-i18n="hint.contrast"></p></div>
+    <div class="app__control"><label for="density" data-i18n="ctl.density">Densidad</label><select id="density" aria-describedby="density-hint"><option value="comfortable" data-i18n="opt.comfortable">Cómoda</option><option value="compact" data-i18n="opt.compact">Compacta</option></select><p class="app__hint" id="density-hint" data-i18n="hint.density"></p></div>
+    <div class="app__control"><label for="motion" data-i18n="ctl.motion">Movimiento</label><select id="motion" aria-describedby="motion-hint"><option value="system" data-system="motion">Sistema</option><option value="standard" data-i18n="opt.motionStandard">Estándar</option><option value="reduced" data-i18n="opt.reduced">Reducido</option></select><p class="app__hint" id="motion-hint" data-i18n="hint.motion"></p></div>
+    <div class="app__control"><label for="locale" data-i18n="ctl.locale">Idioma</label><select id="locale" aria-describedby="locale-hint"><option value="es-AR" lang="es-AR">Español (AR)</option><option value="en" lang="en">English</option><option value="ar" lang="ar">العربية</option><option value="he" lang="he">עברית</option><option value="ja" lang="ja">日本語</option></select><p class="app__hint" id="locale-hint" data-i18n="hint.locale"></p></div>
+  </form>
+
+  <main id="main" class="app__main">
+    <h1 data-i18n="h1">Cobranzas</h1>
+    <p class="app__script-sample" id="script-sample"></p>
+
+    <section aria-labelledby="form-title" class="app__card">
+      <h2 id="form-title" data-i18n="form.title">Registrar cobro</h2>
+      <form id="payment" novalidate>
+        <div class="gi-field">
+          <label class="gi-field__label" for="amount" data-i18n="form.amount">Importe en pesos</label>
+          <input class="gi-input" id="amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-describedby="amount-hint" required>
+          <p class="gi-field__hint" id="amount-hint" data-i18n="form.amountHint">Usá coma para los decimales, por ejemplo 1.234,56.</p>
+          <p class="gi-field__error" id="amount-error" hidden><span data-gi-icon="circle-alert"></span><span data-gi-error-text></span></p>
+        </div>
+        <div class="gi-field">
+          <label class="gi-field__label" for="reference" data-i18n="form.reference">Referencia</label>
+          <input class="gi-input" id="reference" name="reference" autocomplete="off" placeholder="A-0001-00000123">
+        </div>
+        <div class="app__actions">
+          <button class="gi-button" type="submit" id="submit"><span data-gi-icon="check"></span><span data-i18n="form.submit">Registrar cobro</span></button>
+          <button class="gi-button gi-button--secondary" type="reset" data-i18n="form.cancel">Cancelar</button>
+          <button class="gi-button gi-button--secondary gi-button--icon" type="button" id="help" data-i18n-aria="form.help" aria-label="Ayuda"><span data-gi-icon="circle-help"></span></button>
+          <button class="gi-button" type="button" disabled data-i18n="form.unavailable">No disponible</button>
+        </div>
+        <div class="app__danger">
+          <button class="gi-button gi-button--danger" type="button" id="void" aria-describedby="void-hint"><span data-gi-icon="trash"></span><span data-i18n="form.void">Anular cobro</span></button>
+          <p class="gi-field__hint" id="void-hint" data-i18n="form.voidHint"></p>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="table-title" class="app__card">
+      <h2 id="table-title" data-i18n="table.title">Movimientos</h2>
+      <div class="gi-table-region" role="region" aria-labelledby="table-caption" tabindex="0">
+        <table class="gi-table" id="movements">
+          <caption id="table-caption" data-i18n="table.caption">Movimientos del día (datos ficticios)</caption>
+          <thead><tr><th scope="col" data-i18n="table.client">Cliente</th><th scope="col" data-i18n="table.status">Estado</th><th scope="col" class="gi-num" id="head-ars">Pesos (ARS)</th><th scope="col" class="gi-num" id="head-usd">Dólares (USD)</th></tr></thead>
+          <tbody></tbody>
+          <tfoot><tr><th scope="row" colspan="2" data-i18n="table.total">Total</th><td class="gi-num" id="total-ars"></td><td class="gi-num" id="total-usd"></td></tr></tfoot>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="motion-title" class="app__card">
+      <h2 id="motion-title" data-i18n="motion.title">Movimiento</h2>
+      <p data-i18n="motion.body"></p>
+      <div class="app__motion-track" aria-hidden="true"><span class="app__motion-dot" id="motion-dot"></span></div>
+      <div class="app__actions">
+        <button class="gi-button gi-button--secondary" type="button" id="motion-play" aria-describedby="motion-readout"><span data-gi-icon="play"></span><span data-i18n="motion.play">Reproducir animación</span></button>
+      </div>
+      <p id="motion-readout"></p>
+    </section>
+
+    <section aria-labelledby="ref-title" class="app__card">
+      <h2 id="ref-title"><span data-gi-icon="globe"></span> <span data-i18n="ref.title">Catálogo de referencia</span></h2>
+      <p data-i18n="ref.body"></p>
+      <div id="reference-data" aria-live="polite"></div>
+    </section>
+
+    <section aria-labelledby="compare-title" class="app__card">
+      <h2 id="compare-title" data-i18n="compare.title">Dos marcas a la vez</h2>
+      <div class="app__compare">
+        <div id="compare-a" class="gi-root app__preview"><p class="app__preview-name"></p><button class="gi-button" type="button" data-i18n="compare.primary">Acción principal</button> <button class="gi-button gi-button--secondary" type="button" data-i18n="compare.secondary">Secundaria</button></div>
+        <div id="compare-b" class="gi-root app__preview"><p class="app__preview-name"></p><button class="gi-button" type="button" data-i18n="compare.primary">Acción principal</button> <button class="gi-button gi-button--secondary" type="button" data-i18n="compare.secondary">Secundaria</button></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="gi-dialog" id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+    <form method="dialog">
+      <div class="gi-dialog__header">
+        <h2 class="gi-dialog__title" id="confirm-title" data-i18n="dialog.title">Confirmar cobro</h2>
+        <button class="gi-button gi-button--secondary gi-button--icon" value="cancel" data-i18n-aria="dialog.close" aria-label="Cerrar"><span data-gi-icon="x"></span></button>
+      </div>
+      <div class="gi-dialog__body" id="confirm-body"></div>
+      <div class="gi-dialog__footer">
+        <button class="gi-button gi-button--secondary" value="cancel" data-i18n="dialog.back">Volver</button>
+        <button class="gi-button" value="confirm" autofocus data-i18n="dialog.confirm">Confirmar</button>
+      </div>
+    </form>
+  </dialog>
+  <p class="app__status" id="status" role="status" aria-live="polite"></p>
+</div>
+</body>
+</html>

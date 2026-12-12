@@ -1,0 +1,44 @@
+{
+  "name": "gi-design-system",
+  "private": true,
+  "type": "module",
+  "description": "GI Design System: DTCG 2025.10 tokens, Theme Engine, branding and platform adapters.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "packages/dtcg",
+    "packages/theme-build",
+    "packages/tokens",
+    "packages/theme-engine",
+    "packages/branding",
+    "packages/components"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run build && node --conditions=gi-source --test \"packages/*/test/*.test.ts\" \"scripts/gates/test/*.test.mjs\"",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p apps/pilot",
+    "gate:g01": "node scripts/conformance/run.mjs",
+    "validate:design": "node scripts/validate-design.mjs",
+    "test:e2e": "playwright test",
+    "dev": "node scripts/dev-server.mjs",
+    "build:pilot": "node apps/pilot/scripts/build.mjs",
+    "gate:api-diff": "node scripts/gates/api-diff.mjs",
+    "demo": "npm run build && npm run build:pilot && node scripts/dev-server.mjs --port 4173",
+    "demo:supabase": "npm run build && npm run build:pilot && node scripts/supabase/demo.mjs",
+    "supabase:seed": "node scripts/supabase/seed.mjs",
+    "reference:up": "node scripts/reference/local.mjs up",
+    "reference:down": "node scripts/reference/local.mjs down",
+    "palette:gi": "node --conditions=gi-source scripts/palette/gi-palette.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
+    "@types/node": "24.19.4",
+    "ajv": "8.20.0",
+    "esbuild": "0.28.2",
+    "supabase": "3.5.0",
+    "typescript": "7.0.2"
+  }
+}

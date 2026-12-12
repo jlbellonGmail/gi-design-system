@@ -1,0 +1,25 @@
+{
+  "name": "@gi/dtcg",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DTCG 2025.10 processor (Format, Color, Resolver): validation, references, $extends, resolution and diagnostics.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "gi-source": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "colorjs.io": "0.7.1"
+  },
+  "scripts": {
+    "build": "tsc -p .",
+    "typecheck": "tsc -p . --noEmit"
+  }
+}

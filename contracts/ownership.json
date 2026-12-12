@@ -1,0 +1,30 @@
+{
+  "$schema": "./schemas/ownership.schema.json",
+  "version": 1,
+  "description": "Qué rutas de token puede escribir cada capa (DESIGN-03 §7). Un patrón usa '*' para un segmento y '**' para cualquier sufijo. Escribir fuera del conjunto permitido es OVERRIDE_FORBIDDEN aunque una capa posterior lo corrija.",
+  "layers": {
+    "foundation": { "order": 1, "owner": "gi", "may": ["ref.**", "sys.**", "comp.**"] },
+    "brand-ref": {
+      "order": 2,
+      "owner": "tenant",
+      "may": [
+        "ref.color.brand.*",
+        "ref.color.role.*.action-primary.*",
+        "ref.color.role.*.high.action-primary.*",
+        "ref.shape.brand.control",
+        "ref.shape.brand.container"
+      ],
+      "required": ["ref.color.brand.50", "ref.color.brand.100", "ref.color.brand.200", "ref.color.brand.300", "ref.color.brand.400", "ref.color.brand.500", "ref.color.brand.600", "ref.color.brand.700", "ref.color.brand.800", "ref.color.brand.900", "ref.color.brand.950"]
+    },
+    "scheme": { "order": 3, "owner": "gi", "may": ["sys.color.**", "ref.color.scheme.**"] },
+    "density": { "order": 5, "owner": "gi", "may": ["sys.size.control.*", "sys.spacing.*"] },
+    "script": { "order": 6, "owner": "gi", "may": ["sys.typography.family.*", "sys.typography.line-height.*"] },
+    "contrast": { "order": 7, "owner": "gi", "may": ["sys.color.**"] },
+    "motion": { "order": 8, "owner": "gi", "may": ["sys.motion.duration.*"] }
+  },
+  "protected": {
+    "description": "Rutas que ninguna capa de tenant puede escribir, ni siquiera vía ref: semántica de estado, foco y overlay.",
+    "paths": ["sys.color.status.**", "sys.color.focus.**", "sys.color.overlay.**", "ref.color.status.**", "ref.color.focus.**", "ref.color.neutral.**", "ref.color.scrim"]
+  },
+  "brandRolePolicy": "brand-role (ref.color.role.*) sólo ajusta action-primary por scheme; el valor debe referenciar ref.color.brand.* o ref.color.neutral.* y pasar los pares de contraste."
+}

@@ -1,0 +1,91 @@
+{
+  "gate": "G08",
+  "generatedAt": "2026-12-11",
+  "oracle": "resolved DTCG values + unit rules of contracts/capabilities.json, reimplemented (independent of the emitter code, not of the unit rules or of @gi/dtcg color conversion)",
+  "tolerance": {
+    "color": "exact ARGB8888",
+    "float": 0.001
+  },
+  "checksPerLanguage": 1278,
+  "tenants": [
+    {
+      "tenant": "fixture-sun",
+      "type": "GiFixtureSunTheme",
+      "checks": 426
+    },
+    {
+      "tenant": "fixture-teal",
+      "type": "GiFixtureTealTheme",
+      "checks": 426
+    },
+    {
+      "tenant": "gi",
+      "type": "GiTheme",
+      "checks": 426
+    }
+  ],
+  "declaredLosses": [],
+  "results": {
+    "android": {
+      "status": "PASS",
+      "toolchain": "info: kotlinc-jvm 2.4.21 (JRE 17.0.18+8-LTS-264)",
+      "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS\r",
+      "sources": [
+        "GiFixtureSunTheme.kt",
+        "GiFixtureTealTheme.kt",
+        "GiTheme.kt",
+        "GiTypes.kt"
+      ],
+      "output": "kotlin golden: checks=1278 failures=0",
+      "androidClasspath": {
+        "status": "PASS",
+        "platform": "android-35",
+        "note": "compile only"
+      },
+      "device": {
+        "status": "PASS",
+        "device": "sdk_gphone64_x86_64 · API 31 · x86_64 · emulator AVD gi-api31",
+        "toolchain": {
+          "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS",
+          "gradle": "8.11.1",
+          "agp": "8.7.3",
+          "kotlin": "2.1.0",
+          "composeBom": "2024.12.01",
+          "runner": "am instrument -r (AndroidJUnitRunner)"
+        },
+        "summary": "OK (3 tests)",
+        "tests": [
+          {
+            "name": "org.gi.design.compose.GiComposeTest.primaryButtonRendersTheTokensInTheFourColorContexts",
+            "status": "PASS"
+          },
+          {
+            "name": "org.gi.design.compose.GiComposeTest.approvedIdentityValuesReachTheDevice",
+            "status": "PASS"
+          },
+          {
+            "name": "org.gi.design.compose.GiComposeTest.reducedMotionMakesControlTransitionsInstant",
+            "status": "PASS"
+          }
+        ]
+      },
+      "negativeControl": "PASS (7 altered values of 7 kinds → exactly 7 failures)"
+    },
+    "swift": {
+      "status": "PASS",
+      "toolchain": "Swift version 6.4.3 (swift-6.4.3-RELEASE)",
+      "host": "WSL Ubuntu 22.04 (x86_64)",
+      "sysroot": "Ubuntu jammy .deb packages (scripts/native/setup-swift-linux.sh)",
+      "output": "swift golden: checks=1278 failures=0",
+      "swiftui": {
+        "status": "BLOCKED",
+        "reason": "SwiftUI and the iOS SDK require macOS; no authorized Mac (G08)",
+        "mapping": {
+          "status": "PASS",
+          "output": "swiftui-binding mapping: checks=13 failures=0"
+        }
+      },
+      "negativeControl": "PASS (7 altered values of 7 kinds → exactly 7 failures)"
+    }
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "$extensions": {
+    "org.gi.design": {
+      "layer": "foundation",
+      "note": "Roles de marca por scheme. Una marca publicada puede reemplazarlos (ownership: brand-role) si pasa los pares de contraste."
+    }
+  },
+  "ref": {
+    "color": {
+      "role": {
+        "$type": "color",
+        "light": {
+          "action-primary": {
+            "background": {
+              "$value": "{ref.color.brand.600}"
+            },
+            "background-hover": {
+              "$value": "{ref.color.brand.700}"
+            },
+            "background-pressed": {
+              "$value": "{ref.color.brand.800}"
+            },
+            "foreground": {
+              "$value": "{ref.color.neutral.0}"
+            },
+            "border": {
+              "$value": "{ref.color.brand.600}"
+            }
+          },
+          "high": {
+            "action-primary": {
+              "background": {
+                "$value": "{ref.color.brand.800}"
+              },
+              "background-hover": {
+                "$value": "{ref.color.brand.900}"
+              },
+              "background-pressed": {
+                "$value": "{ref.color.brand.950}"
+              },
+              "foreground": {
+                "$value": "{ref.color.neutral.0}"
+              },
+              "border": {
+                "$value": "{ref.color.brand.800}"
+              }
+            }
+          }
+        },
+        "dark": {
+          "action-primary": {
+            "background": {
+              "$value": "{ref.color.brand.400}"
+            },
+            "background-hover": {
+              "$value": "{ref.color.brand.300}"
+            },
+            "background-pressed": {
+              "$value": "{ref.color.brand.200}"
+            },
+            "foreground": {
+              "$value": "{ref.color.neutral.950}"
+            },
+            "border": {
+              "$value": "{ref.color.brand.400}"
+            }
+          },
+          "high": {
+            "action-primary": {
+              "background": {
+                "$value": "{ref.color.brand.200}"
+              },
+              "background-hover": {
+                "$value": "{ref.color.brand.100}"
+              },
+              "background-pressed": {
+                "$value": "{ref.color.brand.50}"
+              },
+              "foreground": {
+                "$value": "{ref.color.neutral.950}"
+              },
+              "border": {
+                "$value": "{ref.color.brand.200}"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
