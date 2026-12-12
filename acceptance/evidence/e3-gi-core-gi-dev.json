@@ -1,0 +1,39 @@
+{
+  "schema": "gi-evidence/v1",
+  "stage": "E3",
+  "title": "Branding sobre el backend GI existente (Supabase gi-dev, variante GI core)",
+  "executedAt": "2026-12-12",
+  "environment": "Windows 11, Node 26.12.1, supabase CLI 3.5.0 (MIT)",
+  "codeCommit": "97e354320210",
+  "codeCommitNote": "Último commit que toca packages/ y scripts/gi-core; los resultados se reejecutaron sobre él.",
+  "target": {
+    "project": "gi-dev",
+    "ref": "gletzbwuvmwjkmoufmyj",
+    "region": "sa-east-1",
+    "postgres": 17,
+    "tls": {
+      "verification": "estricta (rejectUnauthorized, servername del pooler)",
+      "pinnedRootCa": "CN=Supabase Root 2021 CA, O=Supabase Inc",
+      "sha256": "80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA",
+      "validTo": "2031-04-26",
+      "pinning": "TOFU (deploy.mjs --pin-ca); comparable con el certificado que ofrece el panel de Supabase"
+    }
+  },
+  "deployed": {
+    "migrations": ["001_theme_branding.sql", "002_theme_asset.sql", "gi-core/001_core_membership.sql", "gi-core/002_storage.sql", "gi-core/003_api_role.sql"],
+    "objects": ["esquema gi_branding (no expuesto por PostgREST)", "rol gi_branding_app (NOLOGIN)", "rol gi_branding_api (LOGIN, sin privilegios propios; solo SET ROLE authenticated)", "bucket privado gi-branding-assets (256 KiB, svg/png)", "permiso core branding:manage"],
+    "coreTablesModified": "solo filas: permiso branding:manage y los datos de prueba; ninguna tabla, política ni grant de core cambió",
+    "testData": "dos tenants ficticios (0e300000-…-0a/0b), cuatro usuarios @e3-prueba.gi.example, roles y membresías de prueba; contraseñas aleatorias fuera del repositorio",
+    "pendingPlan": "deploy.mjs --target gi-dev --plan → nada pendiente",
+    "reversible": "node scripts/gi-core/undeploy.mjs --target gi-dev --test-data | --all (sin flags solo simula)"
+  },
+  "results": [
+    { "check": "packages/branding/test/gi-core.ci.ts (GI_CORE_TARGET=local, réplica descartable)", "result": "PASS", "tests": 6, "failed": 0 },
+    { "check": "packages/branding/test/gi-core.ci.ts (GI_CORE_TARGET=gi-dev)", "result": "PASS", "tests": 6, "failed": 0 },
+    { "check": "scripts/gi-core/contract-check.mjs (réplica = gi-dev, solo lectura)", "result": "PASS", "detail": "34 columnas, 6 políticas, 6 permisos de authenticated en las seis tablas de core" },
+    { "check": "packages/branding/test/supabase.ci.ts (variante pública previa, Supabase local)", "result": "PASS", "tests": 3, "failed": 0 },
+    { "check": "HTTP con scripts/gi-core/serve.mjs --target gi-dev", "result": "PASS", "detail": "admin.a: membresía A (branding-admin) con nombre, tema activo 200, tema de B 403; admin.b: B, 403 a A; outsider: sin membresías, 403" }
+  ],
+  "covered": ["membresías y roles desde core (branding:manage)", "borrador, vista previa, publicación, rechazo por contraste, REVISION_CONFLICT, rollback y auditoría", "RLS contra actores falsificados y entre tenants", "logo en Storage privado: aislamiento, URL pública rechazada, escritura cruzada o de viewer rechazada", "membresía inactiva pierde y recupera acceso", "rol de API sin privilegios propios ni escalada"],
+  "notCovered": ["despliegue productivo de la API de branding (corre como servidor de desarrollo local hacia gi-dev)", "rotación programada de la contraseña del rol de API (manual: deploy.mjs --rotate-api-password)"]
+}
