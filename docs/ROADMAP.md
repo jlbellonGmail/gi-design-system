@@ -8,10 +8,10 @@ Estados: **Hecha** (la salida verificable de DESIGN-03 tiene evidencia ejecutada
 
 | Dato | Valor |
 | --- | --- |
-| Etapa actual | **Etapa 6 de 6 — E5 nativo**, con E3 y E4 parciales. Implementación completa en `milestone/e1-e5-implementacion`; PR #1 en borrador hacia `develop`, sin fusionar. |
+| Etapa actual | **Etapa 6 de 6 — E5 nativo**, con E3 y E4 parciales. PR #1 fusionado en `develop` el 12/12/2026; no implica release ni verificación de los pendientes. |
 | Hechas | E0, E1 y E2 (3 de 6). |
 | Parciales | E3 (falta el backend GI existente), E4 (falta un módulo GI real y una versión previa publicada), E5 (falta validar iOS/SwiftUI en un Mac). |
-| Próximo paso | Revisión humana final del PR #1 (aprobación, fusión a `develop` y release son decisiones humanas). Las revisiones formales, con su veredicto y la revisión cubierta, están en `specs/002-implementacion-e1-e5/reviews.jsonl`. |
+| Próximo paso | Conciliar el estado y la evidencia tras la fusión del PR #1; avanzar con E3/E4 y planificar Shell y grilla común. Las revisiones formales, con su veredicto y la revisión cubierta, están en `specs/002-implementacion-e1-e5/reviews.jsonl`. |
 | Bloqueos reales | Acceso a un módulo GI y al backend GI (Supabase de GI en la nube); un Mac autorizado; un release de AI-NATIVE que admita `develop` como rama de integración. |
 | Último commit de referencia | Se consulta con `git log -1`; no se copia aquí para no desactualizarlo. |
 
@@ -21,7 +21,7 @@ Estados: **Hecha** (la salida verificable de DESIGN-03 tiene evidencia ejecutada
 | --- | --- | --- |
 | Arquitectura aprobada | DESIGN-03 rev. 0.2, aprobada por José Luis con tres correcciones: DTCG 2025.10 completo, ubicación definitiva en D:\Proyectos\gi-design-system y fuente estratégica DESIGN-01. La identidad visual (DESIGN-02) se aprobó el 10/12/2026 ([registro](design/DESIGN-02-APROBACION.md)). | Aprobada. |
 | Preparación operativa | Repositorio privado, respaldo, AI-NATIVE v4.0.2 con perfil `static-site`, validación documental. Evidencia en [ESTADO-ENTREGA](design/ESTADO-ENTREGA.md). | Completada. |
-| Implementación | Tokens, resolver, motor, branding, piloto y adaptadores. | En el PR #1 hacia `develop`; nada fusionado. La aprobación de la identidad no aprueba el PR. |
+| Implementación | Tokens, resolver, motor, branding, piloto y adaptadores. | PR #1 fusionado en `develop`. Las integraciones y validaciones pendientes no quedan acreditadas por la fusión. |
 
 Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de la adopción; no prueban el Theme Engine, DTCG ni WCAG. `validate-design.mjs` valida ejemplos e integridad documental.
 
@@ -169,6 +169,18 @@ Dos corridas anteriores sobre el mismo commit, con más carga (stack Supabase y 
 | Pausas del loopback local (Windows) | Entorno | Bajo carga, el loopback de esta estación se detiene en escalones de unos 10 s (hasta 80 s), y un servidor de control ajeno se detiene a la vez. Hay filtrado de red local activo (Norton Firewall y VPN); la causa no está confirmada y no se modifica software de seguridad del usuario. Deja 1 a 9 fallas por timeout según la corrida. No se agregan reintentos que lo oculten; CI (Linux) no lo presenta. Por decisión humana del 12/12/2026 las pruebas web se aceptan en CI Linux; los FAIL locales se conservan y la causa sigue sin resolver en la estación. |
 | Lectura del veredicto en AI-NATIVE v4.0.2 | Informar a AI-NATIVE | Defecto: `sdd review record` toma como veredicto la primera palabra que sigue a la primera línea `VERDICT:`, aunque la frase la niegue. Reproducción observada el 11/12/2026: una respuesta del revisor que pedía cambios y empezaba con «VERDICT: APPROVED no se puede emitir…» quedó registrada y atestada como APPROVED. Esperado: aceptar solo una línea exacta (`VERDICT: APPROVED`, `VERDICT: CHANGES_REQUESTED` o `VERDICT: BLOCKED`, sin texto adicional) y rechazar el registro si no la hay. Mitigación en este repo, sin modificar AI-NATIVE: el registro falso no se versionó (se retiró antes de cualquier commit, con copia como constancia); antes de cada `record` se comprueba que la primera línea del revisor sea exactamente una de esas tres, y después, que el veredicto registrado coincida con ella. |
 | AI-NATIVE v4.1.0 | — | Solo como release estable verificada. |
+
+## Visión posterior a DESIGN-03: Shell y grilla común
+
+Requisitos expresados por José Luis el 12/12/2026. Son alcance futuro: no alteran ni declaran terminadas las etapas E0–E5.
+
+1. **Cierre verificable de DESIGN-03:** conciliar el estado posterior al PR #1; completar integración del branding con el backend GI y un consumidor GI real. Se difieren iOS/SwiftUI hasta disponer de macOS y la comparación con una versión anterior hasta que exista. Mantener visibles G08/G09 como pendientes, sin acreditarlos.
+2. **Shell y módulos enchufables:** definir contratos para módulos visuales y servicios independientes; catálogo y habilitación global por GI, habilitación por tenant y permisos por usuario. El menú y las rutas reflejan las habilitaciones; el servidor también las verifica. Desactivar conserva los datos. Un módulo puede consumir servicios de otro sin obligar a habilitar su pantalla. Referencia visual: https://example.workwithplus.com/LiveDemo_Murray/com.demo.home.
+3. **GI DataGrid:** núcleo transversal reutilizable por las interfaces GI, con investigación y prueba funcional propia. Alcance solicitado: búsqueda, filtros simples y avanzados, guardar y personalizar filtros, elegir/ocultar/reordenar/redimensionar/fijar columnas, ordenar y agrupar. Evaluar paginación, totalizadores, formatos condicionales, exportación, accesibilidad, teclado, móvil, internacionalización y grandes volúmenes. Referencia: https://example.workwithplus.com/LiveDemo_Murray/com.demo.personww?3.
+4. **Primer consumidor:** pantalla real de GI-COMMON-REFERENCE usando el Shell y la grilla. Sus catálogos son de consulta: sin agregar, editar ni borrar; filtros y personalización siguen disponibles. Revisar contratos reales para conocer qué operaciones se pueden realizar en el servidor y ampliar solo cuando corresponda.
+5. **Costos y evidencia:** cero licencias adicionales, software abierto con licencia compatible o desarrollo propio. Evaluar cada funcionalidad por separado; ninguna característica paga se presupone gratuita. Pruebas y revisión según AI-NATIVE, CI Linux para web conforme a la decisión registrada y verificaciones de plataforma pertinentes antes de publicar.
+
+Prioridad sugerida: cerrar el incremento actual y realizar la integración real; diseñar Shell y DataGrid como núcleos coordinados, construir una primera grilla de consulta y conectarla a GI-COMMON-REFERENCE. Los detalles, etapas y orden de entrega se concretarán en su planificación, sin prometer funciones ya implementadas.
 
 ## Reporte de ejecución
 
