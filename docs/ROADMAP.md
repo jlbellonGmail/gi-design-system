@@ -11,8 +11,8 @@ Estados: **Hecha** (la salida verificable de DESIGN-03 tiene evidencia ejecutada
 | Etapa actual | **Etapa 6 de 6 — E5 nativo**, con E3 y E4 parciales. PR #1 fusionado en `develop` el 12/12/2026; no implica release ni verificación de los pendientes. |
 | Hechas | E0, E1 y E2 (3 de 6). |
 | Parciales | E3 (falta el backend GI existente), E4 (falta un módulo GI real y una versión previa publicada), E5 (falta validar iOS/SwiftUI en un Mac). |
-| Próximo paso | Conciliar el estado y la evidencia tras la fusión del PR #1; avanzar con E3/E4 y planificar Shell y grilla común. Las revisiones formales, con su veredicto y la revisión cubierta, están en `specs/002-implementacion-e1-e5/reviews.jsonl`. |
-| Bloqueos reales | Acceso a un módulo GI y al backend GI (Supabase de GI en la nube); un Mac autorizado; un release de AI-NATIVE que admita `develop` como rama de integración. |
+| Próximo paso | Completar E3 y E4 con Supabase GI y Países como primer consumidor. Ver «Cierre activo de DESIGN-03». Las revisiones formales, con su veredicto y la revisión cubierta, están en `specs/002-implementacion-e1-e5/reviews.jsonl`. |
+| Bloqueos reales | Para E3/E4, conexión y permisos de despliegue en Supabase GI y validación del consumidor. iOS y comparación entre releases quedan diferidos. Ver «Modelo de ramas» para AI-NATIVE. |
 | Último commit de referencia | Se consulta con `git log -1`; no se copia aquí para no desactualizarlo. |
 
 ## Tres planos que no se mezclan
@@ -157,9 +157,9 @@ Dos corridas anteriores sobre el mismo commit, con más carga (stack Supabase y 
 | Pendiente | Etapa | Nota |
 | --- | --- | --- |
 | Backend GI existente | E3 | Conectar el adaptador Supabase al proyecto de GI. Requiere acceso autorizado; el código y las migraciones ya están probados en local. |
-| Módulo GI real para el piloto | E4 | Requiere elegir el módulo y acceso a su repositorio. |
-| Consumidor de una versión previa | E4 (G09) | Se podrá probar con la primera versión publicada. |
-| Mac autorizado | E5 (G08) | Para `swift test` en macOS, SwiftUI y el simulador iOS. |
+| Módulo GI real para el piloto | E4 | GI-COMMON-REFERENCE, pantalla Países. El piloto existente ya ensaya su API. |
+| Consumidor de una versión previa | E4 (G09) | Diferido a DESIGN-14. La primera release quedará como base de comparación. |
+| Mac autorizado | E5 (G08) | Diferido a DESIGN-13 para `swift test` en macOS, SwiftUI y el simulador iOS. |
 | Release de AI-NATIVE con `develop` | — | Ver «Modelo de ramas». |
 | Texto íntegro de DESIGN-01 | — | Fuente estratégica original (AGENTS.md). La paleta ya no depende de él. |
 | Style Dictionary | — | No se adoptó: 99/220 en Format y sin Resolver. La matriz completa la cubre `@gi/dtcg`. |
@@ -170,18 +170,46 @@ Dos corridas anteriores sobre el mismo commit, con más carga (stack Supabase y 
 | Lectura del veredicto en AI-NATIVE v4.0.2 | Informar a AI-NATIVE | Defecto: `sdd review record` toma como veredicto la primera palabra que sigue a la primera línea `VERDICT:`, aunque la frase la niegue. Reproducción observada el 11/12/2026: una respuesta del revisor que pedía cambios y empezaba con «VERDICT: APPROVED no se puede emitir…» quedó registrada y atestada como APPROVED. Esperado: aceptar solo una línea exacta (`VERDICT: APPROVED`, `VERDICT: CHANGES_REQUESTED` o `VERDICT: BLOCKED`, sin texto adicional) y rechazar el registro si no la hay. Mitigación en este repo, sin modificar AI-NATIVE: el registro falso no se versionó (se retiró antes de cualquier commit, con copia como constancia); antes de cada `record` se comprueba que la primera línea del revisor sea exactamente una de esas tres, y después, que el veredicto registrado coincida con ella. |
 | AI-NATIVE v4.1.0 | — | Solo como release estable verificada. |
 
-## Visión posterior a DESIGN-03: Shell, grilla y formularios
+## Cierre activo de DESIGN-03
 
-Requisitos expresados por José Luis el 12/12/2026. Son alcance futuro: no alteran ni declaran terminadas las etapas E0–E5.
+El PR #1 está integrado en `develop` (`be56855`). E0–E2 están hechas. E3 y E4 son los trabajos activos para cerrar el incremento web. El alcance exacto sigue en DESIGN-03 §17. Los diseños posteriores amplían el producto a partir de esa base.
 
-1. **Cierre verificable de DESIGN-03:** conciliar el estado posterior al PR #1; completar integración del branding con el backend GI y un consumidor GI real. Se difieren iOS/SwiftUI hasta disponer de macOS y la comparación con una versión anterior hasta que exista. Mantener visibles G08/G09 como pendientes, sin acreditarlos.
-2. **Shell y módulos enchufables:** definir contratos para módulos visuales y servicios independientes; catálogo y habilitación global por GI, habilitación por tenant y permisos por usuario. El menú y las rutas reflejan las habilitaciones; el servidor también las verifica. Desactivar conserva los datos. Un módulo puede consumir servicios de otro sin obligar a habilitar su pantalla. Referencia visual: https://example.workwithplus.com/LiveDemo_Murray/com.demo.home.
-3. **GI DataGrid:** núcleo transversal reutilizable por las interfaces GI, con investigación y prueba funcional propia. Alcance solicitado: búsqueda, filtros simples y avanzados, guardar y personalizar filtros, elegir/ocultar/reordenar/redimensionar/fijar columnas, ordenar y agrupar. Evaluar paginación, totalizadores, formatos condicionales, exportación, accesibilidad, teclado, móvil, internacionalización y grandes volúmenes. Referencia: https://example.workwithplus.com/LiveDemo_Murray/com.demo.personww?3.
-4. **Formularios dinámicos GI:** núcleo transversal reutilizable para interfaces de consulta y edición; definición declarativa de campos y reglas, validaciones, estados y mensajes, permisos, accesibilidad, internacionalización, marca blanca y adaptación a dispositivos. Su alcance y tecnología se investigarán y probarán; las reglas de negocio y la autorización se verifican también en el servidor. Los módulos consumirán versiones compatibles de este núcleo sin duplicar sus servicios. Se requiere software abierto compatible con uso comercial o desarrollo propio, sin licencias adicionales.
-5. **Primer consumidor:** pantalla real de GI-COMMON-REFERENCE usando el Shell y la grilla. Sus catálogos son de consulta: sin agregar, editar ni borrar; filtros y personalización siguen disponibles. Revisar contratos reales para conocer qué operaciones se pueden realizar en el servidor y ampliar solo cuando corresponda.
-6. **Costos y evidencia:** cero licencias adicionales, software abierto con licencia compatible o desarrollo propio. Evaluar cada funcionalidad por separado; ninguna característica paga se presupone gratuita. Pruebas y revisión según AI-NATIVE, CI Linux para web conforme a la decisión registrada y verificaciones de plataforma pertinentes antes de publicar.
+| Paso | Entrega | Evidencia de aceptación |
+| --- | --- | --- |
+| 1 de 3 | **E3 — Branding en Supabase GI.** Confirmar el proyecto `gi-dev`, las fuentes de membresía y roles, y cómo se despliega la API. Preparar las migraciones de branding y Storage privado con un rol de despliegue acotado. Validar primero en un entorno descartable. | Dos tenants de prueba. El administrador autorizado carga logo, ajusta tema, guarda borrador, previsualiza, publica y vuelve a la revisión previa. Verificar rechazo entre tenants, control de contraste y auditoría. Repetir las comprobaciones pertinentes tras aplicar en `gi-dev`. |
+| 2 de 3 | **E4 — Primer consumidor en GI-COMMON-REFERENCE.** Integrar una pantalla real de Países con su API de consulta y un paquete versionado o artefacto instalado del Design System. Mostrar la marca publicada de E3 y los patrones de UI del piloto. Usar una navegación mínima y un formulario de filtros o detalle de consulta. | La pantalla usa datos reales del contrato de Países, muestra la marca del tenant, permite consultar y aplica el cambio de revisión. La UI de catálogo carece de altas, ediciones y bajas. Probar teclado, acceso, formato localizado, contraste y fallo de API. El ejemplo ARS/USD del piloto conserva su evidencia propia. |
+| 3 de 3 | **Integración y cierre.** Probar el recorrido completo, registrar evidencia sobre la revisión exacta, revisar el cambio y presentar el candidato para aprobación humana. | CI Linux para web, prueba de integración con Supabase GI y el consumidor real, resultados y pendientes explícitos. Documentar el estado de G12 y el alcance web antes de liberar desde `main` con un tag. |
 
-Prioridad sugerida: cerrar el incremento actual y realizar la integración real; diseñar Shell, DataGrid y formularios dinámicos como núcleos coordinados, construir una primera grilla de consulta y conectarla a GI-COMMON-REFERENCE. Los detalles, etapas y orden de entrega se concretarán en su planificación, sin prometer funciones ya implementadas.
+El piloto actual ya consume la API real de Reference en una prueba y usa Supabase local para branding. La entrega de E4 incorpora el diseño a una interfaz del módulo. La grilla, formularios y Shell completos tienen especificaciones propias. La revisión de licencias exige software abierto compatible con uso comercial o desarrollo propio, con cero licencias adicionales.
+
+## Diseños posteriores propuestos
+
+Cada núcleo se diseña como paquete versionado con contrato público, puntos de extensión, pruebas y un consumidor real. Los módulos declaran capacidades y dependencias. El Shell solo compone las disponibles y el backend aplica las autorizaciones aunque la interfaz oculte el acceso. Si un núcleo opcional falta, desaparecen sus accesos y el resto conserva su comportamiento. Un cambio incompatible de contrato requiere una versión mayor y una vía de migración. Los núcleos visuales usan los tokens y componentes de GI; las reglas de negocio permanecen en sus módulos.
+
+| Diseño | Núcleo | Funciones y primera entrega verificable |
+| --- | --- | --- |
+| **DESIGN-04** | **Shell** | Marco web común con inicio de sesión, sesión y selector de tenant, cabecera, página de inicio, rutas y accesos directos. Aplica marca, idioma y opciones de accesibilidad. Define dónde se integran módulos, menú, favoritos y notificaciones. Entrega: un portal que carga Países y sigue operativo sin extensiones opcionales. |
+| **DESIGN-05** | **Módulos enchufables** | Catálogo, manifiesto versionado, rutas, contribuciones, dependencias, compatibilidad y disponibilidad por plataforma. El superadmin GI habilita globalmente y por tenant; el rol del usuario restringe acciones. Auditoría y reactivación sin pérdida de datos. Entrega: activar y desactivar un módulo en dos tenants y comprobar menú, rutas directas y operaciones protegidas. |
+| **DESIGN-06** | **Menú y navegación** | Núcleo consumido por el Shell. Grupos, niveles, títulos, íconos, orden, opción activa, estado colapsado, accesibilidad con teclado y variantes para pantalla chica. Genera navegación a partir del catálogo permitido y localiza sus textos. Entrega: cambiar la presentación del menú desde una sola implementación y comprobar que las rutas y permisos se conservan. |
+| **DESIGN-07** | **GI DataGrid** | Búsqueda global y por columna, filtros simples y avanzados, filtros guardados, orden simple y múltiple, agrupación, paginación, visibilidad, reordenamiento, tamaño y fijación de columnas. Cada usuario configura sus columnas y vistas por tenant y grilla, con restauración de valores iniciales. Contemplar totalizadores, formato condicional, estados de carga/error/vacío, teclado, RTL y grandes volúmenes. Contrato de consulta por capacidades del origen y estado portable para Exportar. Entrega: Países de solo consulta, con vistas que se restauran y se mantienen aisladas por usuario y tenant. |
+| **DESIGN-08** | **Formularios dinámicos** | Campos declarativos, secciones, valores iniciales, dependencias y visibilidad condicional, validación de campo y cruzada, errores del servidor, campos de solo lectura y permisos. Componentes accesibles, focalización de errores, i18n y disposición adaptable. Entrega: formulario de filtros o detalle de Países y prueba de un formulario editable en un dominio con permisos de escritura. |
+| **DESIGN-09** | **Exportar** | Servicio común consumido por la grilla para PDF, Excel y CSV. Confirmar en la especificación si Excel necesita `.xls` legado además de `.xlsx`. Exporta únicamente columnas visibles y autorizadas, en su posición actual, con los filtros y el orden de filas de la grilla. Diferenciar página actual y todos los resultados filtrados para que el usuario sepa qué recibe. Aplicar los mismos permisos de lectura, formatos locales y límites de volumen. Entrega: comparar los tres formatos con una vista filtrada que tenga columnas ocultas y reordenadas. |
+| **DESIGN-10** | **Favoritos** | Guardar accesos a páginas o vistas, nombrar, reordenar y quitar. Alcance por usuario y tenant. Resolver cada destino según los módulos y permisos vigentes. Entrega: se conserva el favorito al desactivar un módulo, se oculta mientras no tenga acceso y se recupera al rehabilitarlo. |
+| **DESIGN-11** | **Notificaciones** | Bandeja, contador de no leídas, acciones para marcar leídas, preferencias, origen por módulo, enlaces con acceso verificado y estados del servicio. Respetar usuario, tenant y permisos de destino. Entrega: el Shell muestra eventos de módulos habilitados y abre solo destinos autorizados. |
+| **DESIGN-12** | **Personalización de marca blanca** | Interfaz común para logos, colores permitidos, variantes de tema, contraste, densidad y movimiento. Distinguir la configuración por tenant de las preferencias personales. Usa el servicio E3 para borrador, vista previa, publicación, historial, restauración y auditoría. Entrega: un administrador modifica una marca y se refleja en Shell, menú, grilla y formularios del tenant. |
+
+Secuencia propuesta: cerrar E3/E4 con Países. Luego diseñar Shell, módulos y menú como un conjunto de contratos y entregar su primera composición. Evolucionar esa pantalla con DataGrid y Exportar, añadir el primer caso de formularios dinámicos y después integrar favoritos, notificaciones y el panel completo de marca blanca. Los números identifican especificaciones y permiten implementar en paralelo lo que ya tenga contratos compatibles.
+
+Referencias visuales: [Shell WorkWithPlus](https://example.workwithplus.com/LiveDemo_Murray/com.demo.home) y [grilla WorkWithPlus](https://example.workwithplus.com/LiveDemo_Murray/com.demo.personww?3).
+
+### Diseños diferidos por decisión de José Luis
+
+| Diseño | Pendiente de DESIGN-03 | Cuándo retomarlo |
+| --- | --- | --- |
+| **DESIGN-13 — Validación nativa iOS** | E5 / G08: SwiftUI, XCTest y simulador en macOS. | Cuando se habilite el entorno Mac. La evidencia Android y Swift en Linux sigue registrada dentro de su alcance. |
+| **DESIGN-14 — Compatibilidad entre versiones publicadas** | E4 / G09: probar un consumidor instalado sobre una versión publicada anterior y comparar contratos y comportamiento con el candidato. | Cuando una segunda versión candidata pueda compararse con la primera release publicada. |
+
+G08 y G09 conservan sus resultados históricos y los pendientes diferidos.
 
 ## Reporte de ejecución
 
