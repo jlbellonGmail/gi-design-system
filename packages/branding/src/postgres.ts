@@ -9,19 +9,25 @@ const isUniqueViolation = (e: unknown) => (e as { code?: unknown } | null)?.code
 export interface SqlTx { query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{ rows: T[]; affectedRows?: number }> }
 export interface SqlClient extends SqlTx { transaction<T>(fn: (tx: SqlTx) => Promise<T>): Promise<T> }
 
+const IDENTIFIER = /^[a-z_][a-z0-9_]*$/;
+
 /**
  * `role`: database role each transaction runs as. `jwtClaims`: on Supabase, the verified claims of the end user's
  * session, set as request.jwt.claims so auth.uid() and the membership policies (migrations/supabase) apply to it.
+ * `schema`: where the branding tables live when it is not the default search_path (gi_branding in the GI core
+ * variant); set transaction-locally, so a pooled connection never keeps it.
  */
-export function postgresRepository(db: SqlClient, options: { role?: string; jwtClaims?: Record<string, unknown> } = {}): BrandingRepository {
+export function postgresRepository(db: SqlClient, options: { role?: string; jwtClaims?: Record<string, unknown>; schema?: string } = {}): BrandingRepository {
   const role = options.role ?? 'gi_branding_app';
-  if (!/^[a-z_][a-z0-9_]*$/.test(role)) throw new Error('invalid role');
+  if (!IDENTIFIER.test(role)) throw new Error('invalid role');
+  if (options.schema !== undefined && !IDENTIFIER.test(options.schema)) throw new Error('invalid schema');
   const claims = options.jwtClaims ? JSON.stringify(options.jwtClaims) : undefined;
   return {
     withTenant(tenantId, fn) {
       return db.transaction(async (q) => {
         await q.query('select set_config($1, $2, true)', ['app.tenant_id', tenantId]);
         if (claims) await q.query('select set_config($1, $2, true)', ['request.jwt.claims', claims]);
+        if (options.schema) await q.query(`set local search_path to ${options.schema}`);
         await q.query(`set local role ${role}`);
         const tx: TenantTx = {
           async saveDraft(d: Draft) {

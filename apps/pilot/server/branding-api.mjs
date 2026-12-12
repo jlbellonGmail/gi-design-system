@@ -1,10 +1,15 @@
 // Development branding API for the pilot demo. Two backends, chosen by GI_BRANDING_BACKEND:
 //  - "pglite" (default): Postgres via PGlite in process, the RLS migrations and a SIMULATED session cookie
 //    (fictitious tenant and role picked in the page). Used by the browser tests; no Docker needed.
-//  - "supabase": the LOCAL Supabase stack (scripts/supabase): real Auth sessions (password sign-in, token verified
-//    by Auth on every request, HttpOnly cookie), Postgres as role `authenticated` with the user's claims so the
-//    membership policies apply, and tenant logos in Supabase Storage under the user's own token.
+//  - "supabase": a Supabase project: real Auth sessions (password sign-in, token verified by Auth on every request,
+//    HttpOnly cookie), Postgres as role `authenticated` with the user's claims so the membership policies apply, and
+//    tenant logos in Supabase Storage under the user's own token. Two variants:
+//      · local stack (scripts/supabase): tables in public, memberships in gi_tenant_member, bucket gi-tenant-assets;
+//      · GI core (scripts/gi-core, local replica or gi-dev): GI_BRANDING_SCHEMA=gi_branding, memberships and roles
+//        from the existing core module, GI_BRANDING_BUCKET=gi-branding-assets, the pool connected as the restricted
+//        role gi_branding_api, and GI_SUPABASE_DB_CA with the CA that verifies the database certificate.
 // In both, each request runs as the session's tenant; the service and row level security enforce isolation.
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,8 +26,13 @@ async function init() {
     const { default: pg } = await import('pg');
     const cfg = { url: process.env.GI_SUPABASE_URL, publishableKey: process.env.GI_SUPABASE_PUBLISHABLE_KEY };
     if (!cfg.url || !cfg.publishableKey || !process.env.GI_SUPABASE_DB_URL) throw new Error('Supabase backend: GI_SUPABASE_URL, GI_SUPABASE_PUBLISHABLE_KEY and GI_SUPABASE_DB_URL are required (npm run demo:supabase sets them)');
-    const db = branding.supabasePgClient(new pg.Pool({ connectionString: process.env.GI_SUPABASE_DB_URL, max: 8 }));
-    return { branding, catalog, cfg, db };
+    const schema = process.env.GI_BRANDING_SCHEMA || undefined;
+    if (schema !== undefined && !/^[a-z_][a-z0-9_]*$/.test(schema)) throw new Error('GI_BRANDING_SCHEMA: invalid identifier');
+    const bucket = process.env.GI_BRANDING_BUCKET || 'gi-tenant-assets';
+    const ca = process.env.GI_SUPABASE_DB_CA;
+    const ssl = ca ? { ca: readFileSync(ca, 'utf8'), rejectUnauthorized: true, ...(process.env.GI_SUPABASE_DB_SERVERNAME ? { servername: process.env.GI_SUPABASE_DB_SERVERNAME } : {}) } : undefined;
+    const db = branding.supabasePgClient(new pg.Pool({ connectionString: process.env.GI_SUPABASE_DB_URL, max: 8, ...(ssl ? { ssl } : {}) }));
+    return { branding, catalog, cfg, db, schema, bucket };
   }
   const { PGlite } = await import('@electric-sql/pglite');
   const db = new PGlite();
@@ -59,14 +69,14 @@ async function supabaseContext(ctx, req) {
   const raw = cookie(req, 'gi_sb_at');
   if (!raw) return null;
   const token = decodeURIComponent(raw);
-  const { branding, catalog, cfg, db } = ctx;
+  const { branding, catalog, cfg, db, schema, bucket } = ctx;
   const user = await branding.supabaseUser(cfg, token);
   if (!user) return null;
-  const memberships = await branding.supabaseMemberships(db, user);
-  const chosen = cookie(req, 'gi_sb_tenant');
+  const memberships = await branding.supabaseMemberships(db, user, { schema });
+  const chosen = decodeURIComponent(cookie(req, 'gi_sb_tenant') ?? '');
   const m = memberships.find((x) => x.tenantId === chosen) ?? memberships[0];
   if (!m) return { user, memberships, actor: null };
-  const service = branding.createBrandingService({ repository: branding.postgresRepository(db, { role: 'authenticated', jwtClaims: branding.supabaseClaims(user) }), catalog, blobs: branding.supabaseStorageBlobs(cfg, token) });
+  const service = branding.createBrandingService({ repository: branding.postgresRepository(db, { role: 'authenticated', jwtClaims: branding.supabaseClaims(user), schema }), catalog, blobs: branding.supabaseStorageBlobs(cfg, token, bucket) });
   return { user, memberships, service, actor: { userId: user.email ?? user.id, tenantId: m.tenantId, roles: m.role === 'branding-admin' ? ['branding-admin'] : [] } };
 }
 

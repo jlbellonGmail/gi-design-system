@@ -1,0 +1,176 @@
+// Branding on the GI core variant (migrations/gi-core): memberships and roles from the existing core module,
+// tables in schema gi_branding, logos in the private bucket gi-branding-assets, and the API connected as the
+// restricted role gi_branding_api. Two TEST tenants and four fictitious users (scripts/gi-core/test-tenants.mjs).
+//   GI_CORE_TARGET=local  (default) disposable replica on the local Supabase stack; deploys it first. CI job "supabase".
+//   GI_CORE_TARGET=gi-dev the deployed gi-dev project (after scripts/gi-core/deploy.mjs --target gi-dev), through the
+//                         operator's Supabase CLI session; regenerates the test users' passwords.
+//   node --conditions=gi-source --test packages/branding/test/gi-core.ci.ts
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import pg from 'pg';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadCatalogFromRepo } from '@gi/theme-build';
+import { ADMIN_ROLE, BrandingError, GI_BRANDING_SCHEMA, createBrandingService, postgresRepository, supabaseClaims, supabaseMemberships, supabasePgClient, supabaseSignIn, supabaseStorageBlobs, supabaseUser, type Actor, type ThemeSpecV1 } from '@gi/branding';
+// @ts-expect-error plain ESM scripts without types
+import { deploy } from '../../../scripts/gi-core/deploy.mjs';
+// @ts-expect-error plain ESM scripts without types
+import { BUCKET, adminRunner, apiPool, secretFile } from '../../../scripts/gi-core/target.mjs';
+// @ts-expect-error plain ESM scripts without types
+import { TEST_TENANTS, seedTestTenants } from '../../../scripts/gi-core/test-tenants.mjs';
+
+const target: 'local' | 'gi-dev' = process.env.GI_CORE_TARGET === 'gi-dev' ? 'gi-dev' : 'local';
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const catalog = loadCatalogFromRepo(root);
+const A: string = TEST_TENANTS.a.id;
+const B: string = TEST_TENANTS.b.id;
+const enc = (s: string) => new TextEncoder().encode(s);
+const svg = (label: string) => enc(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 16"><title>${label}</title><rect width="16" height="16" fill="#0b62c4"/></svg>`);
+const code = async (p: Promise<unknown>) => p.then(() => 'ok', (e) => (e instanceof BrandingError ? e.code : `UNEXPECTED ${e}`));
+const spec = (tenantId: string, brand: Partial<ThemeSpecV1['brand']> = {}): ThemeSpecV1 => ({ schemaVersion: 1, tenantId, revision: 1, baseTokenVersion: catalog.tokenVersion, brand: { seedSrgb: '#0b62c4', radiusPreset: 'rounded', fontPreset: 'gi', ...brand }, defaults: { scheme: 'light', contrast: 'standard', density: 'comfortable' } } as ThemeSpecV1);
+
+let keys: { url: string; publishableKey: string };
+let pool: pg.Pool;
+let admin: { sql(text: string, o?: { write?: boolean }): Promise<any[]>; end(): Promise<void> };
+let users: { key: string; email: string; password: string }[];
+const cfg = () => ({ url: keys.url, publishableKey: keys.publishableKey });
+
+before(async () => {
+  if (target === 'local') await deploy('local');
+  await seedTestTenants(target);
+  admin = await adminRunner(target);
+  keys = (admin as unknown as { keys: typeof keys }).keys;
+  users = secretFile(target, 'test-users.json').value.users;
+  pool = apiPool(target, secretFile(target, 'branding-api.json').value.password);
+});
+after(async () => { await pool?.end(); await admin?.end(); });
+
+async function login(key: string) {
+  const u = users.find((x) => x.key === key)!;
+  const session = await supabaseSignIn(cfg(), u.email, u.password);
+  assert.ok(session, `sign-in ${key}`);
+  const user = (await supabaseUser(cfg(), session.accessToken))!;
+  const db = supabasePgClient(pool);
+  const memberships = await supabaseMemberships(db, user, { schema: GI_BRANDING_SCHEMA });
+  const service = () => createBrandingService({ repository: postgresRepository(db, { role: 'authenticated', jwtClaims: supabaseClaims(user), schema: GI_BRANDING_SCHEMA }), catalog, blobs: supabaseStorageBlobs(cfg(), session.accessToken, BUCKET) });
+  const actor = (tenantId: string, roles?: string[]): Actor => ({ userId: user.email ?? user.id, tenantId, roles: roles ?? (memberships.find((m) => m.tenantId === tenantId)?.role === ADMIN_ROLE ? [ADMIN_ROLE] : []) });
+  return { user, token: session.accessToken, memberships, service, actor };
+}
+
+test(`[G07][${target}] memberships and roles come from GI core: branding:manage makes the admin`, async () => {
+  assert.deepEqual((await login('admin.a')).memberships, [{ tenantId: A, role: 'branding-admin', name: TEST_TENANTS.a.name }]);
+  assert.deepEqual((await login('viewer.a')).memberships, [{ tenantId: A, role: 'viewer', name: TEST_TENANTS.a.name }]);
+  assert.deepEqual((await login('admin.b')).memberships, [{ tenantId: B, role: 'branding-admin', name: TEST_TENANTS.b.name }]);
+  assert.deepEqual((await login('outsider')).memberships, []);
+  assert.equal(await supabaseSignIn(cfg(), 'admin.a@e3-prueba.gi.example', 'not-the-password-123'), undefined);
+});
+
+test(`[G07][${target}] the API role has no privileges of its own: only SET ROLE authenticated`, async () => {
+  const c = await pool.connect();
+  try {
+    for (const sql of [`select 1 from ${GI_BRANDING_SCHEMA}.theme_revision limit 1`, 'select 1 from core.memberships limit 1']) {
+      await assert.rejects(c.query(sql), /permission denied/, sql);
+    }
+    // gi-dev also hosts GI-COMMON-REFERENCE; the replica has no reference schema at all.
+    await assert.rejects(c.query('select 1 from reference.country limit 1'), target === 'gi-dev' ? /permission denied/ : /permission denied|does not exist/);
+    for (const role of ['service_role', 'postgres', 'reference_owner']) await assert.rejects(c.query(`set role ${role}`), /permission denied|does not exist/, role);
+    const r = await c.query("select rolsuper, rolbypassrls, rolinherit from pg_roles where rolname = current_user");
+    assert.deepEqual(r.rows[0], { rolsuper: false, rolbypassrls: false, rolinherit: false });
+  } finally { c.release(); }
+});
+
+test(`[G07][${target}] draft, preview, publish, contrast rejection, rollback and audit; RLS refuses forged actors`, async () => {
+  const a = await login('admin.a');
+  const viewer = await login('viewer.a');
+  const b = await login('admin.b');
+  const outsider = await login('outsider');
+  const svc = a.service();
+  const start = (await svc.history(a.actor(A), A)).pointer?.activeRevision ?? null;
+  const d1 = await svc.saveDraft(a.actor(A), spec(A, { seedSrgb: '#0b62c4' }));
+  const preview = await svc.preview(a.actor(A), A, d1.draftId);
+  assert.equal(preview.ok, true);
+  assert.equal((await svc.history(a.actor(A), A)).pointer?.activeRevision ?? null, start, 'preview publishes nothing');
+  const r1 = await svc.publish(a.actor(A), A, d1.draftId, start);
+  const d2 = await svc.saveDraft(a.actor(A), spec(A, { seedSrgb: '#7a3fb0' }));
+  const r2 = await svc.publish(a.actor(A), A, d2.draftId, r1.revision);
+  assert.equal((await viewer.service().active(viewer.actor(A), A))?.revision, r2.revision);
+  // Contrast: white text on a light yellow primary fails 4.5:1 and is rejected, audited, and changes nothing.
+  const bad = await svc.saveDraft(a.actor(A), spec(A, { seedSrgb: '#ffd54d', primaryOn: { light: { tone: '300', foreground: 'light' } } } as Partial<ThemeSpecV1['brand']>));
+  assert.ok((await svc.preview(a.actor(A), A, bad.draftId)).errors.some((e) => e.code === 'CONTRAST_FAILED'));
+  assert.equal((await svc.publish(a.actor(A), A, bad.draftId, r2.revision).catch((e) => e)).code, 'COMPILE_FAILED');
+  // Restore the previous revision by pointer; a stale expectation is a conflict.
+  assert.equal(await code(svc.rollback(a.actor(A), A, r1.revision, r1.revision)), 'REVISION_CONFLICT');
+  assert.deepEqual(await svc.rollback(a.actor(A), A, r1.revision, r2.revision), { activeRevision: r1.revision, previousRevision: r2.revision });
+  assert.equal((await viewer.service().active(viewer.actor(A), A))?.revision, r1.revision);
+  const h = await svc.history(a.actor(A), A);
+  assert.deepEqual(h.audit.slice(-4).map((e) => e.action), ['draft.save', 'preview', 'publish.rejected', 'rollback']);
+  for (const action of ['draft.save', 'preview', 'publish', 'publish.rejected', 'rollback']) assert.ok(h.audit.some((e) => e.action === action), `audit ${action}`);
+  assert.ok(h.audit.every((e) => e.tenantId === A));
+  // The viewer, told by a forged actor that it is an admin: the database refuses the write.
+  await assert.rejects(viewer.service().saveDraft(viewer.actor(A, [ADMIN_ROLE]), spec(A)), /row-level security/);
+  // Tenant B's admin and an outsider, both forged as admins of A: the database shows them nothing of A.
+  for (const who of [b, outsider]) {
+    const forged = who.actor(A, [ADMIN_ROLE]);
+    assert.equal(await who.service().active(forged, A), undefined);
+    assert.deepEqual((await who.service().history(forged, A)).revisions, []);
+    assert.equal(await code(who.service().rollback(forged, A, r2.revision, r1.revision)), 'NOT_FOUND');
+  }
+  // B publishes its own brand independently; A is unchanged.
+  const bStart = (await b.service().history(b.actor(B), B)).pointer?.activeRevision ?? null;
+  const db1 = await b.service().saveDraft(b.actor(B), spec(B, { seedSrgb: '#0d7a72' }));
+  const rb = await b.service().publish(b.actor(B), B, db1.draftId, bStart);
+  assert.equal((await b.service().active(b.actor(B), B))?.manifest.tenantId, B);
+  assert.equal((await viewer.service().active(viewer.actor(A), A))?.revision, r1.revision);
+  assert.equal(await a.service().active(a.actor(B, [ADMIN_ROLE]), B), undefined, `A's admin sees nothing of B (r${rb.revision})`);
+});
+
+test(`[G07][${target}] logos: private bucket, read by members, written by branding:manage, isolated by tenant`, async () => {
+  const a = await login('admin.a');
+  const viewer = await login('viewer.a');
+  const b = await login('admin.b');
+  const logo = svg(`Logo ficticio prueba E3 ${Date.now()}`);
+  const up = await a.service().uploadAsset(a.actor(A), A, logo, 'image/svg+xml');
+  const path = `${A}/${up.assetId}.svg`;
+  assert.deepEqual(Buffer.from((await supabaseStorageBlobs(cfg(), viewer.token, BUCKET).get(A, path))!), Buffer.from(logo));
+  assert.equal(await supabaseStorageBlobs(cfg(), b.token, BUCKET).get(A, path), undefined);
+  assert.ok(!(await fetch(`${keys.url}/storage/v1/object/public/${BUCKET}/${path}`)).ok, 'the public URL serves nothing');
+  await assert.rejects(supabaseStorageBlobs(cfg(), b.token, BUCKET).put(A, 'a'.repeat(64), 'image/svg+xml', logo), /Storage upload (400|403)/);
+  await assert.rejects(supabaseStorageBlobs(cfg(), viewer.token, BUCKET).put(A, 'b'.repeat(64), 'image/svg+xml', logo), /Storage upload (400|403)/);
+  const svc = a.service();
+  const active = (await svc.history(a.actor(A), A)).pointer?.activeRevision ?? null;
+  const { draftId } = await svc.saveDraft(a.actor(A), spec(A, { displayName: 'Tenant A (prueba E3)', logoLightAssetId: up.assetId }));
+  const pub = await svc.publish(a.actor(A), A, draftId, active);
+  const entry = pub.manifest.assets!['logo/light']!;
+  assert.equal(entry.sha256, up.assetId);
+  const served = await viewer.service().revisionAsset(viewer.actor(A), A, pub.revision, entry.path);
+  assert.deepEqual(served && Buffer.from(served.content), Buffer.from(logo));
+  assert.equal(await code(b.service().saveDraft(b.actor(B), spec(B, { logoLightAssetId: up.assetId }))), 'INVALID_SPEC');
+  assert.equal(await code(b.service().revisionAsset(b.actor(B), A, pub.revision, entry.path)), 'FORBIDDEN');
+});
+
+test(`[G07][${target}] PostgREST does not expose gi_branding, anonymous or signed in`, async () => {
+  const a = await login('admin.a');
+  for (const auth of [{}, { authorization: `Bearer ${a.token}` }]) {
+    for (const table of ['theme_revision', 'theme_asset', 'gi_schema_migrations']) {
+      const r = await fetch(`${keys.url}/rest/v1/${table}?select=*`, { headers: { apikey: keys.publishableKey, 'accept-profile': GI_BRANDING_SCHEMA, ...auth } });
+      assert.ok(!r.ok, `${table} via REST profile ${GI_BRANDING_SCHEMA}: ${r.status}`);
+    }
+    const rpc = await fetch(`${keys.url}/rest/v1/rpc/my_memberships`, { method: 'POST', headers: { apikey: keys.publishableKey, 'content-profile': GI_BRANDING_SCHEMA, 'content-type': 'application/json', ...auth }, body: '{}' });
+    assert.ok(!rpc.ok, `rpc my_memberships: ${rpc.status}`);
+  }
+});
+
+test(`[G07][${target}] an inactive core membership loses access at once, and regains it when reactivated`, async () => {
+  const viewer = await login('viewer.a');
+  const before = await viewer.service().active(viewer.actor(A), A);
+  assert.ok(before);
+  const subject = viewer.user.id;
+  const toggle = (active: boolean) => admin.sql(`update core.memberships set active = ${active} where tenant_id = '${A}' and user_id = (select id from core.user_profiles where external_subject = '${subject}')`, { write: true });
+  await toggle(false);
+  try {
+    const again = await login('viewer.a');
+    assert.deepEqual(again.memberships, []);
+    assert.equal(await again.service().active(again.actor(A, []), A), undefined);
+  } finally { await toggle(true); }
+  assert.equal((await (await login('viewer.a')).service().active(viewer.actor(A), A))?.revision, before.revision);
+});

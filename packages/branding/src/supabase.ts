@@ -31,12 +31,23 @@ export async function supabaseSignIn(cfg: SupabaseConfig, email: string, passwor
 /** Claims for request.jwt.claims: what auth.uid() and the policies read. Built only from a verified user. */
 export const supabaseClaims = (u: SupabaseUser) => ({ sub: u.id, role: 'authenticated', ...(u.email ? { email: u.email } : {}) });
 
-/** The user's tenant memberships, read under row level security as that user. */
-export async function supabaseMemberships(db: SqlClient, u: SupabaseUser): Promise<{ tenantId: string; role: 'branding-admin' | 'viewer' }[]> {
+export interface Membership { tenantId: string; role: 'branding-admin' | 'viewer'; name?: string }
+
+/**
+ * The user's tenant memberships, read under row level security as that user. Without `schema`, from
+ * gi_tenant_member (migrations/supabase); with it, from `<schema>.my_memberships()`, which derives them from the
+ * existing GI core module (migrations/gi-core) and also gives the tenant's display name.
+ */
+export async function supabaseMemberships(db: SqlClient, u: SupabaseUser, options: { schema?: string } = {}): Promise<Membership[]> {
+  if (options.schema !== undefined && !/^[a-z_][a-z0-9_]*$/.test(options.schema)) throw new Error('invalid schema');
   return db.transaction(async (q) => {
     await q.query('select set_config($1, $2, true)', ['request.jwt.claims', JSON.stringify(supabaseClaims(u))]);
     await q.query('set local role authenticated');
-    const r = await q.query<{ tenant_id: string; role: 'branding-admin' | 'viewer' }>('select tenant_id, role from gi_tenant_member order by tenant_id');
+    if (options.schema) {
+      const r = await q.query<{ tenant_id: string; role: Membership['role']; tenant_name: string }>(`select tenant_id, role, tenant_name from ${options.schema}.my_memberships()`);
+      return r.rows.map((x) => ({ tenantId: x.tenant_id, role: x.role, name: x.tenant_name }));
+    }
+    const r = await q.query<{ tenant_id: string; role: Membership['role'] }>('select tenant_id, role from gi_tenant_member order by tenant_id');
     return r.rows.map((x) => ({ tenantId: x.tenant_id, role: x.role }));
   });
 }

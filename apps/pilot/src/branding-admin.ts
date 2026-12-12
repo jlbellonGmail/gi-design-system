@@ -74,7 +74,8 @@ async function showSupabaseSession() {
   $('login-form').hidden = true; $('account-form').hidden = false;
   tokenVersion = s.tokenVersion;
   const sel = $<HTMLSelectElement>('account-tenant');
-  sel.innerHTML = s.memberships.map((m: { tenantId: string; role: string }) => `<option value="${esc(m.tenantId)}">${esc(m.tenantId)} — ${m.role === 'branding-admin' ? 'administrador de marca' : 'lector'}</option>`).join('');
+  // GI core memberships carry the tenant's display name; the local variant only has the id.
+  sel.innerHTML = s.memberships.map((m: { tenantId: string; role: string; name?: string }) => `<option value="${esc(m.tenantId)}">${esc(m.name ?? m.tenantId)} — ${m.role === 'branding-admin' ? 'administrador de marca' : 'lector'}</option>`).join('');
   if (!s.tenantId) { $('result').textContent = `${s.email}: sin membresía en ningún tenant.`; return; }
   tenantId = s.tenantId;
   sel.value = tenantId;

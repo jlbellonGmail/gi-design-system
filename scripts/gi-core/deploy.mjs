@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+// Deploys the GI core variant of branding: schema gi_branding with the base migrations, the core membership
+// policies, the private logo bucket and the restricted API role. Idempotent (records applied files in
+// gi_branding.gi_schema_migrations); each file runs in its own transaction.
+//   node scripts/gi-core/deploy.mjs --target local     disposable replica on the local Supabase stack (core replica first)
+//   node scripts/gi-core/deploy.mjs --target gi-dev    the gi-dev project, through the operator's Supabase CLI session
+//   add --plan to print what would be applied without changing anything
+// Reverse: node scripts/gi-core/undeploy.mjs --target <t>.
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { GI_CORE_MIGRATIONS_DIR, MIGRATIONS_DIR } from '@gi/branding';
+import { root } from '../supabase/status.mjs';
+import { API_ROLE, SCHEMA, adminRunner, parseTarget, secretFile } from './target.mjs';
+
+const files = (dir, prefix) => readdirSync(dir).filter((f) => /^\d{3}_.+\.sql$/.test(f)).sort().map((f) => ({ name: prefix + f, sql: readFileSync(join(dir, f), 'utf8') }));
+export const MIGRATIONS = [...files(MIGRATIONS_DIR, ''), ...files(GI_CORE_MIGRATIONS_DIR, 'gi-core/')];
+const q = (s) => `'${s.replace(/'/g, "''")}'`;
+
+export async function deploy(target, { plan = false } = {}) {
+  const db = await adminRunner(target);
+  try {
+    if (target === 'local') await db.sql(readFileSync(join(root, 'packages/branding/test/fixtures/gi-core-replica.sql'), 'utf8'), { write: true });
+    const [{ j: state }] = await db.sql(`select json_build_object(
+      'core', (select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'core' and c.relname in ('tenants','user_profiles','memberships','roles','membership_roles','permissions')),
+      'recorded', to_regclass('${SCHEMA}.gi_schema_migrations') is not null) as j`);
+    state.applied = state.recorded ? (await db.sql(`select coalesce(json_agg(name order by name), '[]'::json) as j from ${SCHEMA}.gi_schema_migrations`))[0].j : [];
+    if (Number(state.core) !== 6) throw new Error(`${target}: the GI core module tables are missing (found ${state.core} of 6); deploy core first`);
+    const pending = MIGRATIONS.filter((m) => !state.applied.includes(m.name));
+    if (plan) return { applied: [], pending: pending.map((m) => m.name) };
+    for (const m of pending) {
+      // One transaction per file: schema, search_path and the migration record commit together or not at all.
+      await db.sql(`begin;
+create schema if not exists ${SCHEMA};
+set local search_path to ${SCHEMA}, public;
+create table if not exists ${SCHEMA}.gi_schema_migrations (name text primary key, applied_at timestamptz not null default now());
+${m.sql}
+insert into ${SCHEMA}.gi_schema_migrations (name) values (${q(m.name)});
+commit;`, { write: true });
+    }
+    // The API role logs in with a password generated here; re-deploying keeps it (rotate with --rotate-api-password).
+    const rotate = process.argv.includes('--rotate-api-password');
+    let secret = secretFile(target, 'branding-api.json', () => ({ role: API_ROLE, password: randomBytes(24).toString('base64url') }));
+    if (rotate) { const { writeSecret } = await import('./target.mjs'); secret = writeSecret(target, 'branding-api.json', { role: API_ROLE, password: randomBytes(24).toString('base64url') }); }
+    const [{ j: login }] = await db.sql(`select json_build_object('login', rolcanlogin) as j from pg_roles where rolname = '${API_ROLE}'`);
+    if (!login.login || rotate || pending.some((m) => m.name.endsWith('_api_role.sql'))) {
+      await db.sql(`alter role ${API_ROLE} with login password ${q(secret.value.password)};`, { write: true });
+    }
+    return { applied: pending.map((m) => m.name), pending: [], secretFile: secret.file, apiDbUrl: (p) => db.apiDbUrl(p) };
+  } finally { await db.end(); }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
+  const target = parseTarget(process.argv);
+  if (target === 'gi-dev' && process.argv.includes('--pin-ca')) {
+    const { pinGiDevCa } = await import('./target.mjs');
+    const ca = await pinGiDevCa();
+    console.log(`CA raíz fijada: ${ca.subject}\n  SHA-256 ${ca.fingerprint256}, vence ${ca.validTo}\n  ${ca.file}`);
+    process.exit(0);
+  }
+  const plan = process.argv.includes('--plan');
+  const r = await deploy(target, { plan });
+  if (plan) console.log(`${target}: ${r.pending.length ? `pendientes ${r.pending.join(', ')}` : 'nada pendiente'}`);
+  else {
+    console.log(`${target}: ${r.applied.length ? `aplicadas ${r.applied.join(', ')}` : 'ya estaba al día'}`);
+    console.log(`rol ${API_ROLE}: contraseña en ${r.secretFile} (local, fuera del repositorio)`);
+  }
+}

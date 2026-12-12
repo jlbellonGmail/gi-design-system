@@ -8,6 +8,12 @@ export interface MigrationClient { exec(sql: string): Promise<unknown>; query<T 
 export const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 /** The Supabase variant (auth membership policies and Storage), applied after the base set on Supabase only. */
 export const SUPABASE_MIGRATIONS_DIR = join(MIGRATIONS_DIR, 'supabase');
+/**
+ * The GI core variant (Supabase gi-dev): applied after the base set, both inside GI_BRANDING_SCHEMA (the caller sets
+ * search_path to it), with memberships and roles read from the existing core module instead of gi_tenant_member.
+ */
+export const GI_CORE_MIGRATIONS_DIR = join(MIGRATIONS_DIR, 'gi-core');
+export const GI_BRANDING_SCHEMA = 'gi_branding';
 
 /** `prefix` namespaces the recorded names of a second set (for example 'supabase/'). */
 export async function applyMigrations(db: MigrationClient, dir = MIGRATIONS_DIR, prefix = ''): Promise<string[]> {
