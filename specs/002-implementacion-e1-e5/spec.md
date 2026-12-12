@@ -1,6 +1,6 @@
 # 002 — Implementación E1–E5 (alcance completo del PR #1)
 
-Status: implemented — validation incomplete: the local browser gates (G05, G06, G07) are not green on the reference workstation; see «Estado de los criterios».
+Status: implemented — G05, G06 and G07 accepted on CI Linux by human decision (12/12/2026); the local workstation results stay FAIL and recorded. Pending: final review and human approval; see «Estado de los criterios».
 
 ## Contexto y objetivo
 
@@ -72,8 +72,23 @@ Restricciones del mandato:
 - CI del PR en verde en los cinco jobs.
 - Revisión independiente aislada del alcance completo contra `develop`.
 
-### Estado de los criterios (11/12/2026, sin maquillar)
+### Decisión humana sobre el entorno de las pruebas web (12/12/2026)
 
-- **No cumplido en local:** `node scripts/gates/run.mjs` sobre `1e2babb` dio G05 FAIL (54/55) y G07 FAIL (39/40), las dos fallas en WebKit; además, las dos corridas de `npx playwright test` en `sdd review validate` fallaron (4 y 3 pruebas). Todas las fallas son timeouts y cada corrida falla en pruebas distintas. La estación de referencia (Windows) tiene pausas de loopback medidas con una sonda ajena al código: `acceptance/evidence/environment-loopback.json` correlaciona cada falla con las pausas de esa ventana. La correlación es evidencia de causa ambiental, no un PASS: el criterio sigue abierto hasta tener una corrida local verde en una estación sin esas pausas.
-- **Cumplido en CI (Linux):** el job de navegadores pasa los tres motores sin fallas sobre los commits de este PR (por ejemplo, el run 48824509457 sobre `1e2babb`: 119 PASS, 7 omitidas y 0 fallas). El resultado de CI de la revisión revisada se consulta en el PR, porque no puede estar dentro de su propio commit.
+José Luis autorizó usar el CI Linux (GitHub Actions, `.github/workflows/ci.yml`) como entorno de aceptación de las pruebas web de este candidato (G05, G06 y G07), en lugar de exigir una corrida verde en la estación Windows con pausas de loopback documentadas. Alcance exacto de la decisión:
+
+- Cambia **dónde** se ejecutan las pruebas web que acreditan G05–G07, no **qué** se exige: los escenarios obligatorios y la regla de omisiones son los mismos del runner local (`scripts/gates/criteria.mjs`, compartido por `run.mjs` y `ci-acceptance.mjs`).
+- No aprueba el PR, la release, iOS ni los escenarios omitidos. No cambia otros criterios de aceptación.
+- Los resultados locales FAIL y su evidencia ambiental se conservan tal como se registraron.
+
+Verificación de la evidencia de CI: `node scripts/gates/ci-acceptance.mjs --run <id> [--sha <rev>]`. Exige un run `push` del commit exacto (un run `pull_request` prueba un commit de merge), todos los jobs del workflow en verde, que cada job haya hecho checkout de ese commit, los comandos requeridos en el workflow de ese commit, Playwright con `retries: 0` en los tres navegadores y un reporte JSON que nombre el commit y el run; luego juzga G05–G07 con los criterios compartidos. Controles negativos comprobados: un run `pull_request` y un SHA distinto dan FAIL.
+
+### Estado de los criterios (11/12/2026, actualizado el 12/12/2026, sin maquillar)
+
+- **Cumplido en CI (Linux), entorno de aceptación aceptado:** run 48867320159 (`push`, commit `4a318a5`, que difiere de `79f8e5b` solo en `reviews.jsonl`): cinco jobs en verde; Node 372/372, Supabase 3/3, PostgreSQL 16 1/1; Playwright 119 PASS, 7 omitidas, 0 fallas, 0 inestables. G05 PASS (55/55), G06 PASS (39 PASS y 2 omisiones de forced colors), G07 PASS (40/40). Evidencia: `acceptance/evidence/ci-acceptance-48867320159.json`. La evidencia del commit final no puede estar dentro de ese commit: se verifica con el mismo comando y queda en el registro de validaciones de la revisión formal.
+- **Omisiones (7) y lo que no acreditan:**
+  - forced colors en Firefox y WebKit (2): solo Chromium emula `forced-colors`. El escenario pasa en Chromium; en Firefox y WebKit **no está verificado**.
+  - G10 en Firefox y WebKit (2): el presupuesto de rendimiento se mide una vez, en Chromium. No es un escenario de G05–G07.
+  - `[REF]` en los tres navegadores (3): CI no levanta GI-COMMON-REFERENCE. No es un escenario de gate; el consumidor y el proxy se prueban en los tres navegadores con la API simulada. CI **no acredita** la integración con el servicio real.
+- **No cumplido en local (se conserva):** `node scripts/gates/run.mjs` sobre `1e2babb` dio G05 FAIL (54/55) y G07 FAIL (39/40), las dos fallas en WebKit; además, las dos corridas de `npx playwright test` en `sdd review validate` fallaron (4 y 3 pruebas). Todas las fallas son timeouts y cada corrida falla en pruebas distintas. La estación de referencia (Windows) tiene pausas de loopback medidas con una sonda ajena al código: `acceptance/evidence/environment-loopback.json` correlaciona cada falla con las pausas de esa ventana. La correlación es evidencia de causa ambiental, no un PASS. Estos resultados no se reescriben; la decisión del 12/12/2026 traslada la aceptación de las pruebas web al CI.
+- **CI del PR:** run 48867331241 (`pull_request`, commit de merge con `develop`). El intento 1 falló en el job `postgres` al descargar `postgres:16` de Docker Hub (timeout de red, antes de las pruebas); se reintentaron solo los jobs fallidos y el intento 2 dejó los cinco jobs en verde.
 - **Cumplidos:** Node 372/372, G01–G04, G10, G11, `supabase.ci.ts` (3/3), `postgres-real.ci.ts` (job `postgres`) y G08 con iOS BLOCKED. G09 PARTIAL y G12 BLOCKED por los motivos declarados.

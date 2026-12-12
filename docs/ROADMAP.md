@@ -1,6 +1,6 @@
 # Roadmap y seguimiento
 
-Fuente única del estado del proyecto. Las seis etapas E0–E5 provienen de la sección 17 de [DESIGN-03](design/DESIGN-03.md), con su numeración original y sin cambios de alcance. Actualizado: 11/12/2026.
+Fuente única del estado del proyecto. Las seis etapas E0–E5 provienen de la sección 17 de [DESIGN-03](design/DESIGN-03.md), con su numeración original y sin cambios de alcance. Actualizado: 12/12/2026.
 
 Estados: **Hecha** (la salida verificable de DESIGN-03 tiene evidencia ejecutada), **Parcial** (lo implementado tiene evidencia y falta una parte del alcance), **Bloqueada** (falta un acceso, un entorno o una decisión externa). Ninguna etapa se declara cerrada mientras tenga integración o validación pendiente.
 
@@ -11,7 +11,7 @@ Estados: **Hecha** (la salida verificable de DESIGN-03 tiene evidencia ejecutada
 | Etapa actual | **Etapa 6 de 6 — E5 nativo**, con E3 y E4 parciales. Implementación completa en `milestone/e1-e5-implementacion`; PR #1 en borrador hacia `develop`, sin fusionar. |
 | Hechas | E0, E1 y E2 (3 de 6). |
 | Parciales | E3 (falta el backend GI existente), E4 (falta un módulo GI real y una versión previa publicada), E5 (falta validar iOS/SwiftUI en un Mac). |
-| Próximo paso | Revisión independiente formal de todo el alcance del PR (spec 002, base `develop`) y, después, revisión humana final del PR #1. El veredicto y la revisión cubierta quedan en `specs/002-implementacion-e1-e5/reviews.jsonl`. |
+| Próximo paso | Revisión humana final del PR #1 (aprobación, fusión a `develop` y release son decisiones humanas). Las revisiones formales, con su veredicto y la revisión cubierta, están en `specs/002-implementacion-e1-e5/reviews.jsonl`. |
 | Bloqueos reales | Acceso a un módulo GI y al backend GI (Supabase de GI en la nube); un Mac autorizado; un release de AI-NATIVE que admita `develop` como rama de integración. |
 | Último commit de referencia | Se consulta con `git log -1`; no se copia aquí para no desactualizarlo. |
 
@@ -103,6 +103,24 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
 
 Modo que no modifica la evidencia: `node scripts/gates/isolated.mjs <comando>` ejecuta cualquier paso (por ejemplo `node scripts/gates/isolated.mjs node scripts/native/run.mjs`) con `GI_EVIDENCE_DIR` en un directorio temporal. Sirve para verificar sin cambiar la revisión que `sdd review validate` evalúa.
 
+### Entorno de aceptación de las pruebas web (decisión humana del 12/12/2026)
+
+José Luis autorizó usar el CI Linux como entorno de aceptación de las pruebas web de este candidato (G05, G06 y G07), en lugar de exigir una corrida verde en la estación Windows con pausas de loopback. La decisión no aprueba el PR, la release, iOS ni los escenarios omitidos, y no cambia otros criterios. Detalle y alcance: spec 002, «Decisión humana sobre el entorno de las pruebas web».
+
+`node scripts/gates/ci-acceptance.mjs --run <id> [--sha <rev>]` verifica el run antes de usarlo y juzga G05–G07 con los mismos criterios que el runner local (`scripts/gates/criteria.mjs`): run `push` del commit exacto, todos los jobs en verde, checkout de ese commit en cada job, comandos requeridos en el workflow de ese commit, Playwright con `retries: 0` en los tres navegadores y reporte que nombra commit y run. Un run `pull_request` (prueba un commit de merge) o un SHA distinto dan FAIL.
+
+| Gate | CI Linux, run 48867320159 sobre `4a318a5` | Corrida local sobre `1e2babb` (se conserva) |
+| --- | --- | --- |
+| G05 | PASS (55/55; 7 escenarios: 6 en los tres navegadores y precedencia de preferencias en Node) | FAIL (54/55, timeout en WebKit) |
+| G06 | PASS (39 PASS; forced colors solo en Chromium, 2 omisiones) | PASS |
+| G07 | PASS (40/40; 10 escenarios, incluidos RLS en Node y aislamiento en los tres navegadores) | FAIL (39/40, timeout en WebKit) |
+
+El mismo run: cinco jobs en verde, Node 372/372, Supabase 3/3, PostgreSQL 16 1/1 y Playwright 119 PASS, 7 omitidas, 0 fallas, 0 inestables. Evidencia: `acceptance/evidence/ci-acceptance-48867320159.json`. `4a318a5` difiere de `79f8e5b` solo en `reviews.jsonl`. El run del PR (48867331241, commit de merge con `develop`) falló en el intento 1 al descargar `postgres:16` de Docker Hub, antes de las pruebas; con solo los jobs fallidos reintentados, el intento 2 dejó los cinco jobs en verde.
+
+Lo que las omisiones **no** acreditan: forced colors en Firefox y WebKit (no la emulan); G10 fuera de Chromium; y la integración con el servicio GI-COMMON-REFERENCE real (`[REF]`), que CI no levanta.
+
+### Corrida local
+
 Resultado de cierre del candidato `1e2babb`, registrado en `acceptance/evidence/gates.json` (Windows 11, Node 26.12.1, árbol limpio): 372 pruebas de Node en PASS; navegadores, 126 pruebas: 117 PASS, 7 omitidas y 2 fallas.
 
 | Gate | Corrida local | Motivo cuando no es PASS |
@@ -148,8 +166,8 @@ Dos corridas anteriores sobre el mismo commit, con más carga (stack Supabase y 
 | Perfil Node de AI-NATIVE | Decisión | En v4.0.2 ningún perfil declara `productTestCommand` para Node/TypeScript; el control `product` del L3 da NOT_APPLICABLE y las pruebas corren en el CI propio. |
 | Registro HITL formal de la adopción | — | La aprobación humana fue una autorización explícita, no un evento de AI-NATIVE. |
 | Licencias | Continuo | G11 verifica las versiones distribuidas. Herramientas de desarrollo nuevas: supabase 3.5.0 (MIT), Gradle 8.11.1 (Apache-2.0), Temurin 21 (GPLv2+CE), AGP/Compose/AndroidX (Apache-2.0); ninguna se distribuye con los paquetes. |
-| Pausas del loopback local (Windows) | Entorno | Bajo carga, el loopback de esta estación se detiene en escalones de unos 10 s (hasta 80 s), y un servidor de control ajeno se detiene a la vez. Hay filtrado de red local activo (Norton Firewall y VPN); la causa no está confirmada y no se modifica software de seguridad del usuario. Deja 1 a 9 fallas por timeout según la corrida. No se agregan reintentos que lo oculten; CI (Linux) no lo presenta. Para cerrar G05 y G07 en local hace falta una estación sin esas pausas. |
-| Lectura del veredicto en AI-NATIVE v4.0.2 | — | `sdd review record` toma el veredicto de la primera línea `VERDICT:` aunque siga texto. El 11/12 una respuesta CHANGES_REQUESTED que empezaba con «VERDICT: APPROVED no se puede emitir…» quedó registrada como APPROVED. Ese registro falso no se versionó: se retiró antes de cualquier commit, con copia como constancia, y la revisión se repitió. Hay que informarlo aguas arriba; no se modifica AI-NATIVE. |
+| Pausas del loopback local (Windows) | Entorno | Bajo carga, el loopback de esta estación se detiene en escalones de unos 10 s (hasta 80 s), y un servidor de control ajeno se detiene a la vez. Hay filtrado de red local activo (Norton Firewall y VPN); la causa no está confirmada y no se modifica software de seguridad del usuario. Deja 1 a 9 fallas por timeout según la corrida. No se agregan reintentos que lo oculten; CI (Linux) no lo presenta. Por decisión humana del 12/12/2026 las pruebas web se aceptan en CI Linux; los FAIL locales se conservan y la causa sigue sin resolver en la estación. |
+| Lectura del veredicto en AI-NATIVE v4.0.2 | Informar a AI-NATIVE | Defecto: `sdd review record` toma como veredicto la primera palabra que sigue a la primera línea `VERDICT:`, aunque la frase la niegue. Reproducción observada el 11/12/2026: una respuesta del revisor que pedía cambios y empezaba con «VERDICT: APPROVED no se puede emitir…» quedó registrada y atestada como APPROVED. Esperado: aceptar solo una línea exacta (`VERDICT: APPROVED`, `VERDICT: CHANGES_REQUESTED` o `VERDICT: BLOCKED`, sin texto adicional) y rechazar el registro si no la hay. Mitigación en este repo, sin modificar AI-NATIVE: el registro falso no se versionó (se retiró antes de cualquier commit, con copia como constancia); antes de cada `record` se comprueba que la primera línea del revisor sea exactamente una de esas tres, y después, que el veredicto registrado coincida con ella. |
 | AI-NATIVE v4.1.0 | — | Solo como release estable verificada. |
 
 ## Reporte de ejecución

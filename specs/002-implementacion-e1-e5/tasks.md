@@ -4,16 +4,18 @@
   - Done when: G01–G04 en PASS en `scripts/gates/run.mjs`.
 - [x] **T2. Paleta aprobada y borde accesible de la acción principal.** RF-4
   - Done when: spec 001 aprobada; los pares `sys.color.action.primary.border` pasan en las tres marcas y cuatro contextos; la prueba E2E de acción peligrosa mide 3:1 del borde.
-- [!] **T3. Motor web y SSR.** RF-5, RF-6
-  - Done when: G05 y G07 en PASS en Chromium, Firefox y WebKit. Bloqueada en local: pasa en CI (Linux); en la estación Windows, timeouts por pausas de loopback medidas (`acceptance/evidence/environment-loopback.json`). Requiere una estación local sin pausas.
+- [x] **T3. Motor web y SSR.** RF-5, RF-6
+  - Done when: G05 y G07 en PASS en Chromium, Firefox y WebKit.
+  - Cumplida en CI Linux, entorno de aceptación aceptado por decisión humana del 12/12/2026 (spec, «Decisión humana…»): run 48867320159, G05 55/55 y G07 40/40 (`acceptance/evidence/ci-acceptance-48867320159.json`). En la estación Windows sigue registrada como FAIL por timeouts con pausas de loopback medidas (`acceptance/evidence/environment-loopback.json`); ese resultado no se reescribe.
 - [x] **T4. Branding con RLS y concurrencia real.** RF-7
   - Done when: pruebas de `branding.test.ts` y `postgres-real.ci.ts` en PASS.
 - [x] **T5. Supabase Auth, RLS por membresía y Storage.** RF-8, RF-9
   - Done when: `supabase.ci.ts` (3 pruebas) en PASS localmente y en el job `supabase` del CI.
 - [x] **T6. Logos por tenant de punta a punta.** RF-9, RF-10
   - Done when: prueba G07 de logos (servicio, PGlite y navegador) y `loadAsset` en PASS.
-- [!] **T7. Piloto accesible, traducido y explicado.** RF-11, RF-12, RF-13, RF-14
-  - Done when: G06 en PASS con los escenarios de acción peligrosa, idioma y movimiento. Bloqueada en local: G06 pasó en la corrida de gates registrada y en CI, pero falló por timeout en las dos corridas de `sdd review validate`. Misma causa y mismo requisito que T3.
+- [x] **T7. Piloto accesible, traducido y explicado.** RF-11, RF-12, RF-13, RF-14
+  - Done when: G06 en PASS con los escenarios de acción peligrosa, idioma y movimiento.
+  - Cumplida en CI Linux por la misma decisión: run 48867320159, G06 con los nueve escenarios en PASS (39 PASS; forced colors solo en Chromium, omitida en Firefox y WebKit porque no la emulan, y por eso no verificada en esos motores). En local, G06 pasó en la corrida de gates registrada y falló por timeout en las dos corridas de `sdd review validate`; esos resultados se conservan.
 - [x] **T8. Consumidor real de GI-COMMON-REFERENCE.** RF-15
   - Done when: la prueba del proxy (G07) pasa siempre y la prueba [REF] pasa con el servicio levantado.
 - [x] **T9. Adaptadores nativos y Compose en emulador.** RF-16, RF-17
