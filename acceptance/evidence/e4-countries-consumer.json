@@ -59,9 +59,27 @@
       "commit": "c7c6706 (local, Windows)"
     },
     {
-      "check": "node scripts/demo/countries.mjs",
+      "check": "npm run demo:countries / demo:countries:stop (inicio y cierre ordenados)",
       "result": "PASS",
-      "detail": "URL http://127.0.0.1:4180/countries/; 249 países; admin.a ve la revisión publicada de su tenant"
+      "date": "2026-12-13",
+      "platform": "Windows 11",
+      "cycles": [
+        {
+          "case": "la demo inicia Reference, branding y pantalla",
+          "start": "82 s, devuelve http://127.0.0.1:4180/countries/; Reference reutilizó los datos del contenedor (release NO-OP, INTEGRO)",
+          "during": "[REAL] 4/4 contra los servicios de la demo",
+          "stop": "Países, branding y Reference en orden inverso; Reference se detiene en orden y su contenedor queda detenido (exit 0), no borrado; puertos 4180, 4174, 55480 y 55432 libres; sin procesos huérfanos"
+        },
+        {
+          "case": "Reference ya activa fuera de la demo",
+          "start": "reutiliza Reference; un segundo start informa que ya está iniciada",
+          "stop": "detiene solo branding y pantalla; Reference sigue respondiendo (200)"
+        },
+        {
+          "case": "stop sin demo iniciada",
+          "stop": "no detiene nada y sale con 0"
+        }
+      ]
     }
   ],
   "ca3": "admin.b ve la revisión activa de B; se publica una nueva y la pantalla la muestra al recargar; viewer.a conserva la marca de A y recibe 403 al tema de B; rollback a la revisión previa y la pantalla vuelve a ella; el catálogo no cambia",

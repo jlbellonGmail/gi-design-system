@@ -95,11 +95,29 @@
     "escritura cruzada directa en la base rechazada por RLS"
   ],
   "notCovered": [
-    "despliegue con un rol acotado: se usó la sesión del CLI del operador (decisión humana)",
+    "despliegue con un rol acotado: no es aplicable en Supabase alojado (ver deployRoleAnalysis); se usó la sesión autorizada del CLI del operador. Decisión humana: aceptar ese canal o pasarlo a CI con un token de acceso del operador",
     "despliegue productivo de la API de branding (corre como servidor de desarrollo local hacia gi-dev)",
     "rotación programada de la contraseña del rol de API (manual: deploy.mjs --rotate-api-password)",
-    "riesgo residual: con la contraseña de gi_branding_api se puede SET ROLE authenticated con claims arbitrarios y actuar como cualquier usuario de gi-dev ante políticas basadas en auth.uid() (misma superficie que PostgREST); mitigado por secreto con ACL, rotación y Auth verificando cada token",
-    "huella de la CA comparada por el operador con el panel de Supabase: pendiente (TOFU)"
+    "riesgo residual: con la contraseña de gi_branding_api se puede SET ROLE authenticated con claims arbitrarios y actuar como cualquier usuario de gi-dev ante políticas basadas en auth.uid() (misma superficie que PostgREST); mitigado por secreto con ACL, rotación y Auth verificando cada token"
   ],
-  "deploymentSession": "migraciones aplicadas con la sesión autorizada del CLI de Supabase del operador (no con un rol de despliegue acotado)"
+  "deploymentSession": "migraciones aplicadas con la sesión autorizada del CLI de Supabase del operador (no con un rol de despliegue acotado)",
+  "caVerification": {
+    "date": "2026-12-13",
+    "method": "segundo canal, independiente del handshake TLS con el que se fijó (TOFU): descarga pública de Supabase",
+    "source": "https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt",
+    "subject": "C=US, ST=Delware, L=New Castle, O=Supabase Inc, CN=Supabase Root 2021 CA",
+    "notAfter": "2031-04-26T10:56:53Z",
+    "sha256Fingerprint": "80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA",
+    "result": "PASS: la CA fijada en ~/.gi/gi-dev/supabase-root-ca.pem y la descargada tienen la misma huella SHA-256"
+  },
+  "deployRoleAnalysis": {
+    "date": "2026-12-13",
+    "observed": "réplica local de Supabase (misma imagen que el alojado): storage.objects pertenece a supabase_storage_admin; postgres no es superusuario ni miembro de supabase_storage_admin; core pertenece a postgres",
+    "requires": [
+      "CREATE ROLE y GRANT authenticated (003_api_role.sql)",
+      "CREATE POLICY sobre storage.objects e INSERT en storage.buckets (002_storage.sql), reservado al dueño supabase_storage_admin",
+      "CREATE SCHEMA, funciones y políticas sobre tablas de core (001_core_membership.sql)"
+    ],
+    "conclusion": "un rol de base de datos acotado no puede aplicar estas migraciones en Supabase alojado; solo las aplica la API de administración (supabase db query --remote) con la sesión o un token de acceso del operador. La decisión pendiente es el canal: sesión del CLI del operador (actual, con --plan, contract-check y undeploy) o CI con un token de acceso del operador guardado como secreto."
+  }
 }
