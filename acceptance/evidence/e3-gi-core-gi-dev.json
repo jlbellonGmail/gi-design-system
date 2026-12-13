@@ -55,12 +55,12 @@
       "failed": 0
     },
     {
-      "check": "CI job supabase, gi-core.ci.ts versión de 6 pruebas",
+      "check": "CI job supabase, gi-core.ci.ts (Linux)",
       "result": "PASS",
-      "tests": 6,
+      "tests": 7,
       "failed": 0,
-      "run": "49042588676",
-      "commit": "e509f72"
+      "run": "49060887641",
+      "commit": "33ed6d6"
     },
     {
       "check": "scripts/gi-core/contract-check.mjs (réplica = gi-dev, solo lectura)",

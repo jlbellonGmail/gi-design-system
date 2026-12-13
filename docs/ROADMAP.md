@@ -33,7 +33,7 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
 | 2 | E1 — contrato y build | Matriz normativa completa en PASS + build reproducible + cuatro temas GI accesibles. | Hecha | — |
 | 3 | E2 — motor web | Dos marcas simultáneas, cuatro contextos de color y pruebas de aislamiento/cambio/fallo. | Hecha | — |
 | 4 | E3 — branding | Aislamiento por tenant y publicación accesible, atómica y auditable, en backend existente. | Parcial | Desplegada y probada en Supabase **gi-dev** con membresías de core: 7/7 en gi-dev y 7/7 en la réplica descartable ([evidencia](../acceptance/evidence/e3-gi-core-gi-dev.json)). Faltan el rol de despliegue acotado (hoy se usa la sesión autorizada del CLI del operador) y el alojamiento productivo de la API. |
-| 5 | E4 — consumidor piloto | Consumo del paquete real, accesibilidad y compatibilidad con versión previa, en un módulo GI. | Parcial | Módulo GI real hecho: pantalla de Países de GI-COMMON-REFERENCE con el artefacto instalado, `[REAL]` 4/4 y `[SIMULADO]` 27/27 en tres navegadores ([evidencia](../acceptance/evidence/e4-countries-consumer.json)). Falta solo la versión previa publicada (G09), diferida a DESIGN-14. |
+| 5 | E4 — consumidor piloto | Consumo del paquete real, accesibilidad y compatibilidad con versión previa, en un módulo GI. | Parcial | Módulo GI real hecho: pantalla de Países de GI-COMMON-REFERENCE con el artefacto instalado, `[REAL]` 4/4 y `[SIMULADO]` 41/42 en tres navegadores (1 omisión declarada de axe en Firefox) ([evidencia](../acceptance/evidence/e4-countries-consumer.json)). Falta solo la versión previa publicada (G09), diferida a DESIGN-14. |
 | 6 | E5 — nativo | Build/test en su entorno y declaración honesta de capacidades. | Parcial | Kotlin, Swift (Linux) y Compose en emulador Android verificados. iOS/SwiftUI preparado y **sin validar**: requiere un Mac autorizado. |
 
 ## Evidencia por etapa
@@ -83,7 +83,7 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
     - PostgREST cerrado;
     - membresía, tenant, perfil o rol inactivos en core: revocación inmediata y restauración;
     - escritura cruzada directa en la base (tenant de la fila distinto del de la sesión, o tenant ajeno): rechazada por RLS.
-  - Resultados: 7/7 en `local` y 7/7 en `gi-dev` (12/12/2026). En CI, el job `supabase` ejecutó la versión de 6 pruebas con 6/6 (run 49042588676, commit `e509f72`); la versión de 7 se cita con su run en el PR.
+  - Resultados: 7/7 en `local` y 7/7 en `gi-dev` (12/12/2026). En CI Linux, el job `supabase` ejecutó 7/7 (run 49060887641, commit `33ed6d6`).
   - Contraseña del rol de API: solo viaja un verificador SCRAM-SHA-256 y el archivo de secreto se escribe después de que el rol lo acepta. Una conexión remota exige TLS con la CA fijada; sin CA, la API solo acepta loopback.
   - Riesgo residual declarado: quien obtenga la contraseña de `gi_branding_api` puede hacer `SET ROLE authenticated` con claims arbitrarios y actuar en la base como cualquier usuario de gi-dev ante las políticas basadas en `auth.uid()`. Esto incluye `core` y los demás esquemas legibles por `authenticated`. Es la misma superficie que la conexión de PostgREST. Mitigación: el secreto está solo en `~/.gi/gi-dev/` con ACL del propietario, se puede rotar con `--rotate-api-password`, el rol no tiene otros privilegios y la API no acepta claims del cliente, porque Auth verifica el token en cada solicitud.
   - En gi-dev quedan dos tenants ficticios con cuatro usuarios `@e3-prueba.gi.example`. Las contraseñas están fuera del repositorio, en `~/.gi/gi-dev/`.
@@ -111,9 +111,9 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
   - El Design System se instala desde tarballs de `npm run pack:consumer`, verificados contra `SHA256SUMS` y la procedencia de un commit limpio. El build rechaza los enlaces.
   - La marca publicada del tenant de la sesión llega desde el servicio E3 sobre gi-dev, con fallback al tema GI.
   - Pruebas:
-    - `[SIMULADO]` 27/27 en Chromium, Firefox y WebKit: axe WCAG 2.2 AA en claro y oscuro, teclado y reflow a 320 px.
+    - `[SIMULADO]` 41 PASS y 1 omitida en Chromium, Firefox y WebKit: axe WCAG 2.2 AA en datos (claro y oscuro), vacío, error y sesión; teclado y reflow a 320 px. La omisión es axe en el estado de error en Firefox: Firefox 1572 cierra el proceso de la página bajo seis reglas ARIA de axe, en Windows y Linux.
     - `[REAL]` 4/4: 249 países del release PREP v1.0.0. Además, publicar una revisión nueva y restaurarla se refleja en la pantalla, y el aislamiento con viewer de A da 403 al tema de B.
-    - CI Linux `web.yml` en el consumidor: 19/19 y 27/27 (run 49041235870, commit `da0d7c3`).
+    - CI Linux `web.yml` en el consumidor: 27/27 unitarias y 41 + 1 omitida (run 49062172434, commit `27bb986`).
   - Demo conjunta: `npm run demo:countries -- --web <gi-common-reference/web>` imprime `http://127.0.0.1:4180/countries/`.
   - No usa `GET /v1/countries/{country_id}`: la entrega usa el formulario de filtros, que es una de las dos opciones del paso 2.
 - Falta: probar un consumidor de una versión previa (G09). Diferido a DESIGN-14 porque todavía no hay ninguna versión publicada.

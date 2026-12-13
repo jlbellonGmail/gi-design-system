@@ -7,7 +7,7 @@
   "consumer": {
     "repository": "jlbellonGmail/gi-common-reference",
     "branch": "feature/008-countries-web",
-    "commit": "c7c6706",
+    "commit": "27bb986",
     "spec": "specs/008-countries-web"
   },
   "designSystemArtifact": {
@@ -26,26 +26,37 @@
   },
   "results": [
     {
-      "check": "npm test (contrato OpenAPI, fuente, búsqueda, proxy)",
+      "check": "npm test (contrato OpenAPI, fuente, búsqueda, proxy, artefacto)",
       "data": "SIMULADO + contratos reales",
       "result": "PASS",
-      "tests": 19,
-      "failed": 0
+      "tests": 27,
+      "failed": 0,
+      "ci": {
+        "run": "49062172434",
+        "commit": "27bb986"
+      }
     },
     {
       "check": "npx playwright test — Chromium, Firefox, WebKit",
       "data": "SIMULADO",
       "result": "PASS",
-      "tests": 27,
+      "tests": 42,
+      "passed": 41,
+      "skipped": 1,
       "failed": 0,
-      "note": "sonda de loopback: 2 pausas sin fallos; corridas previas con pausas de 10–30 s dieron timeouts (ver Pendientes reales del ROADMAP); no hay reintentos"
+      "ci": {
+        "run": "49062172434",
+        "commit": "27bb986"
+      },
+      "skipNote": "axe en el estado de error en Firefox: Firefox 1572 cierra el proceso de la página bajo seis reglas ARIA de axe (reproducido en Windows y Linux); el mismo marcado pasa axe en Chromium y WebKit"
     },
     {
       "check": "npm run e2e:real — CA-1..CA-3 + sin membresía",
       "data": "REAL: API Reference con release PREP v1.0.0 (249 países, INTEGRO) y branding en gi-dev",
       "result": "PASS",
       "tests": 4,
-      "failed": 0
+      "failed": 0,
+      "commit": "c7c6706 (local, Windows)"
     },
     {
       "check": "node scripts/demo/countries.mjs",
