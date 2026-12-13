@@ -4,8 +4,8 @@
   "title": "Branding sobre el backend GI existente (Supabase gi-dev, variante GI core)",
   "executedAt": "2026-12-13",
   "environment": "Windows 11, Node 26.12.1, supabase CLI 3.5.0 (MIT)",
-  "codeCommit": "1f88502",
-  "codeCommitNote": "Las 8 pruebas se ejecutaron contra gi-dev sobre el árbol de trabajo con 004 y 005, que quedó en el commit 1f88502 sin cambios en esos archivos. El CI Linux corrió sobre ese commit (ciRuns).",
+  "codeCommit": "550830d",
+  "codeCommitNote": "Las 9 pruebas se ejecutaron contra gi-dev y la réplica local sobre el árbol de trabajo con 006, que quedó sin cambios en el commit 550830d; el CI Linux corrió sobre ese commit (ciRuns).",
   "target": {
     "project": "gi-dev",
     "ref": "gletzbwuvmwjkmoufmyj",
@@ -27,7 +27,8 @@
       "gi-core/002_storage.sql",
       "gi-core/003_api_role.sql",
       "gi-core/004_runtime_scope.sql",
-      "gi-core/005_definer_hardening.sql"
+      "gi-core/005_definer_hardening.sql",
+      "gi-core/006_session_bound_identity.sql"
     ],
     "objects": [
       "esquema gi_branding (no expuesto por PostgREST)",
@@ -37,7 +38,8 @@
       "rol gi_branding_core_reader (NOLOGIN; nadie puede hacer SET): hereda authenticated y es dueño de member_role() y my_memberships() SECURITY DEFINER",
       "bucket privado gi-branding-assets (256 KiB, svg/png)",
       "políticas gi_branding_assets_read y gi_branding_assets_insert sobre storage.objects (tabla compartida de gi-dev)",
-      "permiso core branding:manage"
+      "permiso core branding:manage",
+      "función gi_branding.session_user_id() (SECURITY DEFINER del deployer, BYPASSRLS para leer auth.sessions; search_path fijo; solo la ejecuta gi_branding_core_reader): devuelve el dueño de la sesión declarada solo si está viva y coincide con el sub"
     ],
     "coreTablesModified": "solo filas: permiso branding:manage y los datos de prueba; ninguna tabla, política ni grant de core cambió",
     "testData": "dos tenants ficticios (0e300000-…-0a/0b), cuatro usuarios @e3-prueba.gi.example, roles y membresías de prueba; contraseñas aleatorias fuera del repositorio",
@@ -49,15 +51,15 @@
   },
   "results": [
     {
-      "check": "packages/branding/test/gi-core.ci.ts (réplica local, despliegue completo 001..005 desde cero)",
+      "check": "packages/branding/test/gi-core.ci.ts (réplica local, despliegue completo 001..006 desde cero)",
       "result": "PASS",
-      "tests": 8,
+      "tests": 9,
       "failed": 0
     },
     {
-      "check": "actualización incremental en la réplica local: 001..003 → 004 → 005",
+      "check": "actualización incremental en la réplica local: 001..003 → 004 → 005 (8/8) y 001..005 → 006 (9/9)",
       "result": "PASS",
-      "tests": 8,
+      "tests": 9,
       "failed": 0
     },
     {
@@ -66,14 +68,19 @@
       "detail": "«hijacked: definer ran pg_temp code»"
     },
     {
-      "check": "deploy.mjs --target gi-dev (sesión del CLI del operador): 004 y luego 005, cada una con --plan antes",
+      "check": "prueba de identidad atada a la sesión contra 005 sin 006 (RED esperado)",
+      "result": "FAIL (esperado, confirma la brecha)",
+      "detail": "un sub falsificado sin sesión: memberships [A admin], member_role branding-admin, 6 revisiones visibles, escritura aceptada"
+    },
+    {
+      "check": "deploy.mjs --target gi-dev (sesión del CLI del operador): 004, 005 y 006, cada una con --plan antes",
       "result": "PASS",
       "detail": "cada migración verifica su estado final en la misma transacción y aborta ante cualquier diferencia"
     },
     {
-      "check": "packages/branding/test/gi-core.ci.ts (GI_CORE_TARGET=gi-dev, después de 005)",
+      "check": "packages/branding/test/gi-core.ci.ts (GI_CORE_TARGET=gi-dev, después de 006 y de la rotación)",
       "result": "PASS",
-      "tests": 8,
+      "tests": 9,
       "failed": 0
     },
     {
@@ -113,14 +120,15 @@
     "tenant, perfil o rol inactivos en core revocan al instante y se restauran",
     "escritura cruzada directa en la base rechazada por RLS",
     "alcance de la contraseña de la API con claims falsificados: solo gi_branding (core, auth, storage y SET ROLE authenticated rechazados); authenticated sin tablas de gi_branding",
-    "las funciones SECURITY DEFINER no ejecutan código de pg_temp (tipos sombreados con CHECK)"
+    "las funciones SECURITY DEFINER no ejecutan código de pg_temp (tipos sombreados con CHECK)",
+    "identidad atada a una sesión viva de Auth: sub sin sesión, sesión desconocida, ajena, malformada o claim.sub heredado no obtienen nada; el logout termina el acceso al instante"
   ],
   "notCovered": [
     "despliegue productivo de la API de branding: corre como servidor de desarrollo hacia gi-dev; decidido mantenerlo así hasta el Shell (DESIGN-04 a 06)",
-    "rotación programada de la contraseña del rol de API (manual: deploy.mjs --rotate-api-password)",
-    "riesgo residual: gi_branding_runtime confía en los claims que fija la API; con su contraseña se puede actuar como cualquier usuario DENTRO de branding (ya no fuera de él). Verificar el token en la base no es viable (Auth de gi-dev firma con ES256; pgjwt solo HMAC; pgcrypto sin ECDSA). Pendiente de aceptación humana"
+    "rotación programada de la contraseña del rol de API (manual: deploy.mjs --rotate-api-password; última rotación 13/12/2026)",
+    "riesgo residual: con la contraseña de la API y un token o session_id vivo de la víctima se actúa como ella hasta que su sesión termine; es el poder que ya da su token solo. La contraseña sola no alcanza ningún tenant"
   ],
-  "deploymentSession": "migraciones 001..005 aplicadas con la sesión autorizada del CLI de Supabase del operador, canal decidido el 13/12/2026",
+  "deploymentSession": "migraciones 001..006 aplicadas con la sesión autorizada del CLI de Supabase del operador, canal decidido el 13/12/2026",
   "caVerification": {
     "date": "2026-12-13",
     "method": "segundo canal, independiente del handshake TLS con el que se fijó (TOFU): descarga pública de Supabase",
@@ -154,9 +162,23 @@
     "date": "2026-12-13",
     "jwks": "https://gletzbwuvmwjkmoufmyj.supabase.co/auth/v1/.well-known/jwks.json → ES256 / EC P-256",
     "extensions": "pgjwt disponible sin instalar (solo HS256/384/512), pgcrypto 1.3 instalado (sin ECDSA)",
-    "conclusion": "la base no puede verificar la firma de los tokens de Auth con las extensiones disponibles"
+    "conclusion": "la firma no se verifica en la base; en su lugar la base exige una sesión viva de Auth del mismo usuario (gi-core/006). Alternativas evaluadas: extensión http para llamar a Auth desde la base (gratuita, pero una llamada de red por consulta y una extensión nueva en gi-dev); exponer branding por PostgREST (contradice el esquema no expuesto); identidad inyectada por el Shell (no basta: la base seguiría confiando en quien fija los claims)"
   },
   "ciRuns": [
+    {
+      "run": 49127596579,
+      "event": "pull_request",
+      "commit": "550830d",
+      "job": "branding sobre Supabase local (Auth, RLS por membresía, Storage y variante GI core)",
+      "result": "success",
+      "detail": "gi-core.ci.ts 9/9 en la réplica local desplegada desde cero con 001..006, incluida «identity is bound to a live Auth session»; supabase.ci.ts 3/3; los demás jobs en verde"
+    },
+    {
+      "run": 49127592581,
+      "event": "push",
+      "commit": "550830d",
+      "result": "success"
+    },
     {
       "run": 49096489119,
       "event": "pull_request",
@@ -181,8 +203,24 @@
   ],
   "demoCycle": {
     "date": "2026-12-13",
-    "commit": "1f88502",
-    "consumerCommit": "3f95e80",
-    "result": "npm run demo:countries → lista en 1 min 40 s; branding con GI_BRANDING_DB_ROLE=gi_branding_runtime; e2e:real del consumidor 4/4 (CA-1, CA-2, CA-3 con publicación y restauración en gi-dev, sin membresía); demo:countries:stop → puertos 55480, 4174, 4180 y 55432 libres, contenedor exited 0 con datos, sin procesos huérfanos."
+    "commit": "550830d",
+    "consumerCommit": "a8d0668",
+    "result": "tras rotar la contraseña de la API y aplicar 006: npm run demo:countries → lista; e2e:real del consumidor 4/4 (CA-1, CA-2, CA-3 con publicación y restauración en gi-dev, sin membresía); logout de la API invalida el token (401); demo:countries:stop → puertos 55480, 4174, 4180 y 55432 libres, contenedor detenido con datos"
+  },
+  "sessionBinding": {
+    "date": "2026-12-13",
+    "migration": "gi-core/006_session_bound_identity.sql",
+    "facts": [
+      "auth.sessions es de supabase_auth_admin, tiene RLS activado y ninguna política: solo la lee un rol BYPASSRLS (postgres lo es en gi-dev y en local)",
+      "postgres tiene USAGE sobre auth sin opción de otorgarla, así que un rol dedicado no podría leerla sin heredar authenticated",
+      "gi_branding_runtime, gi_branding_api, authenticated y anon no pueden ejecutar session_user_id() ni leer auth.sessions (verificado por 006 en la misma transacción y por exposure.mjs)"
+    ],
+    "api": "supabaseUser toma session_id del token ya aceptado por Auth; supabaseClaims lo incluye; el logout llama a Auth /logout?scope=local",
+    "endToEnd": "demo en marcha: login 200, sesión 200, logout 200, el mismo token después del logout 401"
+  },
+  "apiPasswordRotation": {
+    "date": "2026-12-13",
+    "command": "node scripts/gi-core/deploy.mjs --target gi-dev --rotate-api-password",
+    "result": "la contraseña anterior recibe 28P01 (password authentication failed) inmediatamente y 60 s después; la nueva conecta y hace SET ROLE gi_branding_runtime; el archivo ~/.gi/gi-dev/branding-api.json conserva ACL solo del propietario. Ninguna contraseña se imprimió"
   }
 }
