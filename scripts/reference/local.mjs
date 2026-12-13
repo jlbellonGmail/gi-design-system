@@ -102,11 +102,11 @@ function serve(secrets, ttlMinutes) {
   });
 }
 
-/** Stops the API (only while it answers, so a reused pid is never killed) and the container, keeping its data. */
+/** Stops the API (only a process whose command line is the Reference API, so a reused pid is never killed) and the container, keeping its data. */
 export async function stopReference() {
   const rec = existsSync(pidFile) ? JSON.parse(readFileSync(pidFile, 'utf8')) : undefined;
   rmSync(pidFile, { force: true }); // first: tells the `up` process that this is an ordered stop
-  if (rec?.api && (await referenceHealthy()) && isReferenceApi(rec.api)) killTree(rec.api);
+  if (rec?.api && isReferenceApi(rec.api)) killTree(rec.api);
   const running = (spawnSync('docker', ['inspect', '-f', '{{.State.Running}}', CONTAINER], { encoding: 'utf8' }).stdout ?? '').trim() === 'true';
   if (running) run('docker', ['stop', CONTAINER]);
   return { container: running ? 'stopped' : 'not running' };
@@ -114,9 +114,10 @@ export async function stopReference() {
 
 async function down() {
   const rec = existsSync(pidFile) ? JSON.parse(readFileSync(pidFile, 'utf8')) : undefined;
-  // Only while the API answers: a stale pid file must never kill an unrelated process that reused the pid.
+  // A stale pid file must never kill an unrelated process that reused the pid: the command line decides, not
+  // /health, which a loopback stall can delay past its timeout and leave the API orphaned.
   rmSync(pidFile, { force: true });
-  if (rec?.api && (await referenceHealthy()) && isReferenceApi(rec.api)) killTree(rec.api);
+  if (rec?.api && isReferenceApi(rec.api)) killTree(rec.api);
   spawnSync('docker', ['rm', '-f', CONTAINER], { encoding: 'utf8' });
 }
 

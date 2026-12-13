@@ -107,6 +107,12 @@ test(`[G07][${target}] with forged claims the runtime role reaches gi_branding o
       where c.relkind in ('r', 'v', 'm', 'p', 'f') and n.nspname not in ('pg_catalog', 'information_schema') and n.nspname not like 'pg\\_toast%'
         and has_schema_privilege(n.oid, 'usage') and has_table_privilege(c.oid, 'select, insert, update, delete')`);
     assert.deepEqual(reach.rows, [{ schema: GI_BRANDING_SCHEMA }]);
+    // The only SECURITY DEFINER functions it can call are the two membership ones (trigger and event trigger functions
+    // cannot be called directly): a new definer function granted to it later must fail here, not only in a manual measure.
+    const definers = await c.query(`select n.nspname || '.' || p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where p.prosecdef and p.prorettype not in ('trigger'::regtype, 'event_trigger'::regtype)
+        and has_schema_privilege(n.oid, 'usage') and has_function_privilege(p.oid, 'execute') order by 1`);
+    assert.deepEqual(definers.rows.map((r) => r.fn), [`${GI_BRANDING_SCHEMA}.member_role`, `${GI_BRANDING_SCHEMA}.my_memberships`]);
   } finally { await c.query('rollback').catch(() => {}); c.release(); }
   // The definer functions cannot be hijacked through the session's temporary schema: with the runtime role, shadow
   // the types they use in pg_temp with domains whose CHECK raises, and call both functions (they must not notice).

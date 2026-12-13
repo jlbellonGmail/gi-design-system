@@ -79,7 +79,7 @@
     {
       "check": "scripts/gi-core/exposure.mjs --target gi-dev antes de 004, después de 004 y después de 005 (solo lectura)",
       "result": "PASS",
-      "detail": "gi_branding_api: 48 relaciones en 8 esquemas → 6, todas en gi_branding; funciones con privilegios ajenos: solo las dos de membresía (acceptance/evidence/e3-api-role-exposure.json)"
+      "detail": "gi_branding_api: 48 relaciones en 8 esquemas → 6, todas en gi_branding; funciones SECURITY DEFINER ejecutables: las dos de membresía y public.rls_auto_enable, un trigger de eventos que no se puede invocar directamente (acceptance/evidence/e3-api-role-exposure.json)"
     },
     {
       "check": "packages/branding/test/supabase.ci.ts (variante pública previa, Supabase local)",
@@ -120,7 +120,7 @@
     "rotación programada de la contraseña del rol de API (manual: deploy.mjs --rotate-api-password)",
     "riesgo residual: gi_branding_runtime confía en los claims que fija la API; con su contraseña se puede actuar como cualquier usuario DENTRO de branding (ya no fuera de él). Verificar el token en la base no es viable (Auth de gi-dev firma con ES256; pgjwt solo HMAC; pgcrypto sin ECDSA). Pendiente de aceptación humana"
   ],
-  "deploymentSession": "migraciones 001..004 aplicadas con la sesión autorizada del CLI de Supabase del operador, canal decidido el 13/12/2026",
+  "deploymentSession": "migraciones 001..005 aplicadas con la sesión autorizada del CLI de Supabase del operador, canal decidido el 13/12/2026",
   "caVerification": {
     "date": "2026-12-13",
     "method": "segundo canal, independiente del handshake TLS con el que se fijó (TOFU): descarga pública de Supabase",

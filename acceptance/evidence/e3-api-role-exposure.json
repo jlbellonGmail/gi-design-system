@@ -272,7 +272,7 @@
     "source": "revisión independiente del PR #3 (HIGH)",
     "issue": "con search_path = '' PostgreSQL busca primero en pg_temp los nombres de tipo: gi_branding_runtime podía crear pg_temp.text (dominio con CHECK arbitrario) y hacer que my_memberships()/member_role(), SECURITY DEFINER de gi_branding_core_reader, ejecutaran su código con los privilegios de authenticated",
     "red": "prueba nueva en gi-core.ci.ts (tipos text, uuid, bool, boolean y jsonb sombreados en pg_temp con CHECK que lanza excepción) contra la réplica local con 004: FAIL «hijacked: definer ran pg_temp code»",
-    "fix": "005_definer_hardening.sql: search_path = pg_catalog, pg_temp en ambas funciones, más verificación en la misma transacción (search_path, dueño, atributos de los roles, membresías y privilegios exactos de gi_branding_runtime)",
+    "fix": "005_definer_hardening.sql: search_path = pg_catalog, pg_temp en ambas funciones, más verificación en la misma transacción (search_path, dueño, atributos de los roles, membresías y privilegios de tabla exactos de gi_branding_runtime sobre las relaciones de gi_branding; el alcance fuera de gi_branding, de columnas y de funciones lo miden exposure.mjs y la prueba de alcance de gi-core.ci.ts)",
     "green": "8/8 en la réplica local y 8/8 en gi-dev después de aplicar 005",
     "exposureWindow": "gi-dev tuvo 004 sin 005 durante aproximadamente una hora del 13/12/2026; explotarlo requería la contraseña de gi_branding_api, que solo existe en ~/.gi/gi-dev/ de la máquina del operador"
   }
