@@ -126,7 +126,11 @@ $('login-form').addEventListener('submit', async (ev) => {
     await showSupabaseSession();
   } catch { $('result').textContent = 'No se pudo ingresar: correo o contraseña incorrectos.'; }
 });
-$('logout').addEventListener('click', async () => { await api('/api/branding/logout', {}); await showSupabaseSession(); });
+$('logout').addEventListener('click', async () => {
+  // A failed logout leaves the session (and its cookie) in place: say so instead of looking signed out.
+  try { await api('/api/branding/logout', {}); } catch { $('result').textContent = 'No se pudo cerrar la sesión en Auth: sigue abierta. Volvé a intentarlo.'; return; }
+  await showSupabaseSession();
+});
 $('history').addEventListener('click', async (ev) => {
   const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-rollback]');
   if (!b || active === null) return;

@@ -175,6 +175,30 @@ test(`[G07][${target}] identity is bound to a live Auth session: forged sub, for
   assert.equal(await supabaseSignOut(cfg(), second.token), true, 'logout');
   assert.deepEqual(await probe(supabaseClaims(second.user)), none, 'the ended session gives nothing');
   assert.equal((await probe(supabaseClaims(a.user))).role, 'branding-admin', 'the first session of the same user is unaffected');
+  // gi-core/007: a session counts only while one of its tokens can be valid (issued less than the JWT expiry, 3600 s,
+  // ago), and never past not_after. Aged here by the deployer on fresh sessions of the fictitious admin.
+  const sid = (u: { sessionId?: string }) => { assert.match(u.sessionId ?? '', /^[0-9a-f-]{36}$/); return u.sessionId!; };
+  const stale = await login('admin.a');
+  assert.equal((await probe(supabaseClaims(stale.user))).role, 'branding-admin');
+  await admin.sql(`update auth.sessions set created_at = now() - interval '2 hours', updated_at = now() - interval '2 hours', refreshed_at = null where id = '${sid(stale.user)}'`, { write: true });
+  assert.deepEqual(await probe(supabaseClaims(stale.user)), none, 'a session whose last token has expired gives nothing, even if Auth still keeps it');
+  const capped = await login('admin.a');
+  await admin.sql(`update auth.sessions set not_after = now() - interval '1 minute' where id = '${sid(capped.user)}'`, { write: true });
+  assert.deepEqual(await probe(supabaseClaims(capped.user)), none, 'a session past not_after gives nothing');
+  for (const id of [sid(stale.user), sid(capped.user)]) await supabaseSignOut(cfg(), id === sid(stale.user) ? stale.token : capped.token);
+  // Neither the API role nor the runtime role reads the sessions or calls the session reader directly.
+  for (const asRuntime of [false, true]) {
+    const c = await pool.connect();
+    try {
+      await c.query('begin');
+      if (asRuntime) await c.query(`set local role ${RUNTIME}`);
+      for (const sql of ['select 1 from auth.sessions limit 1', `select ${GI_BRANDING_SCHEMA}.session_user_id()`]) {
+        await c.query('savepoint probe');
+        await assert.rejects(c.query(sql), /permission denied/, `${asRuntime ? RUNTIME : 'gi_branding_api'}: ${sql}`);
+        await c.query('rollback to savepoint probe');
+      }
+    } finally { await c.query('rollback').catch(() => {}); c.release(); }
+  }
 });
 
 test(`[G07][${target}] draft, preview, publish, contrast rejection, rollback and audit; RLS refuses forged actors`, async () => {
