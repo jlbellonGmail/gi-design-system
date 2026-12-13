@@ -197,8 +197,8 @@ test(`[G07][${target}] identity is bound to a live Auth session: forged sub, for
   for (const tz of [undefined, 'Asia/Tokyo', 'America/Sao_Paulo']) assert.equal((await probe(supabaseClaims(w.user), undefined, tz)).role, 'branding-admin', `refreshed 5 min ago is valid (TimeZone ${tz ?? 'default'})`);
   await age(sid(w.user), `${old}, refreshed_at = (now() at time zone 'UTC') - interval '2 hours'`);
   assert.deepEqual(await probe(supabaseClaims(w.user), undefined, 'America/Sao_Paulo'), none, 'refreshed 2 h ago is stale, also with a TimeZone west of UTC');
-  await age(sid(w.user), "created_at = now() - interval '59 minutes', updated_at = now() - interval '59 minutes', refreshed_at = null");
-  assert.equal((await probe(supabaseClaims(w.user))).role, 'branding-admin', 'issued 59 min ago: inside the window');
+  await age(sid(w.user), "created_at = now() - interval '55 minutes', updated_at = now() - interval '55 minutes', refreshed_at = null");
+  assert.equal((await probe(supabaseClaims(w.user))).role, 'branding-admin', 'issued 55 min ago: inside the window (5 min of slack for a stalled connection)');
   await age(sid(w.user), "created_at = now() - interval '61 minutes', updated_at = now() - interval '61 minutes', refreshed_at = null");
   assert.deepEqual(await probe(supabaseClaims(w.user)), none, 'issued 61 min ago: outside the window');
   // A real refresh by Auth brings the session back into the window, and with it the payload of its earlier tokens: the

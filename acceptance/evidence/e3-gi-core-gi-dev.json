@@ -127,13 +127,14 @@
     "escritura cruzada directa en la base rechazada por RLS",
     "alcance de la contraseña de la API con claims falsificados: solo gi_branding (core, auth, storage y SET ROLE authenticated rechazados); authenticated sin tablas de gi_branding",
     "las funciones SECURITY DEFINER no ejecutan código de pg_temp (tipos sombreados con CHECK)",
-    "identidad atada a una sesión viva de Auth dentro de la ventana de 007: sub sin sesión, sesión desconocida, ajena, malformada, claim.sub heredado, fuera de la ventana (bordes 59/61 min; refreshed_at en UTC con cualquier TimeZone) o pasada de not_after no obtienen nada; un refresh real de Auth devuelve la sesión a la ventana; el logout termina el acceso al instante; ni el rol de la API ni el runtime leen auth.sessions ni llaman a session_user_id(), que solo ejecuta core_reader sin grant option"
+    "identidad atada a una sesión viva de Auth dentro de la ventana de 007: sub sin sesión, sesión desconocida, ajena, malformada, claim.sub heredado, fuera de la ventana (bordes 55/61 min; refreshed_at en UTC con cualquier TimeZone) o pasada de not_after no obtienen nada; un refresh real de Auth devuelve la sesión a la ventana; el logout termina el acceso al instante; ni el rol de la API ni el runtime leen auth.sessions ni llaman a session_user_id(), que solo ejecuta core_reader sin grant option"
   ],
   "notCovered": [
     "despliegue productivo de la API de branding: corre como servidor de desarrollo hacia gi-dev; decidido mantenerlo así hasta el Shell (DESIGN-04 a 06)",
     "rotación programada de la contraseña del rol de API (manual: deploy.mjs --rotate-api-password; última rotación 13/12/2026)",
     "riesgo residual: con la contraseña de la API y el sub y session_id de una sesión de la víctima (en el payload de cualquiera de sus tokens, aun vencido), se actúa como ella dentro de branding mientras esa sesión haya sido creada o refrescada hace menos de 1 h y no tenga logout; para las sesiones del piloto, que nunca se refrescan, es la hora posterior al login; si otra aplicación refresca la sesión, la ventana se corre. La contraseña sola no alcanza ningún tenant. La constante 3600 s debe seguir a la vida del JWT: la prueba exige exp - iat = 3600",
-    "corte de la conexión con el upstream a mitad del cuerpo en el proxy de la pantalla del consumidor: manejado, sin prueba propia"
+    "corte de la conexión con el upstream a mitad del cuerpo en el proxy de la pantalla del consumidor: manejado, sin prueba propia",
+    "las sesiones de los usuarios ficticios que abren las pruebas no se cierran en finally: si una aserción falla antes, quedan en auth.sessions de gi-dev, fuera de la ventana (inocuo, se acumulan)"
   ],
   "deploymentSession": "migraciones 001..006 aplicadas con la sesión autorizada del CLI de Supabase del operador, canal decidido el 13/12/2026",
   "caVerification": {
@@ -255,7 +256,7 @@
     "api": "supabaseUser toma session_id del token ya aceptado por Auth; supabaseClaims lo incluye; el logout llama a Auth /logout?scope=local",
     "endToEnd": "demo en marcha con 007, a través de la pantalla (4180): login 200, sesión 200, logout 200, el mismo token después del logout 401",
     "window": "007: la sesión vale solo si greatest(created_at, updated_at, timezone(UTC, refreshed_at)) es posterior a now() - 3600 s; 3600 s = exp - iat de un token real, exigido por la prueba en local y en gi-dev",
-    "logout": "supabaseSignOut: terminada solo con 2xx o 403 (sesión inexistente, medido); 401, 404, 5xx o sin respuesta = falla: la API responde 502 y conserva la cookie para reintentar (apps/pilot/test/branding-api.test.mjs) y la pantalla lo informa. Un token vencido no queda colgado: la cookie del piloto vive lo mismo que el token",
+    "logout": "supabaseSignOut: terminada solo con 2xx o 403 (observado al repetir un logout; otras causas de 403 no medidas); 401, 404, 5xx o sin respuesta = falla: la API responde 502 y conserva la cookie para reintentar (apps/pilot/test/branding-api.test.mjs) y la pantalla lo informa. Un token vencido no queda colgado: la cookie del piloto vive lo mismo que el token",
     "mutations": "007 sin timezone(UTC) y 007 sin refreshed_at aplicadas en la réplica local: la prueba falla en ambas; restaurada, 9/9"
   },
   "apiPasswordRotation": {

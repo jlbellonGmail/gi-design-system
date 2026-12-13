@@ -41,8 +41,8 @@ export async function supabaseSignIn(cfg: SupabaseConfig, email: string, passwor
 
 /**
  * Ends the token's Auth session (scope local: only this one); with gi-core/006 that also ends its database access.
- * True only when the session is over: 2xx (ended now) or 403 (Auth no longer has it; measured on gi-dev and locally
- * for a repeated logout). Anything else is a failure, 401 included (an expired token, but also a rejected apikey), and
+ * True only when the session is over: 2xx (ended now) or 403 (observed on gi-dev and locally for a repeated logout of
+ * an ended session; other causes of a 403 were not measured). Anything else is a failure, 401 included (an expired token, but also a rejected apikey), and
  * so is no answer: the caller keeps the token so the logout can be retried. An expired token does not linger: the
  * pilot's cookie lives exactly as long as the token (Max-Age = expires_in).
  */
