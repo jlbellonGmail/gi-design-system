@@ -9,10 +9,10 @@ Estados: **Hecha** (la salida verificable de DESIGN-03 tiene evidencia ejecutada
 | Dato | Valor |
 | --- | --- |
 | Etapa actual | **Cierre web de DESIGN-03** (paso 3 de 3: integración y cierre) en `feature/design-03-cierre-web`, que incluye el PR #2. E3 tiene evidencia sobre gi-dev y E4 sobre el consumidor real. Falta la aprobación humana de los PR hacia `develop`. |
-| Hechas | E0, E1, E2 y E3 (4 de 6). E3 está en rama y pendiente de aprobación humana. |
-| Parciales | E4: solo falta el consumidor de una versión previa publicada (G09), diferido a DESIGN-14. E5: falta validar iOS/SwiftUI en un Mac, diferido a DESIGN-13. |
+| Hechas | E0, E1 y E2 (3 de 6). |
+| Parciales | E3: probada sobre Supabase gi-dev; faltan un rol de despliegue acotado y el alojamiento productivo de la API, que requieren decisión humana. E4: solo falta el consumidor de una versión previa publicada (G09), diferido a DESIGN-14. E5: falta validar iOS/SwiftUI en un Mac, diferido a DESIGN-13. |
 | Próximo paso | Revisión humana de los PR hacia `develop`: este repositorio y `gi-common-reference` `feature/008-countries-web`. Después, liberar desde `main` con un tag. Ver «Cierre activo de DESIGN-03». Las revisiones formales, con su veredicto y la revisión cubierta, están en `specs/002-implementacion-e1-e5/reviews.jsonl`. |
-| Bloqueos reales | Ninguno para el cierre web. iOS (DESIGN-13) y la comparación entre releases (DESIGN-14) quedan diferidos. Ver «Modelo de ramas» para AI-NATIVE. |
+| Bloqueos reales | Decisión humana sobre el cierre de E3: aceptar el despliegue con la sesión autorizada del CLI del operador y la API como servidor de desarrollo, o exigir un rol de despliegue acotado y el alojamiento de la API (que pertenece al Shell, DESIGN-04 a 06). iOS (DESIGN-13) y la comparación entre releases (DESIGN-14) quedan diferidos. Ver «Modelo de ramas» para AI-NATIVE. |
 | Último commit de referencia | Se consulta con `git log -1`; no se copia aquí para no desactualizarlo. |
 
 ## Tres planos que no se mezclan
@@ -32,7 +32,7 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
 | 1 | E0 — esta etapa | Propuesta revisable y estado real, sin publicar un motor ficticio. | Hecha | — |
 | 2 | E1 — contrato y build | Matriz normativa completa en PASS + build reproducible + cuatro temas GI accesibles. | Hecha | — |
 | 3 | E2 — motor web | Dos marcas simultáneas, cuatro contextos de color y pruebas de aislamiento/cambio/fallo. | Hecha | — |
-| 4 | E3 — branding | Aislamiento por tenant y publicación accesible, atómica y auditable, en backend existente. | Hecha (en rama, pendiente de aprobación) | — Desplegado en Supabase **gi-dev** con membresías de core: 6/6 en gi-dev y 6/6 en la réplica descartable ([evidencia](../acceptance/evidence/e3-gi-core-gi-dev.json)). |
+| 4 | E3 — branding | Aislamiento por tenant y publicación accesible, atómica y auditable, en backend existente. | Parcial | Desplegada y probada en Supabase **gi-dev** con membresías de core: 7/7 en gi-dev y 7/7 en la réplica descartable ([evidencia](../acceptance/evidence/e3-gi-core-gi-dev.json)). Faltan el rol de despliegue acotado (hoy se usa la sesión autorizada del CLI del operador) y el alojamiento productivo de la API. |
 | 5 | E4 — consumidor piloto | Consumo del paquete real, accesibilidad y compatibilidad con versión previa, en un módulo GI. | Parcial | Módulo GI real hecho: pantalla de Países de GI-COMMON-REFERENCE con el artefacto instalado, `[REAL]` 4/4 y `[SIMULADO]` 27/27 en tres navegadores ([evidencia](../acceptance/evidence/e4-countries-consumer.json)). Falta solo la versión previa publicada (G09), diferida a DESIGN-14. |
 | 6 | E5 — nativo | Build/test en su entorno y declaración honesta de capacidades. | Parcial | Kotlin, Swift (Linux) y Compose en emulador Android verificados. iOS/SwiftUI preparado y **sin validar**: requiere un Mac autorizado. |
 
@@ -76,15 +76,18 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
   - Validación previa en una réplica descartable de las seis tablas de `core` (`test/fixtures/gi-core-replica.sql`). `scripts/gi-core/contract-check.mjs` confirma, en solo lectura, que la réplica coincide con gi-dev.
   - `packages/branding/test/gi-core.ci.ts` cubre dos tenants de prueba:
     - membresías desde core;
-    - rol de API sin escalada;
+    - rol de API sin privilegios propios: su única membresía es `authenticated`, por SET y sin herencia;
     - borrador, vista previa, publicación, rechazo por contraste, conflicto de revisión, rollback y auditoría;
     - RLS ante actores falsificados;
     - logos en Storage aislados;
     - PostgREST cerrado;
-    - membresía inactiva.
-  - Resultados: 6/6 en `local` (también en el job `supabase` del CI) y 6/6 en `gi-dev`.
+    - membresía, tenant, perfil o rol inactivos en core: revocación inmediata y restauración;
+    - escritura cruzada directa en la base (tenant de la fila distinto del de la sesión, o tenant ajeno): rechazada por RLS.
+  - Resultados: 7/7 en `local` y 7/7 en `gi-dev` (12/12/2026). En CI, el job `supabase` ejecutó la versión de 6 pruebas con 6/6 (run 49042588676, commit `e509f72`); la versión de 7 se cita con su run en el PR.
+  - Contraseña del rol de API: solo viaja un verificador SCRAM-SHA-256 y el archivo de secreto se escribe después de que el rol lo acepta. Una conexión remota exige TLS con la CA fijada; sin CA, la API solo acepta loopback.
+  - Riesgo residual declarado: quien obtenga la contraseña de `gi_branding_api` puede hacer `SET ROLE authenticated` con claims arbitrarios y actuar en la base como cualquier usuario de gi-dev ante las políticas basadas en `auth.uid()`. Esto incluye `core` y los demás esquemas legibles por `authenticated`. Es la misma superficie que la conexión de PostgREST. Mitigación: el secreto está solo en `~/.gi/gi-dev/` con ACL del propietario, se puede rotar con `--rotate-api-password`, el rol no tiene otros privilegios y la API no acepta claims del cliente, porque Auth verifica el token en cada solicitud.
   - En gi-dev quedan dos tenants ficticios con cuatro usuarios `@e3-prueba.gi.example`. Las contraseñas están fuera del repositorio, en `~/.gi/gi-dev/`.
-- Falta: despliegue productivo de la API de branding. Hoy corre como servidor de desarrollo (`scripts/gi-core/serve.mjs`); su alojamiento pertenece al Shell (DESIGN-04 a 06).
+- Falta, y requiere decisión humana: (1) un rol de despliegue acotado (las migraciones se aplicaron con la sesión autorizada del CLI de Supabase del operador); (2) el despliegue productivo de la API de branding. Hoy corre como servidor de desarrollo (`scripts/gi-core/serve.mjs`); su alojamiento pertenece al Shell (DESIGN-04 a 06).
 
 ### E4
 
@@ -110,7 +113,7 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
   - Pruebas:
     - `[SIMULADO]` 27/27 en Chromium, Firefox y WebKit: axe WCAG 2.2 AA en claro y oscuro, teclado y reflow a 320 px.
     - `[REAL]` 4/4: 249 países del release PREP v1.0.0. Además, publicar una revisión nueva y restaurarla se refleja en la pantalla, y el aislamiento con viewer de A da 403 al tema de B.
-    - CI Linux `web.yml` en el consumidor.
+    - CI Linux `web.yml` en el consumidor: 19/19 y 27/27 (run 49041235870, commit `da0d7c3`).
   - Demo conjunta: `npm run demo:countries -- --web <gi-common-reference/web>` imprime `http://127.0.0.1:4180/countries/`.
   - No usa `GET /v1/countries/{country_id}`: la entrega usa el formulario de filtros, que es una de las dos opciones del paso 2.
 - Falta: probar un consumidor de una versión previa (G09). Diferido a DESIGN-14 porque todavía no hay ninguna versión publicada.
@@ -201,7 +204,7 @@ El PR #1 está integrado en `develop` (`be56855`). E0–E2 están hechas. E3 y E
 
 | Paso | Entrega | Evidencia de aceptación | Estado |
 | --- | --- | --- | --- |
-| 1 de 3 | **E3 — Branding en Supabase GI.** Confirmar el proyecto `gi-dev`, las fuentes de membresía y roles, y cómo se despliega la API. Preparar las migraciones de branding y Storage privado con un rol de despliegue acotado. Validar primero en un entorno descartable. | Dos tenants de prueba. El administrador autorizado carga logo, ajusta tema, guarda borrador, previsualiza, publica y vuelve a la revisión previa. Verificar rechazo entre tenants, control de contraste y auditoría. Repetir las comprobaciones pertinentes tras aplicar en `gi-dev`. | Hecho: [E3](../acceptance/evidence/e3-gi-core-gi-dev.json). |
+| 1 de 3 | **E3 — Branding en Supabase GI.** Confirmar el proyecto `gi-dev`, las fuentes de membresía y roles, y cómo se despliega la API. Preparar las migraciones de branding y Storage privado con un rol de despliegue acotado. Validar primero en un entorno descartable. | Dos tenants de prueba. El administrador autorizado carga logo, ajusta tema, guarda borrador, previsualiza, publica y vuelve a la revisión previa. Verificar rechazo entre tenants, control de contraste y auditoría. Repetir las comprobaciones pertinentes tras aplicar en `gi-dev`. | Probado en gi-dev con dos tenants ([E3](../acceptance/evidence/e3-gi-core-gi-dev.json)). Pendiente: rol de despliegue acotado y cómo se despliega la API (decisión humana). |
 | 2 de 3 | **E4 — Primer consumidor en GI-COMMON-REFERENCE.** Integrar una pantalla real de Países a partir de `GET /v1/countries` y `GET /v1/countries/{country_id}`, con un paquete versionado o artefacto instalado del Design System. Usar `locale_id`, `status`, `region_id` y `subregion_id` según el contrato vigente. La marca y las preferencias usan el tenant activo; los datos de Países son globales. Mostrar la marca publicada de E3 y los patrones de UI del piloto. Usar una navegación mínima y un formulario de filtros o detalle de consulta. | La pantalla usa datos reales del contrato de Países, muestra la marca del tenant, permite consultar y aplica el cambio de revisión. La UI de catálogo carece de altas, ediciones y bajas. Probar teclado, acceso, formato localizado, contraste y fallo de API. El ejemplo ARS/USD del piloto conserva su evidencia propia. | Hecho: [E4](../acceptance/evidence/e4-countries-consumer.json). |
 | 3 de 3 | **Integración y cierre.** Probar el recorrido completo, registrar evidencia sobre la revisión exacta, revisar el cambio y presentar el candidato para aprobación humana. | CI Linux para web, prueba de integración con Supabase GI y el consumidor real, resultados y pendientes explícitos. Documentar el estado de G12 y el alcance web antes de liberar desde `main` con un tag. | En revisión: PR hacia `develop` en ambos repositorios; release y tag a la espera de aprobación humana. |
 
