@@ -11,7 +11,7 @@ import pg from 'pg';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCatalogFromRepo } from '@gi/theme-build';
-import { ADMIN_ROLE, BrandingError, GI_BRANDING_RUNTIME_ROLE as RUNTIME, GI_BRANDING_SCHEMA, createBrandingService, postgresRepository, supabaseClaims, supabaseMemberships, supabasePgClient, supabaseSignIn, supabaseStorageBlobs, supabaseUser, type Actor, type ThemeSpecV1 } from '@gi/branding';
+import { ADMIN_ROLE, BrandingError, GI_BRANDING_RUNTIME_ROLE as RUNTIME, GI_BRANDING_SCHEMA, createBrandingService, postgresRepository, supabaseClaims, supabaseMemberships, supabasePgClient, supabaseSignIn, supabaseSignOut, supabaseStorageBlobs, supabaseUser, type Actor, type ThemeSpecV1 } from '@gi/branding';
 // @ts-expect-error plain ESM scripts without types
 import { deploy } from '../../../scripts/gi-core/deploy.mjs';
 // @ts-expect-error plain ESM scripts without types
@@ -50,6 +50,7 @@ async function login(key: string) {
   const session = await supabaseSignIn(cfg(), u.email, u.password);
   assert.ok(session, `sign-in ${key}`);
   const user = (await supabaseUser(cfg(), session.accessToken))!;
+  assert.match(user.sessionId ?? '', /^[0-9a-f-]{36}$/, `${key}: the verified user carries the token's Auth session`);
   const db = supabasePgClient(pool);
   const memberships = await supabaseMemberships(db, user, { schema: GI_BRANDING_SCHEMA, role: RUNTIME });
   const service = () => createBrandingService({ repository: postgresRepository(db, { role: RUNTIME, jwtClaims: supabaseClaims(user), schema: GI_BRANDING_SCHEMA }), catalog, blobs: supabaseStorageBlobs(cfg(), session.accessToken, BUCKET) });
@@ -87,7 +88,8 @@ test(`[G07][${target}] the API role has no privileges of its own: only SET ROLE 
   } finally { c.release(); }
 });
 
-// What the API role's password gives, at most: the runtime role with ANY claims. It reaches branding only.
+// What the API role's password gives, at most: the runtime role with any claims. It reaches branding only, and
+// inside branding only as the owner of a live Auth session it can name (next test).
 test(`[G07][${target}] with forged claims the runtime role reaches gi_branding only: not core, Auth, Storage or other schemas`, async () => {
   const a = await login('admin.a');
   const c = await pool.connect();
@@ -133,6 +135,46 @@ test(`[G07][${target}] with forged claims the runtime role reaches gi_branding o
     'my_memberships', has_function_privilege('authenticated', '${GI_BRANDING_SCHEMA}.my_memberships()', 'execute'),
     'member_role', has_function_privilege('authenticated', '${GI_BRANDING_SCHEMA}.member_role(text)', 'execute')) as j`);
   assert.deepEqual({ ...j, tables: Number(j.tables) }, { tables: 0, my_memberships: false, member_role: true });
+});
+
+// With the API password and the runtime role, claims are free text. Since gi-core/006 the database takes the user
+// from auth.sessions: the claimed session_id must be a live session of the claimed sub. Forging another user, even
+// with a session of one's own, gives nothing; and logging out ends the access at once.
+test(`[G07][${target}] identity is bound to a live Auth session: forged sub, foreign, unknown or ended session get nothing`, async () => {
+  const a = await login('admin.a');
+  const outsider = await login('outsider');
+  const probe = async (claims: unknown, legacySub?: string) => {
+    const c = await pool.connect();
+    try {
+      await c.query('begin');
+      await c.query('select set_config($1, $2, true), set_config($3, $4, true)', ['request.jwt.claims', JSON.stringify(claims), 'app.tenant_id', A]);
+      if (legacySub) await c.query('select set_config($1, $2, true)', ['request.jwt.claim.sub', legacySub]);
+      await c.query(`set local role ${RUNTIME}`);
+      const memberships = (await c.query(`select tenant_id, role from ${GI_BRANDING_SCHEMA}.my_memberships()`)).rows;
+      const role = (await c.query(`select ${GI_BRANDING_SCHEMA}.member_role($1) as r`, [A])).rows[0].r;
+      const visible = Number((await c.query(`select count(*) as n from ${GI_BRANDING_SCHEMA}.theme_revision`)).rows[0].n);
+      await c.query('savepoint w');
+      const write = await c.query(`insert into ${GI_BRANDING_SCHEMA}.theme_draft (id, tenant_id, spec, created_by) values (gen_random_uuid(), $1, '{}', 'forged')`, [A]).then(() => 'written', (e) => (/row-level security/.test(String(e)) ? 'refused' : `UNEXPECTED ${e}`));
+      return { memberships, role, visible, write };
+    } finally { await c.query('rollback').catch(() => {}); c.release(); }
+  };
+  const none = { memberships: [], role: null, visible: 0, write: 'refused' };
+  const real = await probe(supabaseClaims(a.user));
+  assert.deepEqual(real.memberships, [{ tenant_id: A, role: 'branding-admin' }]);
+  assert.equal(real.role, 'branding-admin');
+  assert.equal(real.write, 'written', 'the real session of the admin writes');
+  const forged = { sub: a.user.id, role: 'authenticated', email: a.user.email };
+  assert.deepEqual(await probe(forged), none, 'the admin claimed without a session');
+  assert.deepEqual(await probe({ ...forged, session_id: '00000000-0000-4000-8000-000000000000' }), none, 'an unknown session');
+  assert.deepEqual(await probe({ ...forged, session_id: outsider.user.sessionId }), none, "the outsider's own live session, claimed for the admin");
+  assert.deepEqual(await probe({ ...forged, session_id: 'not-a-uuid' }), none, 'a malformed session id is no identity, and no error');
+  assert.deepEqual(await probe(supabaseClaims(outsider.user), a.user.id), none, 'the legacy request.jwt.claim.sub does not name the user');
+  // Logging out ends that session in Auth, and with it the access, also for its token that has not expired yet.
+  const second = await login('admin.a');
+  assert.equal((await probe(supabaseClaims(second.user))).role, 'branding-admin');
+  assert.equal(await supabaseSignOut(cfg(), second.token), true, 'logout');
+  assert.deepEqual(await probe(supabaseClaims(second.user)), none, 'the ended session gives nothing');
+  assert.equal((await probe(supabaseClaims(a.user))).role, 'branding-admin', 'the first session of the same user is unaffected');
 });
 
 test(`[G07][${target}] draft, preview, publish, contrast rejection, rollback and audit; RLS refuses forged actors`, async () => {

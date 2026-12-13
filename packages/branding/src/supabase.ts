@@ -6,7 +6,16 @@ import type { SqlClient, SqlTx } from './postgres.ts';
 import type { AssetBlobStore } from './service.ts';
 
 export interface SupabaseConfig { url: string; publishableKey: string }
-export interface SupabaseUser { id: string; email: string | null }
+/** `sessionId`: the Auth session the token belongs to (its session_id claim), present only once Auth accepted it. */
+export interface SupabaseUser { id: string; email: string | null; sessionId?: string }
+
+/** The session_id claim of an access token, read only after Auth accepted that token (no local trust in it). */
+function sessionIdOf(accessToken: string): string | undefined {
+  try {
+    const payload = JSON.parse(Buffer.from(accessToken.split('.')[1] ?? '', 'base64url').toString('utf8')) as { session_id?: unknown };
+    return typeof payload.session_id === 'string' && /^[0-9a-f-]{36}$/i.test(payload.session_id) ? payload.session_id : undefined;
+  } catch { return undefined; }
+}
 
 const json = { 'content-type': 'application/json' };
 
@@ -16,7 +25,9 @@ export async function supabaseUser(cfg: SupabaseConfig, accessToken: string): Pr
   if (r.status === 401 || r.status === 403) return undefined;
   if (!r.ok) throw new Error(`Supabase Auth ${r.status}`);
   const u = (await r.json()) as { id?: unknown; email?: unknown };
-  return typeof u.id === 'string' ? { id: u.id, email: typeof u.email === 'string' ? u.email : null } : undefined;
+  if (typeof u.id !== 'string') return undefined;
+  const sessionId = sessionIdOf(accessToken);
+  return { id: u.id, email: typeof u.email === 'string' ? u.email : null, ...(sessionId ? { sessionId } : {}) };
 }
 
 /** Password sign-in (Auth token endpoint). Returns the session or undefined for bad credentials. */
@@ -28,8 +39,18 @@ export async function supabaseSignIn(cfg: SupabaseConfig, email: string, passwor
   return { accessToken: s.access_token, refreshToken: s.refresh_token, expiresIn: s.expires_in };
 }
 
-/** Claims for request.jwt.claims: what auth.uid() and the policies read. Built only from a verified user. */
-export const supabaseClaims = (u: SupabaseUser) => ({ sub: u.id, role: 'authenticated', ...(u.email ? { email: u.email } : {}) });
+/** Ends the token's Auth session (scope local: only this one). With gi-core/006 that also ends its database access. */
+export async function supabaseSignOut(cfg: SupabaseConfig, accessToken: string): Promise<boolean> {
+  const r = await fetch(`${cfg.url}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: cfg.publishableKey, authorization: `Bearer ${accessToken}` } });
+  return r.ok || r.status === 401 || r.status === 403 || r.status === 404; // a session already ended is ended
+}
+
+/**
+ * Claims for request.jwt.claims: what auth.uid() and the policies read. Built only from a verified user. The GI core
+ * variant (migration gi-core/006) binds the identity to session_id: without a live Auth session of that same user
+ * the database grants nothing.
+ */
+export const supabaseClaims = (u: SupabaseUser) => ({ sub: u.id, role: 'authenticated', ...(u.email ? { email: u.email } : {}), ...(u.sessionId ? { session_id: u.sessionId } : {}) });
 
 export interface Membership { tenantId: string; role: 'branding-admin' | 'viewer'; name?: string }
 

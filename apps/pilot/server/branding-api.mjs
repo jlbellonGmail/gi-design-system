@@ -100,7 +100,12 @@ export async function handle(req, res, url) {
         if (!s) return send(res, 401, { error: 'invalid credentials' });
         return send(res, 200, { ok: true }, { 'set-cookie': [`gi_sb_at=${encodeURIComponent(s.accessToken)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${s.expiresIn}`, 'gi_sb_tenant=; Path=/; Max-Age=0'] });
       }
-      if (path === '/api/branding/logout' && req.method === 'POST') return send(res, 200, { ok: true }, { 'set-cookie': ['gi_sb_at=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0', 'gi_sb_tenant=; Path=/; Max-Age=0'] });
+      if (path === '/api/branding/logout' && req.method === 'POST') {
+        // The Auth session ends too, so the token stops working everywhere (and, with gi-core/006, in the database).
+        const raw = cookie(req, 'gi_sb_at');
+        const ended = raw ? await branding.supabaseSignOut(ctx.cfg, decodeURIComponent(raw)).catch(() => false) : true;
+        return send(res, ended ? 200 : 502, ended ? { ok: true } : { error: 'auth logout failed' }, { 'set-cookie': ['gi_sb_at=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0', 'gi_sb_tenant=; Path=/; Max-Age=0'] });
+      }
       const sc = await supabaseContext(ctx, req);
       if (path === '/api/branding/session' && req.method === 'GET') {
         if (!sc) return send(res, 401, { backend: BACKEND, error: 'no session' });
