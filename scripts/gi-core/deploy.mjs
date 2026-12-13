@@ -8,19 +8,29 @@
 // Reverse: node scripts/gi-core/undeploy.mjs --target <t>.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { randomBytes } from 'node:crypto';
+import { createHash, createHmac, pbkdf2Sync, randomBytes } from 'node:crypto';
 import { GI_CORE_MIGRATIONS_DIR, MIGRATIONS_DIR } from '@gi/branding';
 import { root } from '../supabase/status.mjs';
-import { API_ROLE, SCHEMA, adminRunner, parseTarget, secretFile } from './target.mjs';
+import { API_ROLE, SCHEMA, adminRunner, parseTarget, secretFile, writeSecret } from './target.mjs';
 
 const files = (dir, prefix) => readdirSync(dir).filter((f) => /^\d{3}_.+\.sql$/.test(f)).sort().map((f) => ({ name: prefix + f, sql: readFileSync(join(dir, f), 'utf8') }));
 export const MIGRATIONS = [...files(MIGRATIONS_DIR, ''), ...files(GI_CORE_MIGRATIONS_DIR, 'gi-core/')];
 const q = (s) => `'${s.replace(/'/g, "''")}'`;
 
+/** PostgreSQL SCRAM-SHA-256 verifier (RFC 5802 / RFC 7677), the form ALTER ROLE ... PASSWORD stores as is. */
+export function scramVerifier(password, salt = randomBytes(16), iterations = 4096) {
+  const salted = pbkdf2Sync(password.normalize('NFKC'), salt, iterations, 32, 'sha256');
+  const clientKey = createHmac('sha256', salted).update('Client Key').digest();
+  const storedKey = createHash('sha256').update(clientKey).digest();
+  const serverKey = createHmac('sha256', salted).update('Server Key').digest();
+  return ['SCRAM-SHA-256', '$', `${iterations}:${salt.toString('base64')}`, '$', `${storedKey.toString('base64')}:${serverKey.toString('base64')}`].join('');
+}
+
 export async function deploy(target, { plan = false } = {}) {
   const db = await adminRunner(target);
   try {
-    if (target === 'local') await db.sql(readFileSync(join(root, 'packages/branding/test/fixtures/gi-core-replica.sql'), 'utf8'), { write: true });
+    // The local replica of core is part of the deployment, so a plan does not create it.
+    if (target === 'local' && !plan) await db.sql(readFileSync(join(root, 'packages/branding/test/fixtures/gi-core-replica.sql'), 'utf8'), { write: true });
     const [{ j: state }] = await db.sql(`select json_build_object(
       'core', (select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'core' and c.relname in ('tenants','user_profiles','memberships','roles','membership_roles','permissions')),
       'recorded', to_regclass('${SCHEMA}.gi_schema_migrations') is not null) as j`);
@@ -38,15 +48,24 @@ ${m.sql}
 insert into ${SCHEMA}.gi_schema_migrations (name) values (${q(m.name)});
 commit;`, { write: true });
     }
-    // The API role logs in with a password generated here; re-deploying keeps it (rotate with --rotate-api-password).
-    const rotate = process.argv.includes('--rotate-api-password');
-    let secret = secretFile(target, 'branding-api.json', () => ({ role: API_ROLE, password: randomBytes(24).toString('base64url') }));
-    if (rotate) { const { writeSecret } = await import('./target.mjs'); secret = writeSecret(target, 'branding-api.json', { role: API_ROLE, password: randomBytes(24).toString('base64url') }); }
-    const [{ j: login }] = await db.sql(`select json_build_object('login', rolcanlogin) as j from pg_roles where rolname = '${API_ROLE}'`);
-    if (!login.login || rotate || pending.some((m) => m.name.endsWith('_api_role.sql'))) {
-      await db.sql(`alter role ${API_ROLE} with login password ${q(secret.value.password)};`, { write: true });
+    // The logo bucket must be private with its limits, also if it existed before (002 does not overwrite it).
+    const [{ j: bucket }] = await db.sql(`select coalesce((select json_build_object('public', public, 'size', file_size_limit, 'types', allowed_mime_types) from storage.buckets where id = 'gi-branding-assets'), 'null'::json) as j`);
+    if (!bucket || bucket.public !== false || Number(bucket.size) !== 262144 || JSON.stringify([...(bucket.types ?? [])].sort()) !== JSON.stringify(['image/png', 'image/svg+xml'])) {
+      throw new Error(`${target}: bucket gi-branding-assets is not private with 256 KiB and svg/png only: ${JSON.stringify(bucket)}`);
     }
-    return { applied: pending.map((m) => m.name), pending: [], secretFile: secret.file, apiDbUrl: (p) => db.apiDbUrl(p) };
+    // The API role logs in with a password generated here; re-deploying keeps it (rotate with --rotate-api-password).
+    // Only a SCRAM-SHA-256 verifier crosses to the server (never the password, which would reach its statement logs),
+    // and the secret file is written only after the role accepted it, so file and role never disagree.
+    const rotate = process.argv.includes('--rotate-api-password');
+    const existing = secretFile(target, 'branding-api.json').value;
+    const [{ j: login }] = await db.sql(`select json_build_object('login', rolcanlogin) as j from pg_roles where rolname = '${API_ROLE}'`);
+    let file = secretFile(target, 'branding-api.json').file;
+    if (!existing || !login.login || rotate || pending.some((m) => m.name.endsWith('_api_role.sql'))) {
+      const password = existing && !rotate ? existing.password : randomBytes(24).toString('base64url');
+      await db.sql(`alter role ${API_ROLE} with login password ${q(scramVerifier(password))};`, { write: true });
+      if (!existing || rotate) file = writeSecret(target, 'branding-api.json', { role: API_ROLE, password }).file;
+    }
+    return { applied: pending.map((m) => m.name), pending: [], secretFile: file };
   } finally { await db.end(); }
 }
 

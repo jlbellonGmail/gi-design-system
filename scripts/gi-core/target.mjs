@@ -26,11 +26,20 @@ export function secretFile(target, name, create) {
   if (existsSync(file)) return { file, value: JSON.parse(readFileSync(file, 'utf8')) };
   if (!create) return { file, value: undefined };
   mkdirSync(dir, { recursive: true });
+  // The folder is restricted first, so the file never exists with a wider ACL; then the file itself.
+  restrict(dir, true);
   const value = create();
   writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 });
-  if (process.platform === 'win32') spawnSync('icacls', [file, '/inheritance:r', '/grant:r', `${process.env.USERNAME}:F`], { encoding: 'utf8' });
-  else chmodSync(file, 0o600);
+  restrict(file, false);
   return { file, value };
+}
+/** Owner-only access to a secret file or folder; fails loudly instead of leaving an inherited ACL. */
+function restrict(path, dir) {
+  if (process.platform !== 'win32') { chmodSync(path, dir ? 0o700 : 0o600); return; }
+  const user = process.env.USERNAME;
+  if (!user) throw new Error(`cannot restrict ${path}: USERNAME is not set`);
+  const r = spawnSync('icacls', [path, '/inheritance:r', '/grant:r', `${user}:${dir ? '(OI)(CI)F' : 'F'}`], { encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`icacls ${path} failed (exit ${r.status}): ${(r.stderr || r.stdout || '').trim()}`);
 }
 export const writeSecret = (target, name, value) => { rmSync(join(secretsDir(target), name), { force: true }); return secretFile(target, name, () => value); };
 
@@ -77,7 +86,7 @@ function cli(args, input) {
 /** Admin SQL on gi-dev through the operator's CLI session. Returns the rows of the last statement. */
 function remoteSql(sql, { write }) {
   const file = join(tmpdir(), `gi-core-${process.pid}-${randomBytes(4).toString('hex')}.sql`);
-  writeFileSync(file, sql);
+  writeFileSync(file, sql, { mode: 0o600 });
   try {
     const r = cli(['db', 'query', `--remote=${GI_DEV.ref}`, ...(write ? ['--yes'] : ['--read-only']), '--output-format', 'json', '-f', file]);
     const out = r.stdout ?? '';
@@ -113,7 +122,6 @@ export async function adminRunner(target) {
     await db.connect();
     return {
       target, keys: { url: s.url, publishableKey: s.publishableKey, secretKey: s.secretKey },
-      apiDbUrl: (password) => s.dbUrl.replace(/\/\/[^@]+@/, `//${API_ROLE}:${encodeURIComponent(password)}@`),
       async sql(text) { const r = await db.query(text); const last = Array.isArray(r) ? r.at(-1) : r; return last?.rows ?? []; },
       end: () => db.end(),
     };
@@ -121,7 +129,6 @@ export async function adminRunner(target) {
   if (target === 'gi-dev') {
     return {
       target, keys: giDevKeys(),
-      apiDbUrl: (password) => `postgresql://${API_ROLE}.${GI_DEV.ref}:${encodeURIComponent(password)}@${GI_DEV.pooler}:${GI_DEV.port}/postgres?sslmode=require`,
       async sql(text, { write = false } = {}) { return remoteSql(text, { write }); },
       end: async () => {},
     };

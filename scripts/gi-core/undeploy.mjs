@@ -17,19 +17,33 @@ async function storage(keys) {
   const headers = { apikey: keys.secretKey, 'content-type': 'application/json' };
   const call = async (path, init = {}) => { const r = await fetch(`${keys.url}/storage/v1${path}`, { ...init, headers }); return { status: r.status, body: r.ok ? await r.json().catch(() => ({})) : undefined }; };
   return {
-    /** Every object of the bucket, folder by folder (one folder per tenant). */
+    /** Every object of the bucket, folder by folder (one folder per tenant), page by page. */
     async objects() {
-      const top = await call(`/object/list/${BUCKET}`, { method: 'POST', body: JSON.stringify({ prefix: '', limit: 1000 }) });
-      if (top.status === 400 || top.status === 404) return [];
+      const list = async (prefix) => {
+        const out = [];
+        for (let offset = 0; ; offset += 1000) {
+          const r = await call(`/object/list/${BUCKET}`, { method: 'POST', body: JSON.stringify({ prefix, limit: 1000, offset }) });
+          if (r.status !== 200) throw Object.assign(new Error(`Storage list ${BUCKET}/${prefix}: HTTP ${r.status}`), { status: r.status });
+          out.push(...r.body);
+          if (r.body.length < 1000) return out;
+        }
+      };
+      let top;
+      try { top = await list(''); } catch (e) { if (e.status === 400 || e.status === 404) return []; throw e; }
       const out = [];
-      for (const f of top.body ?? []) {
-        const inner = await call(`/object/list/${BUCKET}`, { method: 'POST', body: JSON.stringify({ prefix: `${f.name}/`, limit: 1000 }) });
-        for (const o of inner.body ?? []) out.push(`${f.name}/${o.name}`);
-      }
+      for (const f of top) for (const o of await list(`${f.name}/`)) out.push(`${f.name}/${o.name}`);
       return out;
     },
-    remove: (paths) => call(`/object/${BUCKET}`, { method: 'DELETE', body: JSON.stringify({ prefixes: paths }) }),
-    dropBucket: () => call(`/bucket/${BUCKET}`, { method: 'DELETE' }),
+    async remove(paths) {
+      for (let i = 0; i < paths.length; i += 500) {
+        const r = await call(`/object/${BUCKET}`, { method: 'DELETE', body: JSON.stringify({ prefixes: paths.slice(i, i + 500) }) });
+        if (r.status !== 200) throw new Error(`Storage delete in ${BUCKET}: HTTP ${r.status}`);
+      }
+    },
+    async dropBucket() {
+      const r = await call(`/bucket/${BUCKET}`, { method: 'DELETE' });
+      if (r.status !== 200 && r.status !== 404) throw new Error(`Storage drop bucket ${BUCKET}: HTTP ${r.status}`);
+    },
   };
 }
 
@@ -42,7 +56,10 @@ export async function undeploy(target, { testData, all }) {
     report.push(`tenants de prueba: ${Object.values(TEST_TENANTS).map((t) => t.name).join(' y ')}`, `usuarios ficticios: ${testUsers.map((u) => u.email).join(', ') || 'ninguno'}`);
     const st = await storage(db.keys);
     const objects = all ? await st.objects() : [];
-    if (all) report.push(`logos en ${BUCKET}: ${objects.length}`, `esquema ${SCHEMA}, rol ${API_ROLE}, políticas de storage y permiso branding:manage`);
+    // branding:manage is removed only if no role outside the test tenants uses it (it may predate this module).
+    const [{ j: foreign }] = all ? await db.sql(`select count(*) as j from core.roles where permission_codes ? 'branding:manage' and tenant_id not in (${ids})`) : [{ j: 0 }];
+    const keepPermission = Number(foreign) > 0;
+    if (all) report.push(`logos en ${BUCKET}: ${objects.length}`, `esquema ${SCHEMA}, rol ${API_ROLE} y políticas de storage`, keepPermission ? `permiso branding:manage: se conserva (${foreign} rol(es) fuera de los tenants de prueba lo usan)` : 'permiso branding:manage');
     if (!testData && !all) return { dryRun: true, report };
     await db.sql(`begin;
 delete from core.tenants where id in (${ids});
@@ -56,7 +73,7 @@ commit;`, { write: true });
 drop policy if exists gi_branding_assets_read on storage.objects;
 drop policy if exists gi_branding_assets_insert on storage.objects;
 drop schema if exists ${SCHEMA} cascade;
-delete from core.permissions where code = 'branding:manage';
+${keepPermission ? '' : "delete from core.permissions where code = 'branding:manage';"}
 commit;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = '${API_ROLE}') then drop role ${API_ROLE}; end if;

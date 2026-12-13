@@ -17,7 +17,7 @@ import { deploy } from '../../../scripts/gi-core/deploy.mjs';
 // @ts-expect-error plain ESM scripts without types
 import { BUCKET, adminRunner, apiPool, secretFile } from '../../../scripts/gi-core/target.mjs';
 // @ts-expect-error plain ESM scripts without types
-import { TEST_TENANTS, seedTestTenants } from '../../../scripts/gi-core/test-tenants.mjs';
+import { TEST_ROLE_NAMES, TEST_TENANTS, seedTestTenants } from '../../../scripts/gi-core/test-tenants.mjs';
 
 const target: 'local' | 'gi-dev' = process.env.GI_CORE_TARGET === 'gi-dev' ? 'gi-dev' : 'local';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -74,8 +74,11 @@ test(`[G07][${target}] the API role has no privileges of its own: only SET ROLE 
     // gi-dev also hosts GI-COMMON-REFERENCE; the replica has no reference schema at all.
     await assert.rejects(c.query('select 1 from reference.country limit 1'), target === 'gi-dev' ? /permission denied/ : /permission denied|does not exist/);
     for (const role of ['service_role', 'postgres', 'reference_owner']) await assert.rejects(c.query(`set role ${role}`), /permission denied|does not exist/, role);
-    const r = await c.query("select rolsuper, rolbypassrls, rolinherit from pg_roles where rolname = current_user");
-    assert.deepEqual(r.rows[0], { rolsuper: false, rolbypassrls: false, rolinherit: false });
+    const r = await c.query('select rolsuper, rolbypassrls, rolinherit, rolcreaterole, rolcreatedb, rolreplication from pg_roles where rolname = current_user');
+    assert.deepEqual(r.rows[0], { rolsuper: false, rolbypassrls: false, rolinherit: false, rolcreaterole: false, rolcreatedb: false, rolreplication: false });
+    // Its only membership: authenticated, usable by SET ROLE but not inherited, and not grantable onwards.
+    const m = await c.query(`select g.rolname, a.admin_option, a.inherit_option, a.set_option from pg_auth_members a join pg_roles g on g.oid = a.roleid join pg_roles u on u.oid = a.member where u.rolname = current_user`);
+    assert.deepEqual(m.rows, [{ rolname: 'authenticated', admin_option: false, inherit_option: false, set_option: true }]);
   } finally { c.release(); }
 });
 
@@ -108,6 +111,19 @@ test(`[G07][${target}] draft, preview, publish, contrast rejection, rollback and
   assert.ok(h.audit.every((e) => e.tenantId === A));
   // The viewer, told by a forged actor that it is an admin: the database refuses the write.
   await assert.rejects(viewer.service().saveDraft(viewer.actor(A, [ADMIN_ROLE]), spec(A)), /row-level security/);
+  // Tenant B's admin, forged as an admin of A, cannot write A's brand either.
+  await assert.rejects(b.service().saveDraft(b.actor(A, [ADMIN_ROLE]), spec(A)), /row-level security/);
+  // Bypassing the service: a row whose tenant is not the session's tenant, or a tenant the user is not a member of.
+  const claimsA = supabaseClaims(a.user);
+  for (const [sessionTenant, rowTenant] of [[A, B], [B, B]]) {
+    const c = await pool.connect();
+    try {
+      await c.query('begin');
+      await c.query('select set_config($1, $2, true), set_config($3, $4, true)', ['app.tenant_id', sessionTenant, 'request.jwt.claims', typeof claimsA === 'string' ? claimsA : JSON.stringify(claimsA)]);
+      await c.query('set local role authenticated');
+      await assert.rejects(c.query(`insert into ${GI_BRANDING_SCHEMA}.theme_draft (id, tenant_id, spec, created_by) values (gen_random_uuid(), $1, '{}', 'forged')`, [rowTenant]), /row-level security/, `session ${sessionTenant} row ${rowTenant}`);
+    } finally { await c.query('rollback').catch(() => {}); c.release(); }
+  }
   // Tenant B's admin and an outsider, both forged as admins of A: the database shows them nothing of A.
   for (const who of [b, outsider]) {
     const forged = who.actor(A, [ADMIN_ROLE]);
@@ -173,4 +189,30 @@ test(`[G07][${target}] an inactive core membership loses access at once, and reg
     assert.equal(await again.service().active(again.actor(A, []), A), undefined);
   } finally { await toggle(true); }
   assert.equal((await (await login('viewer.a')).service().active(viewer.actor(A), A))?.revision, before.revision);
+});
+
+test(`[G07][${target}] an inactive tenant, user profile or role in core revokes at once, and is restored`, async () => {
+  const a = await login('admin.a');
+  const subject = a.user.id;
+  const cases: [string, (active: boolean) => string, 'none' | 'viewer'][] = [
+    ['tenant', (v) => `update core.tenants set active = ${v} where id = '${A}'`, 'none'],
+    ['user profile', (v) => `update core.user_profiles set active = ${v} where external_subject = '${subject}'`, 'none'],
+    // The administration role only: the membership stays, so the user keeps reading as a viewer and cannot write.
+    ['role', (v) => `update core.roles set active = ${v} where tenant_id = '${A}' and permission_codes ? 'branding:manage' and name = '${TEST_ROLE_NAMES.admin}'`, 'viewer'],
+  ];
+  for (const [what, set, expected] of cases) {
+    await admin.sql(set(false), { write: true });
+    try {
+      const now = await login('admin.a');
+      if (expected === 'none') {
+        assert.deepEqual(now.memberships, [], what);
+        assert.equal(await now.service().active(now.actor(A, [ADMIN_ROLE]), A), undefined, what);
+      } else {
+        assert.deepEqual(now.memberships.map((m) => m.role), ['viewer'], what);
+        assert.ok(await now.service().active(now.actor(A), A), `${what}: still reads`);
+      }
+      await assert.rejects(now.service().saveDraft(now.actor(A, [ADMIN_ROLE]), spec(A)), /row-level security/, `${what}: no write`);
+    } finally { await admin.sql(set(true), { write: true }); }
+    assert.deepEqual((await login('admin.a')).memberships.map((m) => m.role), ['branding-admin'], `${what} restored`);
+  }
 });

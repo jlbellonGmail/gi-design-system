@@ -1,6 +1,6 @@
 // Branding admin demo: draft → preview (scoped, not published) → publish → rollback, against the dev API.
 // Backend "pglite": simulated session (fictitious tenant and role picked here). Backend "supabase": real sign-in
-// against the local Supabase Auth; the tenant and role come from the user's memberships, never from this page.
+// against Supabase Auth (local stack or gi-dev); the tenant and role come from the user's memberships, never from this page.
 import { createThemeEngine, loadAsset, type ThemeManifestV1 } from '@gi/theme-engine';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -67,7 +67,7 @@ async function showSupabaseSession() {
   try { s = await api('/api/branding/session'); } catch (e) {
     if ((e as { status?: number }).status !== 401) throw e;
     $('login-form').hidden = false; $('account-form').hidden = true;
-    $('result').textContent = 'Ingresá con un usuario ficticio del Supabase local.';
+    $('result').textContent = 'Ingresá con un usuario ficticio de prueba.';
     $('history').innerHTML = '';
     return;
   }
@@ -189,7 +189,7 @@ $('publish').addEventListener('click', async () => {
 const probe = await fetch('/api/branding/session', { credentials: 'same-origin' });
 const backend = ((await probe.json()) as { backend?: string }).backend;
 if (backend === 'supabase') {
-  $('backend-notice').textContent = 'Backend: Supabase LOCAL (Auth, Postgres con RLS por membresía y Storage). Usuarios y tenants ficticios.';
+  $('backend-notice').textContent = 'Backend: Supabase (Auth, Postgres con RLS por membresía y Storage), local o gi-dev según cómo se inició el servidor. Usuarios y tenants ficticios.';
   await showSupabaseSession();
 } else {
   $('backend-notice').textContent = 'Backend de desarrollo: Postgres en proceso (PGlite) con RLS y sesión SIMULADA (sin autenticación real). Para Auth real: npm run demo:supabase.';

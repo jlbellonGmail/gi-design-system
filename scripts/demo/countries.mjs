@@ -6,7 +6,7 @@
 // 2. Branding API on 127.0.0.1:4174 over the GI core variant (reused if it answers; else scripts/gi-core/serve.mjs).
 // 3. The screen's own server (web/scripts/serve.mjs of the consumer, built with `npm ci && npm run build` there).
 // Test users and their passwords are in the target's secret file (printed path only). Ctrl+C stops what it started.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { root } from '../supabase/status.mjs';
@@ -30,7 +30,12 @@ function start(label, cmd, args, opts = {}) {
 let stopping = false;
 function stop(code = 0) {
   stopping = true;
-  for (const c of children) c.kill();
+  // On Windows kill() does not run the children's signal handlers: end the whole tree, so no server (and its
+  // connection to gi-dev) outlives the demo.
+  for (const c of children) {
+    if (process.platform === 'win32' && c.pid) spawnSync('taskkill', ['/pid', String(c.pid), '/T', '/F'], { stdio: 'ignore' });
+    else c.kill();
+  }
   process.exit(code);
 }
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => stop(0));
@@ -39,7 +44,15 @@ async function waitFor(label, check, seconds) {
   for (let i = 0; i < seconds; i++) { if (await check()) return; await sleep(1000); }
   throw new Error(`${label} no respondió en ${seconds} s`);
 }
-const brandingUp = async () => { try { const r = await fetch(`${BRANDING}/api/branding/session`, { signal: AbortSignal.timeout(3000) }); return r.status === 401 || r.status === 200; } catch { return false; } };
+// Reused only if it is the Supabase branding service (a pglite demo server on the same port is not).
+const brandingUp = async () => {
+  try {
+    const r = await fetch(`${BRANDING}/api/branding/session`, { signal: AbortSignal.timeout(3000) });
+    const body = await r.json().catch(() => ({}));
+    if ((r.status === 401 || r.status === 200) && body.backend !== 'supabase') throw new Error(`el puerto 4174 tiene un servicio de branding ${body.backend ?? 'desconocido'}, no Supabase; detenerlo y reintentar`);
+    return r.status === 401 || r.status === 200;
+  } catch (e) { if (e.message?.startsWith('el puerto')) throw e; return false; }
+};
 
 if (!existsSync(join(web, 'scripts', 'serve.mjs'))) { console.error(`No se encontró la pantalla de Países en ${web} (usar --web <ruta a gi-common-reference/web>)`); process.exit(2); }
 if (!existsSync(join(web, 'dist', 'index.html'))) { console.error(`Falta el build de la pantalla: cd "${web}" && npm ci && npm run build`); process.exit(2); }

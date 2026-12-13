@@ -31,6 +31,9 @@ async function init() {
     const bucket = process.env.GI_BRANDING_BUCKET || 'gi-tenant-assets';
     const ca = process.env.GI_SUPABASE_DB_CA;
     const ssl = ca ? { ca: readFileSync(ca, 'utf8'), rejectUnauthorized: true, ...(process.env.GI_SUPABASE_DB_SERVERNAME ? { servername: process.env.GI_SUPABASE_DB_SERVERNAME } : {}) } : undefined;
+    // A remote database is reached only over verified TLS: without a pinned CA, only loopback is accepted.
+    const dbHost = new URL(process.env.GI_SUPABASE_DB_URL).hostname;
+    if (!ssl && !['127.0.0.1', 'localhost', '::1', '[::1]'].includes(dbHost)) throw new Error(`GI_SUPABASE_DB_URL points to ${dbHost}: a remote database needs GI_SUPABASE_DB_CA (verified TLS)`);
     const db = branding.supabasePgClient(new pg.Pool({ connectionString: process.env.GI_SUPABASE_DB_URL, max: 8, ...(ssl ? { ssl } : {}) }));
     return { branding, catalog, cfg, db, schema, bucket };
   }

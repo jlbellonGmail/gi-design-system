@@ -14,6 +14,8 @@ export const TEST_TENANTS = {
   a: { id: '0e300000-0000-4000-8000-00000000000a', name: 'E3 prueba — Tenant A (ficticio)' },
   b: { id: '0e300000-0000-4000-8000-00000000000b', name: 'E3 prueba — Tenant B (ficticio)' },
 };
+/** Names of the test roles in core.roles (per test tenant). */
+export const TEST_ROLE_NAMES = { admin: 'Administración de marca (prueba E3)', viewer: 'Consulta (prueba E3)' };
 export const TEST_USERS = [
   { key: 'admin.a', email: 'admin.a@e3-prueba.gi.example', tenant: 'a', manage: true },
   { key: 'viewer.a', email: 'viewer.a@e3-prueba.gi.example', tenant: 'a', manage: false },
@@ -54,8 +56,8 @@ export async function seedTestTenants(target) {
     const sql = [`begin;`];
     for (const t of Object.values(TEST_TENANTS)) sql.push(`insert into core.tenants (id, name) values (${q(t.id)}, ${q(t.name)}) on conflict (id) do update set name = excluded.name, active = true;`);
     for (const t of Object.values(TEST_TENANTS)) {
-      sql.push(`insert into core.roles (tenant_id, name, permission_codes) values (${q(t.id)}, 'Administración de marca (prueba E3)', '["branding:manage"]') on conflict (tenant_id, name) do update set permission_codes = excluded.permission_codes, active = true;`);
-      sql.push(`insert into core.roles (tenant_id, name, permission_codes) values (${q(t.id)}, 'Consulta (prueba E3)', '[]') on conflict (tenant_id, name) do update set permission_codes = excluded.permission_codes, active = true;`);
+      sql.push(`insert into core.roles (tenant_id, name, permission_codes) values (${q(t.id)}, ${q(TEST_ROLE_NAMES.admin)}, '["branding:manage"]') on conflict (tenant_id, name) do update set permission_codes = excluded.permission_codes, active = true;`);
+      sql.push(`insert into core.roles (tenant_id, name, permission_codes) values (${q(t.id)}, ${q(TEST_ROLE_NAMES.viewer)}, '[]') on conflict (tenant_id, name) do update set permission_codes = excluded.permission_codes, active = true;`);
     }
     for (const u of users) {
       sql.push(`insert into core.user_profiles (external_subject, display_name) values (${q(u.id)}, ${q(`${u.key} (ficticio, prueba E3)`)}) on conflict (external_subject) do update set active = true;`);
@@ -64,7 +66,7 @@ export async function seedTestTenants(target) {
       sql.push(`insert into core.memberships (user_id, tenant_id) select id, ${q(tid)} from core.user_profiles where external_subject = ${q(u.id)} on conflict (user_id, tenant_id) do update set active = true;`);
       sql.push(`delete from core.membership_roles where membership_id = (select m.id from core.memberships m join core.user_profiles p on p.id = m.user_id where p.external_subject = ${q(u.id)} and m.tenant_id = ${q(tid)});`);
       sql.push(`insert into core.membership_roles (membership_id, role_id) select m.id, r.id from core.memberships m join core.user_profiles p on p.id = m.user_id join core.roles r on r.tenant_id = m.tenant_id
-        where p.external_subject = ${q(u.id)} and m.tenant_id = ${q(tid)} and r.name = ${q(u.manage ? 'Administración de marca (prueba E3)' : 'Consulta (prueba E3)')};`);
+        where p.external_subject = ${q(u.id)} and m.tenant_id = ${q(tid)} and r.name = ${q(u.manage ? TEST_ROLE_NAMES.admin : TEST_ROLE_NAMES.viewer)};`);
     }
     sql.push('commit;');
     await db.sql(sql.join('\n'), { write: true });
