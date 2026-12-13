@@ -11,6 +11,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync }
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pg from 'pg';
+import { GI_BRANDING_RUNTIME_ROLE } from '@gi/branding';
 import { root, supabaseStatus } from '../supabase/status.mjs';
 
 export const GI_DEV = { ref: 'gletzbwuvmwjkmoufmyj', name: 'gi-dev', pooler: 'aws-0-sa-east-1.pooler.supabase.com', port: 5432 };
@@ -18,7 +19,7 @@ export const SCHEMA = 'gi_branding';
 export const BUCKET = 'gi-branding-assets';
 export const API_ROLE = 'gi_branding_api';
 /** The only role API_ROLE can SET (migrations/gi-core/004), and the definer that reads core for it. */
-export const RUNTIME_ROLE = 'gi_branding_runtime';
+export const RUNTIME_ROLE = GI_BRANDING_RUNTIME_ROLE;
 export const CORE_READER_ROLE = 'gi_branding_core_reader';
 const secretsDir = (target) => (target === 'gi-dev' ? join(homedir(), '.gi', 'gi-dev') : join(root, 'supabase', '.temp', 'gi-core'));
 

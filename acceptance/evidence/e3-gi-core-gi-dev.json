@@ -4,8 +4,8 @@
   "title": "Branding sobre el backend GI existente (Supabase gi-dev, variante GI core)",
   "executedAt": "2026-12-13",
   "environment": "Windows 11, Node 26.12.1, supabase CLI 3.5.0 (MIT)",
-  "codeCommit": "4d81cbd",
-  "codeCommitNote": "Las 8 pruebas se ejecutaron sobre el árbol de la migración 004 (local, actualización 003→004 y gi-dev); el commit es el que agrega 004.",
+  "codeCommit": "(ver codeCommitNote)",
+  "codeCommitNote": "Las 8 pruebas se ejecutaron sobre el árbol de trabajo con 004 y 005 antes de su commit; el commit que las contiene se registra en ciRuns cuando el CI Linux corre sobre él.",
   "target": {
     "project": "gi-dev",
     "ref": "gletzbwuvmwjkmoufmyj",
@@ -26,7 +26,8 @@
       "gi-core/001_core_membership.sql",
       "gi-core/002_storage.sql",
       "gi-core/003_api_role.sql",
-      "gi-core/004_runtime_scope.sql"
+      "gi-core/004_runtime_scope.sql",
+      "gi-core/005_definer_hardening.sql"
     ],
     "objects": [
       "esquema gi_branding (no expuesto por PostgREST)",
@@ -43,47 +44,53 @@
     "pendingPlan": "deploy.mjs --target gi-dev --plan → nada pendiente",
     "reversible": "node scripts/gi-core/undeploy.mjs --target gi-dev --test-data | --all (sin flags solo simula)",
     "apiRolePassword": "solo un verificador SCRAM-SHA-256 cruza al servidor; el secreto vive en ~/.gi/gi-dev/ con ACL del propietario",
-    "authenticatedAfter004": "solo USAGE del esquema gi_branding y EXECUTE de member_role() (políticas de Storage); sin tablas ni my_memberships()"
+    "authenticatedAfter004": "solo USAGE del esquema gi_branding y EXECUTE de member_role() (políticas de Storage); sin tablas ni my_memberships()",
+    "definerSearchPath": "member_role() y my_memberships(): search_path = pg_catalog, pg_temp (005)"
   },
   "results": [
     {
-      "check": "packages/branding/test/gi-core.ci.ts (GI_CORE_TARGET=local, réplica descartable, despliegue completo 001..004)",
+      "check": "packages/branding/test/gi-core.ci.ts (réplica local, despliegue completo 001..005 desde cero)",
       "result": "PASS",
       "tests": 8,
       "failed": 0
     },
     {
-      "check": "actualización incremental en la réplica local: 001..003 y después solo 004; luego gi-core.ci.ts",
+      "check": "actualización incremental en la réplica local: 001..003 → 004 → 005",
       "result": "PASS",
       "tests": 8,
       "failed": 0
     },
     {
-      "check": "deploy.mjs --target gi-dev (sesión del CLI del operador): --plan → pendiente 004; aplicada 004",
-      "result": "PASS",
-      "detail": "la verificación final de 004 (owners, SECURITY DEFINER, privilegios, membresías) corre en la misma transacción y aborta ante cualquier diferencia"
+      "check": "prueba de secuestro por pg_temp contra 004 sin 005 (RED esperado)",
+      "result": "FAIL (esperado, confirma el hallazgo)",
+      "detail": "«hijacked: definer ran pg_temp code»"
     },
     {
-      "check": "packages/branding/test/gi-core.ci.ts (GI_CORE_TARGET=gi-dev, después de 004)",
+      "check": "deploy.mjs --target gi-dev (sesión del CLI del operador): 004 y luego 005, cada una con --plan antes",
+      "result": "PASS",
+      "detail": "cada migración verifica su estado final en la misma transacción y aborta ante cualquier diferencia"
+    },
+    {
+      "check": "packages/branding/test/gi-core.ci.ts (GI_CORE_TARGET=gi-dev, después de 005)",
       "result": "PASS",
       "tests": 8,
       "failed": 0
     },
     {
-      "check": "scripts/gi-core/exposure.mjs --target gi-dev antes y después de 004 (solo lectura)",
+      "check": "scripts/gi-core/exposure.mjs --target gi-dev antes de 004, después de 004 y después de 005 (solo lectura)",
       "result": "PASS",
-      "detail": "gi_branding_api: 48 relaciones en 8 esquemas → 6 relaciones, todas en gi_branding (acceptance/evidence/e3-api-role-exposure.json)"
-    },
-    {
-      "check": "scripts/gi-core/contract-check.mjs (réplica = gi-dev, solo lectura)",
-      "result": "PASS",
-      "detail": "34 columnas, 6 políticas, 6 permisos de authenticated en las seis tablas de core"
+      "detail": "gi_branding_api: 48 relaciones en 8 esquemas → 6, todas en gi_branding; funciones con privilegios ajenos: solo las dos de membresía (acceptance/evidence/e3-api-role-exposure.json)"
     },
     {
       "check": "packages/branding/test/supabase.ci.ts (variante pública previa, Supabase local)",
       "result": "PASS",
       "tests": 3,
       "failed": 0
+    },
+    {
+      "check": "scripts/gi-core/contract-check.mjs (réplica = gi-dev, solo lectura)",
+      "result": "PASS",
+      "detail": "34 columnas, 6 políticas, 6 permisos de authenticated en las seis tablas de core"
     },
     {
       "check": "HTTP con scripts/gi-core/serve.mjs --target gi-dev (comprobación manual con curl, sin script versionado)",
@@ -93,7 +100,7 @@
     {
       "check": "undeploy --all y redeploy completos en la réplica local",
       "result": "PASS",
-      "detail": "logos, bucket, esquema, roles (api, runtime, core_reader) y permiso eliminados; redeploy y 8/8 (13/12/2026)"
+      "detail": "logos, bucket, esquema, roles (api, runtime, core_reader) y permiso eliminados; redeploy 001..005 y 8/8 (13/12/2026)"
     }
   ],
   "covered": [
@@ -105,7 +112,8 @@
     "rol de API sin privilegios propios (pg_auth_members: solo gi_branding_runtime, SET sí, INHERIT no, ADMIN no; SET ROLE authenticated/service_role/gi_branding_core_reader rechazado)",
     "tenant, perfil o rol inactivos en core revocan al instante y se restauran",
     "escritura cruzada directa en la base rechazada por RLS",
-    "alcance de la contraseña de la API con claims falsificados: solo gi_branding (core, auth, storage y SET ROLE authenticated rechazados); authenticated sin tablas de gi_branding"
+    "alcance de la contraseña de la API con claims falsificados: solo gi_branding (core, auth, storage y SET ROLE authenticated rechazados); authenticated sin tablas de gi_branding",
+    "las funciones SECURITY DEFINER no ejecutan código de pg_temp (tipos sombreados con CHECK)"
   ],
   "notCovered": [
     "despliegue productivo de la API de branding: corre como servidor de desarrollo hacia gi-dev; decidido mantenerlo así hasta el Shell (DESIGN-04 a 06)",
@@ -147,5 +155,6 @@
     "jwks": "https://gletzbwuvmwjkmoufmyj.supabase.co/auth/v1/.well-known/jwks.json → ES256 / EC P-256",
     "extensions": "pgjwt disponible sin instalar (solo HS256/384/512), pgcrypto 1.3 instalado (sin ECDSA)",
     "conclusion": "la base no puede verificar la firma de los tokens de Auth con las extensiones disponibles"
-  }
+  },
+  "ciRuns": []
 }

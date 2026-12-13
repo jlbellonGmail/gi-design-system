@@ -18,7 +18,7 @@ import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } 
 import { connect } from 'node:net';
 import { join, resolve } from 'node:path';
 import { root } from '../supabase/status.mjs';
-import { CONTAINER, REFERENCE_API, referenceHealthy, siblingsDir, stopReference } from '../reference/local.mjs';
+import { CONTAINER, REFERENCE_API, commandLine, referenceHealthy, siblingsDir, stopReference } from '../reference/local.mjs';
 import { parseTarget, secretFile } from '../gi-core/target.mjs';
 
 const STATE_DIR = join(root, '.cache', 'demo');
@@ -33,15 +33,6 @@ const readState = () => (existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf
 const writeState = (s) => { mkdirSync(STATE_DIR, { recursive: true }); writeFileSync(STATE, `${JSON.stringify(s, null, 2)}\n`); };
 const logFile = (label) => join(STATE_DIR, `${label.toLowerCase()}.log`);
 
-/** The command line of a live process, or '' when there is none (used so a recycled pid is never killed). */
-function commandLine(pid) {
-  if (process.platform === 'win32') {
-    const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `(Get-CimInstance Win32_Process -Filter "ProcessId=${Number(pid)}").CommandLine`], { encoding: 'utf8', windowsHide: true });
-    return (r.stdout ?? '').trim();
-  }
-  try { return readFileSync(`/proc/${pid}/cmdline`, 'utf8').replaceAll('\0', ' ').trim(); } catch {}
-  return (spawnSync('ps', ['-o', 'command=', '-p', String(pid)], { encoding: 'utf8' }).stdout ?? '').trim();
-}
 const norm = (s) => s.replaceAll('\\', '/').toLowerCase();
 /** Alive and still the process the demo started: same pid and the same script on its command line. */
 const isOurs = (p) => Boolean(p.pid) && norm(commandLine(p.pid)).includes(norm(p.script));
@@ -109,9 +100,11 @@ async function stop({ quiet } = {}) {
   if (state.referenceStarted) {
     // Idempotent: makes sure the container is stopped with `docker stop` (clean shutdown), never removed.
     await stopReference();
+    // Absent ('', e.g. `up` failed before creating it or `reference:down` removed it), exited or created: nothing runs.
     const st = (spawnSync('docker', ['inspect', '-f', '{{.State.Status}}', CONTAINER], { encoding: 'utf8' }).stdout ?? '').trim();
-    console.log(`Reference: contenedor ${CONTAINER} ${st === 'exited' ? 'detenido' : st}; datos conservados`);
-    ok &&= st === 'exited';
+    const stopped = ['', 'exited', 'created'].includes(st);
+    console.log(`Reference: contenedor ${CONTAINER} ${st === '' ? 'inexistente (nada que detener)' : stopped ? 'detenido; datos conservados' : st}`);
+    ok &&= stopped;
   }
   if (ok) rmSync(STATE, { force: true });
   else console.error(`Quedó algo activo; el estado se conserva en ${STATE} para reintentar \`npm run demo:countries:stop\`.`);

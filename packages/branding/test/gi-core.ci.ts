@@ -73,7 +73,12 @@ test(`[G07][${target}] the API role has no privileges of its own: only SET ROLE 
     }
     // gi-dev also hosts GI-COMMON-REFERENCE; the replica has no reference schema at all.
     await assert.rejects(c.query('select 1 from reference.country limit 1'), target === 'gi-dev' ? /permission denied/ : /permission denied|does not exist/);
-    for (const role of ['authenticated', 'anon', 'service_role', 'postgres', 'reference_owner', 'gi_branding_core_reader']) await assert.rejects(c.query(`set role ${role}`), /permission denied|does not exist/, role);
+    // Roles that exist on every target must be refused for lack of permission, not because they are missing.
+    for (const role of ['authenticated', 'anon', 'service_role', 'postgres', 'gi_branding_core_reader']) await assert.rejects(c.query(`set role ${role}`), /permission denied to set role/, role);
+    await assert.rejects(c.query('set role reference_owner'), target === 'gi-dev' ? /permission denied to set role/ : /permission denied|does not exist/);
+    await c.query(`set role ${RUNTIME}`);
+    assert.equal((await c.query('select current_user as u')).rows[0].u, RUNTIME, 'the one role it can SET');
+    await c.query('reset role');
     const r = await c.query('select rolsuper, rolbypassrls, rolinherit, rolcreaterole, rolcreatedb, rolreplication from pg_roles where rolname = current_user');
     assert.deepEqual(r.rows[0], { rolsuper: false, rolbypassrls: false, rolinherit: false, rolcreaterole: false, rolcreatedb: false, rolreplication: false });
     // Its only membership: the runtime role, usable by SET ROLE but not inherited, and not grantable onwards.
@@ -103,6 +108,19 @@ test(`[G07][${target}] with forged claims the runtime role reaches gi_branding o
         and has_schema_privilege(n.oid, 'usage') and has_table_privilege(c.oid, 'select, insert, update, delete')`);
     assert.deepEqual(reach.rows, [{ schema: GI_BRANDING_SCHEMA }]);
   } finally { await c.query('rollback').catch(() => {}); c.release(); }
+  // The definer functions cannot be hijacked through the session's temporary schema: with the runtime role, shadow
+  // the types they use in pg_temp with domains whose CHECK raises, and call both functions (they must not notice).
+  const c2 = await pool.connect();
+  try {
+    await c2.query('begin');
+    await c2.query('select set_config($1, $2, true)', ['request.jwt.claims', JSON.stringify(supabaseClaims(a.user))]);
+    await c2.query(`set local role ${RUNTIME}`);
+    await c2.query("create function pg_temp.hijacked(v anyelement) returns boolean language plpgsql as 'begin raise exception ''hijacked: definer ran pg_temp code''; end'");
+    for (const [t, base] of [['text', 'text'], ['uuid', 'uuid'], ['bool', 'bool'], ['boolean', 'bool'], ['jsonb', 'jsonb']]) await c2.query(`create domain pg_temp.${t} as pg_catalog.${base} check (pg_temp.hijacked(value))`);
+    assert.deepEqual((await c2.query(`select tenant_id, role from ${GI_BRANDING_SCHEMA}.my_memberships()`)).rows, [{ tenant_id: A, role: 'branding-admin' }]);
+    assert.equal((await c2.query(`select ${GI_BRANDING_SCHEMA}.member_role($1::pg_catalog.text) as r`, [A])).rows[0].r, 'branding-admin');
+  } finally { await c2.query('rollback').catch(() => {}); c2.release(); }
+
   // authenticated (PostgREST, Storage) keeps only what the logo bucket's policies call: member_role().
   const [{ j }] = await admin.sql(`select json_build_object(
     'tables', (select count(*) from pg_tables where schemaname = '${GI_BRANDING_SCHEMA}' and has_table_privilege('authenticated', format('%I.%I', schemaname, tablename), 'select, insert, update, delete')),

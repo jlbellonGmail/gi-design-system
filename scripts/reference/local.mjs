@@ -23,6 +23,17 @@ export function siblingsDir() {
   const common = r.status === 0 ? r.stdout.trim() : '';
   return dirname(common && basename(common) === '.git' ? dirname(common) : root);
 }
+/** The command line of a live process, or '' when there is none (used so a recycled pid is never killed). */
+export function commandLine(pid) {
+  if (process.platform === 'win32') {
+    const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `(Get-CimInstance Win32_Process -Filter "ProcessId=${Number(pid)}").CommandLine`], { encoding: 'utf8', windowsHide: true });
+    return (r.stdout ?? '').trim();
+  }
+  try { return readFileSync(`/proc/${pid}/cmdline`, 'utf8').replaceAll('\0', ' ').trim(); } catch {}
+  return (spawnSync('ps', ['-o', 'command=', '-p', String(pid)], { encoding: 'utf8' }).stdout ?? '').trim();
+}
+/** The pid file's API only if it still is the Reference API (a stale pid may have been reused by another process). */
+const isReferenceApi = (pid) => Boolean(pid) && commandLine(pid).includes('gi_common_reference.app:app_from_environment');
 const REPO = resolve(process.env.GI_REFERENCE_REPO ?? join(siblingsDir(), 'gi-common-reference'));
 const CATALOGS = resolve(process.env.GI_REFERENCE_PREP_CATALOGS ?? join(siblingsDir(), 'gi-common-reference-prep', 'catalogs'));
 export const CONTAINER = 'gi-design-system-reference-pg';
@@ -95,7 +106,7 @@ function serve(secrets, ttlMinutes) {
 export async function stopReference() {
   const rec = existsSync(pidFile) ? JSON.parse(readFileSync(pidFile, 'utf8')) : undefined;
   rmSync(pidFile, { force: true }); // first: tells the `up` process that this is an ordered stop
-  if (rec?.api && (await referenceHealthy())) killTree(rec.api);
+  if (rec?.api && (await referenceHealthy()) && isReferenceApi(rec.api)) killTree(rec.api);
   const running = (spawnSync('docker', ['inspect', '-f', '{{.State.Running}}', CONTAINER], { encoding: 'utf8' }).stdout ?? '').trim() === 'true';
   if (running) run('docker', ['stop', CONTAINER]);
   return { container: running ? 'stopped' : 'not running' };
@@ -105,7 +116,7 @@ async function down() {
   const rec = existsSync(pidFile) ? JSON.parse(readFileSync(pidFile, 'utf8')) : undefined;
   // Only while the API answers: a stale pid file must never kill an unrelated process that reused the pid.
   rmSync(pidFile, { force: true });
-  if (rec?.api && (await referenceHealthy())) killTree(rec.api);
+  if (rec?.api && (await referenceHealthy()) && isReferenceApi(rec.api)) killTree(rec.api);
   spawnSync('docker', ['rm', '-f', CONTAINER], { encoding: 'utf8' });
 }
 
