@@ -4,8 +4,8 @@
   "title": "Branding sobre el backend GI existente (Supabase gi-dev, variante GI core)",
   "executedAt": "2026-12-13",
   "environment": "Windows 11, Node 26.12.1, supabase CLI 3.5.0 (MIT)",
-  "codeCommit": "(ver codeCommitNote)",
-  "codeCommitNote": "Las 8 pruebas se ejecutaron sobre el árbol de trabajo con 004 y 005 antes de su commit; el commit que las contiene se registra en ciRuns cuando el CI Linux corre sobre él.",
+  "codeCommit": "1f88502",
+  "codeCommitNote": "Las 8 pruebas se ejecutaron contra gi-dev sobre el árbol de trabajo con 004 y 005, que quedó en el commit 1f88502 sin cambios en esos archivos. El CI Linux corrió sobre ese commit (ciRuns).",
   "target": {
     "project": "gi-dev",
     "ref": "gletzbwuvmwjkmoufmyj",
@@ -156,5 +156,33 @@
     "extensions": "pgjwt disponible sin instalar (solo HS256/384/512), pgcrypto 1.3 instalado (sin ECDSA)",
     "conclusion": "la base no puede verificar la firma de los tokens de Auth con las extensiones disponibles"
   },
-  "ciRuns": []
+  "ciRuns": [
+    {
+      "run": 49096489119,
+      "event": "pull_request",
+      "commit": "1f88502",
+      "job": "branding sobre Supabase local (Auth, RLS por membresía, Storage y variante GI core)",
+      "result": "success",
+      "detail": "gi-core.ci.ts 8/8 en la réplica local desplegada desde cero con 001..005, incluida «with forged claims the runtime role reaches gi_branding only» (secuestro por pg_temp); supabase.ci.ts 3/3. Los demás jobs (estáticos, Theme Engine en tres navegadores, PostgreSQL 16 real, Kotlin/Swift) también en verde."
+    },
+    {
+      "run": 49096485243,
+      "event": "push",
+      "commit": "1f88502",
+      "result": "success"
+    },
+    {
+      "run": 49094304512,
+      "event": "pull_request",
+      "commit": "3ac94d2",
+      "result": "success",
+      "detail": "con 004 sin 005: la prueba de pg_temp todavía no existía"
+    }
+  ],
+  "demoCycle": {
+    "date": "2026-12-13",
+    "commit": "1f88502",
+    "consumerCommit": "3f95e80",
+    "result": "npm run demo:countries → lista en 1 min 40 s; branding con GI_BRANDING_DB_ROLE=gi_branding_runtime; e2e:real del consumidor 4/4 (CA-1, CA-2, CA-3 con publicación y restauración en gi-dev, sin membresía); demo:countries:stop → puertos 55480, 4174, 4180 y 55432 libres, contenedor exited 0 con datos, sin procesos huérfanos."
+  }
 }
