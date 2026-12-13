@@ -55,7 +55,7 @@ async function login(key: string) {
   const memberships = await supabaseMemberships(db, user, { schema: GI_BRANDING_SCHEMA, role: RUNTIME });
   const service = () => createBrandingService({ repository: postgresRepository(db, { role: RUNTIME, jwtClaims: supabaseClaims(user), schema: GI_BRANDING_SCHEMA }), catalog, blobs: supabaseStorageBlobs(cfg(), session.accessToken, BUCKET) });
   const actor = (tenantId: string, roles?: string[]): Actor => ({ userId: user.email ?? user.id, tenantId, roles: roles ?? (memberships.find((m) => m.tenantId === tenantId)?.role === ADMIN_ROLE ? [ADMIN_ROLE] : []) });
-  return { user, token: session.accessToken, memberships, service, actor };
+  return { user, token: session.accessToken, refreshToken: session.refreshToken, memberships, service, actor };
 }
 
 test(`[G07][${target}] memberships and roles come from GI core: branding:manage makes the admin`, async () => {
@@ -143,12 +143,13 @@ test(`[G07][${target}] with forged claims the runtime role reaches gi_branding o
 test(`[G07][${target}] identity is bound to a live Auth session: forged sub, foreign, unknown or ended session get nothing`, async () => {
   const a = await login('admin.a');
   const outsider = await login('outsider');
-  const probe = async (claims: unknown, legacySub?: string) => {
+  const probe = async (claims: unknown, legacySub?: string, timeZone?: string) => {
     const c = await pool.connect();
     try {
       await c.query('begin');
       await c.query('select set_config($1, $2, true), set_config($3, $4, true)', ['request.jwt.claims', JSON.stringify(claims), 'app.tenant_id', A]);
       if (legacySub) await c.query('select set_config($1, $2, true)', ['request.jwt.claim.sub', legacySub]);
+      if (timeZone) await c.query('select set_config($1, $2, true)', ['TimeZone', timeZone]);
       await c.query(`set local role ${RUNTIME}`);
       const memberships = (await c.query(`select tenant_id, role from ${GI_BRANDING_SCHEMA}.my_memberships()`)).rows;
       const role = (await c.query(`select ${GI_BRANDING_SCHEMA}.member_role($1) as r`, [A])).rows[0].r;
@@ -185,7 +186,34 @@ test(`[G07][${target}] identity is bound to a live Auth session: forged sub, for
   const capped = await login('admin.a');
   await admin.sql(`update auth.sessions set not_after = now() - interval '1 minute' where id = '${sid(capped.user)}'`, { write: true });
   assert.deepEqual(await probe(supabaseClaims(capped.user)), none, 'a session past not_after gives nothing');
-  for (const id of [sid(stale.user), sid(capped.user)]) await supabaseSignOut(cfg(), id === sid(stale.user) ? stale.token : capped.token);
+  // The window is the JWT lifetime (exp - iat of a real token), it follows the latest issue (created_at, updated_at or
+  // refreshed_at, a timestamp without time zone kept in UTC) whatever the session's TimeZone, and its edge is 3600 s.
+  const payload = JSON.parse(Buffer.from(stale.token.split('.')[1]!, 'base64url').toString('utf8')) as { exp: number; iat: number };
+  assert.equal(payload.exp - payload.iat, 3600, 'Auth issues 3600 s tokens: the lifetime that gi-core/007 assumes');
+  const age = (id: string, set: string) => admin.sql(`update auth.sessions set ${set} where id = '${id}'`, { write: true });
+  const w = await login('admin.a');
+  const old = "created_at = now() - interval '2 hours', updated_at = now() - interval '2 hours'";
+  await age(sid(w.user), `${old}, refreshed_at = (now() at time zone 'UTC') - interval '5 minutes'`);
+  for (const tz of [undefined, 'Asia/Tokyo', 'America/Sao_Paulo']) assert.equal((await probe(supabaseClaims(w.user), undefined, tz)).role, 'branding-admin', `refreshed 5 min ago is valid (TimeZone ${tz ?? 'default'})`);
+  await age(sid(w.user), `${old}, refreshed_at = (now() at time zone 'UTC') - interval '2 hours'`);
+  assert.deepEqual(await probe(supabaseClaims(w.user), undefined, 'America/Sao_Paulo'), none, 'refreshed 2 h ago is stale, also with a TimeZone west of UTC');
+  await age(sid(w.user), "created_at = now() - interval '59 minutes', updated_at = now() - interval '59 minutes', refreshed_at = null");
+  assert.equal((await probe(supabaseClaims(w.user))).role, 'branding-admin', 'issued 59 min ago: inside the window');
+  await age(sid(w.user), "created_at = now() - interval '61 minutes', updated_at = now() - interval '61 minutes', refreshed_at = null");
+  assert.deepEqual(await probe(supabaseClaims(w.user)), none, 'issued 61 min ago: outside the window');
+  // A real refresh by Auth brings the session back into the window, and with it the payload of its earlier tokens: the
+  // window follows the session, not each token (the branding API never refreshes; see the residual risk in ROADMAP).
+  const renewedRes = await fetch(`${cfg().url}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers: { apikey: cfg().publishableKey, 'content-type': 'application/json' }, body: JSON.stringify({ refresh_token: w.refreshToken }) });
+  assert.equal(renewedRes.status, 200, 'refresh');
+  const renewedToken = ((await renewedRes.json()) as { access_token: string }).access_token;
+  const renewed = (await supabaseUser(cfg(), renewedToken))!;
+  assert.equal(renewed.sessionId, w.user.sessionId, 'a refresh keeps the session');
+  assert.equal((await probe(supabaseClaims(renewed))).role, 'branding-admin', 'Auth moved the session into the window on refresh');
+  assert.equal((await probe(supabaseClaims(w.user))).role, 'branding-admin', 'the earlier token\'s payload counts again after a refresh of its session');
+  for (const t of [stale.token, capped.token, renewedToken]) assert.equal(await supabaseSignOut(cfg(), t), true);
+  // Only the deployer and core_reader may run the session reader, without grant option; nobody else, PUBLIC included.
+  const acl = await admin.sql(`select a.grantee::regrole::text as grantee, a.privilege_type as privilege, a.is_grantable as grantable from pg_catalog.pg_proc p, pg_catalog.aclexplode(coalesce(p.proacl, pg_catalog.acldefault('f', p.proowner))) a where p.oid = '${GI_BRANDING_SCHEMA}.session_user_id()'::regprocedure and a.grantee <> p.proowner`);
+  assert.deepEqual(acl, [{ grantee: 'gi_branding_core_reader', privilege: 'EXECUTE', grantable: false }]);
   // Neither the API role nor the runtime role reads the sessions or calls the session reader directly.
   for (const asRuntime of [false, true]) {
     const c = await pool.connect();

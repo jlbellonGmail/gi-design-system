@@ -17,7 +17,7 @@
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
-    "test": "npm run build && node --conditions=gi-source --test \"packages/*/test/*.test.ts\" \"scripts/gates/test/*.test.mjs\"",
+    "test": "npm run build && node --conditions=gi-source --test \"packages/*/test/*.test.ts\" \"apps/*/test/*.test.mjs\" \"scripts/gates/test/*.test.mjs\"",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p apps/pilot",
     "gate:g01": "node scripts/conformance/run.mjs",
     "validate:design": "node scripts/validate-design.mjs",

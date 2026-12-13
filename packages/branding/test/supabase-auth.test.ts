@@ -25,9 +25,9 @@ after(() => server.close());
 
 test('[G07] supabaseSignOut: only an ended session counts as signed out; anything else keeps the token for a retry', async () => {
   const cfg = { url, publishableKey: 'pk' };
-  // 204: ended now. 403: Auth no longer has the session (measured for a repeated logout). 401: an expired token, whose
-  // session the database no longer accepts (gi-core/007) and that nobody can refresh (the API keeps no refresh token).
-  for (const [s, ended] of [[204, true], [200, true], [403, true], [401, true], [404, false], [500, false], [502, false]] as const) {
+  // 204: ended now. 403: Auth no longer has the session (measured for a repeated logout). 401 may be an expired token or
+  // a rejected apikey: not proof that the session ended, so it is a failure like any other status.
+  for (const [s, ended] of [[204, true], [200, true], [403, true], [401, false], [404, false], [500, false], [502, false]] as const) {
     status = s;
     assert.equal(await supabaseSignOut(cfg, 'tok'), ended, `status ${s}`);
   }

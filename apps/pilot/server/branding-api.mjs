@@ -101,7 +101,7 @@ export async function handle(req, res, url) {
         return send(res, 200, { ok: true }, { 'set-cookie': [`gi_sb_at=${encodeURIComponent(s.accessToken)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${s.expiresIn}`, 'gi_sb_tenant=; Path=/; Max-Age=0'] });
       }
       if (path === '/api/branding/logout' && req.method === 'POST') {
-        // The Auth session ends too, so the token stops working everywhere (and, with gi-core/006, in the database).
+        // The Auth session ends too, so the token stops working everywhere (and, with gi-core/006 and 007, in the database).
         const raw = cookie(req, 'gi_sb_at');
         const ended = raw ? await branding.supabaseSignOut(ctx.cfg, decodeURIComponent(raw)).catch(() => false) : true;
         // Not ended: the session may still live, so the cookie stays and the logout can be retried.

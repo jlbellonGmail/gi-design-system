@@ -41,14 +41,14 @@ export async function supabaseSignIn(cfg: SupabaseConfig, email: string, passwor
 
 /**
  * Ends the token's Auth session (scope local: only this one); with gi-core/006 that also ends its database access.
- * True when the session is over: 2xx (ended now) or 403 (Auth no longer has it; measured on gi-dev and locally for a
- * repeated logout). 401 is an expired token: its session can no longer be used by the database (gi-core/007 accepts a
- * session only while one of its tokens can be valid, and the branding API keeps no refresh token to renew it). Any
- * other status, or no answer, is a failure: the caller keeps the token so the logout can be retried.
+ * True only when the session is over: 2xx (ended now) or 403 (Auth no longer has it; measured on gi-dev and locally
+ * for a repeated logout). Anything else is a failure, 401 included (an expired token, but also a rejected apikey), and
+ * so is no answer: the caller keeps the token so the logout can be retried. An expired token does not linger: the
+ * pilot's cookie lives exactly as long as the token (Max-Age = expires_in).
  */
 export async function supabaseSignOut(cfg: SupabaseConfig, accessToken: string): Promise<boolean> {
   const r = await fetch(`${cfg.url}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: cfg.publishableKey, authorization: `Bearer ${accessToken}` } });
-  return r.ok || r.status === 401 || r.status === 403;
+  return r.ok || r.status === 403;
 }
 
 /**
