@@ -138,7 +138,7 @@
     "La afirmación previa «misma superficie que PostgREST» era inexacta: la contraseña de la API daba la superficie de authenticated, menor que la de authenticator, que incluye service_role."
   ],
   "tests": "packages/branding/test/gi-core.ci.ts 8/8 en gi-dev y en la réplica local, incluido el caso «with forged claims the runtime role reaches gi_branding only» (core, auth, storage y SET ROLE authenticated rechazados; toda relación alcanzable está en gi_branding).",
-  "residualRisk": "Hasta 005: con la contraseña de la API se podía actuar como cualquier usuario dentro de branding. Desde 006 y 007: hace falta además el sub y el session_id de una sesión de la víctima con un token todavía vigente (van en el payload, no cifrado, de sus tokens); el acceso dura como máximo hasta que ese token vence (1 h) o hasta el logout. La contraseña sola no alcanza ningún tenant.",
+  "residualRisk": "Hasta 005: con la contraseña de la API se podía actuar como cualquier usuario dentro de branding. Desde 006 y 007 hace falta además el sub y el session_id de una sesión de la víctima (van en el payload, no cifrado, de cualquiera de sus tokens), y el acceso dura mientras esa sesión haya sido creada o refrescada hace menos de 1 h y no tenga logout. La contraseña sola no alcanza ningún tenant.",
   "afterHardening": {
     "measuredAt": "2026-12-13T10:03:02.920Z",
     "migrations": "001, 002, gi-core/001..005 (search_path de las funciones SECURITY DEFINER = pg_catalog, pg_temp)",

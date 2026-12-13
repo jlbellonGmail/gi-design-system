@@ -4,8 +4,8 @@
   "title": "Branding sobre el backend GI existente (Supabase gi-dev, variante GI core)",
   "executedAt": "2026-12-13",
   "environment": "Windows 11, Node 26.12.1, supabase CLI 3.5.0 (MIT)",
-  "codeCommit": "344fb88",
-  "codeCommitNote": "Las 9 pruebas se ejecutaron contra gi-dev y la réplica local sobre el árbol de trabajo con 007, que quedó sin cambios en el commit 344fb88; el CI Linux corrió sobre ese commit (ciRuns).",
+  "codeCommit": "c67a650",
+  "codeCommitNote": "Las 9 pruebas se ejecutaron contra gi-dev y la réplica local sobre el árbol de trabajo que quedó sin cambios en c67a650; el CI Linux corrió sobre ese commit (ciRuns).",
   "target": {
     "project": "gi-dev",
     "ref": "gletzbwuvmwjkmoufmyj",
@@ -127,12 +127,12 @@
     "escritura cruzada directa en la base rechazada por RLS",
     "alcance de la contraseña de la API con claims falsificados: solo gi_branding (core, auth, storage y SET ROLE authenticated rechazados); authenticated sin tablas de gi_branding",
     "las funciones SECURITY DEFINER no ejecutan código de pg_temp (tipos sombreados con CHECK)",
-    "identidad atada a una sesión viva de Auth con un token vigente: sub sin sesión, sesión desconocida, ajena, malformada, claim.sub heredado, fuera de la vida del token o pasada de not_after no obtienen nada; el logout termina el acceso al instante; ni el rol de la API ni el runtime leen auth.sessions ni llaman a session_user_id()"
+    "identidad atada a una sesión viva de Auth dentro de la ventana de 007: sub sin sesión, sesión desconocida, ajena, malformada, claim.sub heredado, fuera de la ventana (bordes 59/61 min; refreshed_at en UTC con cualquier TimeZone) o pasada de not_after no obtienen nada; un refresh real de Auth devuelve la sesión a la ventana; el logout termina el acceso al instante; ni el rol de la API ni el runtime leen auth.sessions ni llaman a session_user_id(), que solo ejecuta core_reader sin grant option"
   ],
   "notCovered": [
     "despliegue productivo de la API de branding: corre como servidor de desarrollo hacia gi-dev; decidido mantenerlo así hasta el Shell (DESIGN-04 a 06)",
     "rotación programada de la contraseña del rol de API (manual: deploy.mjs --rotate-api-password; última rotación 13/12/2026)",
-    "riesgo residual: con la contraseña de la API y el sub y session_id de una sesión de la víctima que todavía tenga un token vigente, se actúa como ella dentro de branding hasta que ese token venza (máximo 1 h) o hasta su logout; la contraseña sola no alcanza ningún tenant. Si Auth sube la vida del JWT por encima de 3600 s, la base corta antes (falla cerrada) hasta actualizar 007",
+    "riesgo residual: con la contraseña de la API y el sub y session_id de una sesión de la víctima (en el payload de cualquiera de sus tokens, aun vencido), se actúa como ella dentro de branding mientras esa sesión haya sido creada o refrescada hace menos de 1 h y no tenga logout; para las sesiones del piloto, que nunca se refrescan, es la hora posterior al login; si otra aplicación refresca la sesión, la ventana se corre. La contraseña sola no alcanza ningún tenant. La constante 3600 s debe seguir a la vida del JWT: la prueba exige exp - iat = 3600",
     "corte de la conexión con el upstream a mitad del cuerpo en el proxy de la pantalla del consumidor: manejado, sin prueba propia"
   ],
   "deploymentSession": "migraciones 001..006 aplicadas con la sesión autorizada del CLI de Supabase del operador, canal decidido el 13/12/2026",
@@ -172,6 +172,20 @@
     "conclusion": "la firma no se verifica en la base; en su lugar la base exige una sesión viva de Auth del mismo usuario (gi-core/006). Alternativas evaluadas: función con dueño supabase_auth_admin (no viable: postgres no es miembro de ese rol); extensión http para llamar a Auth desde la base (gratuita, pero una llamada de red por consulta y una extensión nueva en gi-dev); exponer branding por PostgREST (contradice el esquema no expuesto); identidad inyectada por el Shell (no basta: la base seguiría confiando en quien fija los claims)"
   },
   "ciRuns": [
+    {
+      "run": 49136403262,
+      "event": "pull_request",
+      "commit": "c67a650",
+      "job": "branding sobre Supabase local (Auth, RLS por membresía, Storage y variante GI core)",
+      "result": "success",
+      "detail": "gi-core.ci.ts 9/9 desde cero con 001..007 (ventana con bordes, UTC, refresh real, not_after, ACL y acceso directo denegado); supabase.ci.ts 3/3; npm test 378/378; demás jobs en verde"
+    },
+    {
+      "run": 49136400278,
+      "event": "push",
+      "commit": "c67a650",
+      "result": "success"
+    },
     {
       "run": 49133341701,
       "event": "pull_request",
@@ -224,9 +238,9 @@
   ],
   "demoCycle": {
     "date": "2026-12-13",
-    "commit": "344fb88",
-    "consumerCommit": "5cf0571",
-    "result": "con la contraseña rotada y 007: npm run demo:countries → lista; e2e:real del consumidor 4/4; logout por la pantalla invalida el token (401); demo:countries:stop → puertos 55480, 4174, 4180 y 55432 libres, contenedor detenido con datos"
+    "commit": "c67a650",
+    "consumerCommit": "559a5c7",
+    "result": "con la contraseña rotada y 007: npm run demo:countries → lista; e2e:real del consumidor 4/4; por la pantalla (4180): login 200, sesión 200, logout 200, el mismo token después 401, logout repetido 200 (Auth 403: sesión inexistente); demo:countries:stop → puertos 55480, 4174, 4180 y 55432 libres, contenedor detenido con datos"
   },
   "sessionBinding": {
     "date": "2026-12-13",
@@ -240,8 +254,9 @@
     ],
     "api": "supabaseUser toma session_id del token ya aceptado por Auth; supabaseClaims lo incluye; el logout llama a Auth /logout?scope=local",
     "endToEnd": "demo en marcha con 007, a través de la pantalla (4180): login 200, sesión 200, logout 200, el mismo token después del logout 401",
-    "window": "007: la sesión vale solo si greatest(created_at, updated_at, refreshed_at) es posterior a now() - 3600 s; vida del JWT medida (exp - iat de tokens reales) en gi-dev y en local: 3600 s",
-    "logout": "supabaseSignOut: terminada = 2xx, 403 o 401 (token vencido, ya inútil en la base por 007); 404, 5xx o sin respuesta = falla: la API responde 502 y conserva la cookie para reintentar"
+    "window": "007: la sesión vale solo si greatest(created_at, updated_at, timezone(UTC, refreshed_at)) es posterior a now() - 3600 s; 3600 s = exp - iat de un token real, exigido por la prueba en local y en gi-dev",
+    "logout": "supabaseSignOut: terminada solo con 2xx o 403 (sesión inexistente, medido); 401, 404, 5xx o sin respuesta = falla: la API responde 502 y conserva la cookie para reintentar (apps/pilot/test/branding-api.test.mjs) y la pantalla lo informa. Un token vencido no queda colgado: la cookie del piloto vive lo mismo que el token",
+    "mutations": "007 sin timezone(UTC) y 007 sin refreshed_at aplicadas en la réplica local: la prueba falla en ambas; restaurada, 9/9"
   },
   "apiPasswordRotation": {
     "date": "2026-12-13",
