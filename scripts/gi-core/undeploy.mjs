@@ -7,7 +7,7 @@
 // deletes the two fixed test tenant ids and Auth users of the fictitious test domain only. Published revisions are
 // immutable by design, so removing a tenant's brand history means removing the whole schema (--all).
 import { resolve } from 'node:path';
-import { API_ROLE, BUCKET, SCHEMA, adminRunner, parseTarget } from './target.mjs';
+import { API_ROLE, BUCKET, CORE_READER_ROLE, RUNTIME_ROLE, SCHEMA, adminRunner, parseTarget } from './target.mjs';
 import { TEST_EMAIL, TEST_TENANTS, authAdmin } from './test-tenants.mjs';
 
 const ids = Object.values(TEST_TENANTS).map((t) => `'${t.id}'`).join(', ');
@@ -59,7 +59,7 @@ export async function undeploy(target, { testData, all }) {
     // branding:manage is removed only if no role outside the test tenants uses it (it may predate this module).
     const [{ j: foreign }] = all ? await db.sql(`select count(*) as j from core.roles where permission_codes ? 'branding:manage' and tenant_id not in (${ids})`) : [{ j: 0 }];
     const keepPermission = Number(foreign) > 0;
-    if (all) report.push(`logos en ${BUCKET}: ${objects.length}`, `esquema ${SCHEMA}, rol ${API_ROLE} y políticas de storage`, keepPermission ? `permiso branding:manage: se conserva (${foreign} rol(es) fuera de los tenants de prueba lo usan)` : 'permiso branding:manage');
+    if (all) report.push(`logos en ${BUCKET}: ${objects.length}`, `esquema ${SCHEMA}, roles ${API_ROLE}, ${RUNTIME_ROLE} y ${CORE_READER_ROLE}, y políticas de storage`, keepPermission ? `permiso branding:manage: se conserva (${foreign} rol(es) fuera de los tenants de prueba lo usan)` : 'permiso branding:manage');
     if (!testData && !all) return { dryRun: true, report };
     await db.sql(`begin;
 delete from core.tenants where id in (${ids});
@@ -77,6 +77,8 @@ ${keepPermission ? '' : "delete from core.permissions where code = 'branding:man
 commit;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = '${API_ROLE}') then drop role ${API_ROLE}; end if;
+  if exists (select 1 from pg_roles where rolname = '${RUNTIME_ROLE}') then drop role ${RUNTIME_ROLE}; end if;
+  if exists (select 1 from pg_roles where rolname = '${CORE_READER_ROLE}') then drop role ${CORE_READER_ROLE}; end if;
 end $$;${target === 'gi-dev' ? `
 -- Created by the base migration; on gi-dev nothing else uses it (locally the public variant does, so it stays).
 do $$ begin

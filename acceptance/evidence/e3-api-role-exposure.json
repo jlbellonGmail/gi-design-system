@@ -1,0 +1,142 @@
+{
+  "title": "DESIGN-03 E3 — exposición de la contraseña del rol de la API de marca frente a PostgREST (gi-dev)",
+  "target": "gi-dev",
+  "command": "node scripts/gi-core/exposure.mjs --target gi-dev --out <archivo>",
+  "method": "pg_auth_members (SET option) + has_schema_privilege(usage) + has_table_privilege(select|insert|update|delete) per settable role, read-only",
+  "what": "Lo máximo que da la contraseña de cada rol de login: los roles a los que puede hacer SET ROLE, si saltean RLS y cada relación (tabla, vista) que cada uno puede leer o escribir (USAGE del esquema y un privilegio de tabla), por esquema. Las políticas RLS filtran además las filas; service_role las saltea.",
+  "before": {
+    "measuredAt": "2026-12-13T08:59:23.679Z",
+    "migrations": "001, 002, gi-core/001..003 (gi_branding_api con SET ROLE authenticated)",
+    "logins": [
+      {
+        "canLogin": true,
+        "login": "authenticator",
+        "settableRoles": [
+          {
+            "bypassrls": false,
+            "relationsBySchema": {
+              "core": 9,
+              "extensions": 2,
+              "realtime": 2,
+              "storage": 7
+            },
+            "role": "anon"
+          },
+          {
+            "bypassrls": false,
+            "relationsBySchema": {
+              "core": 9,
+              "crm": 7,
+              "extensions": 2,
+              "gi_branding": 6,
+              "persons": 5,
+              "realtime": 2,
+              "storage": 7,
+              "tenants": 10
+            },
+            "role": "authenticated"
+          },
+          {
+            "bypassrls": true,
+            "relationsBySchema": {
+              "core": 10,
+              "extensions": 2,
+              "realtime": 2,
+              "storage": 9,
+              "tenants": 12,
+              "vault": 2
+            },
+            "role": "service_role"
+          }
+        ]
+      },
+      {
+        "canLogin": true,
+        "login": "gi_branding_api",
+        "settableRoles": [
+          {
+            "bypassrls": false,
+            "relationsBySchema": {
+              "core": 9,
+              "crm": 7,
+              "extensions": 2,
+              "gi_branding": 6,
+              "persons": 5,
+              "realtime": 2,
+              "storage": 7,
+              "tenants": 10
+            },
+            "role": "authenticated"
+          }
+        ]
+      }
+    ]
+  },
+  "after": {
+    "measuredAt": "2026-12-13T09:06:51.163Z",
+    "migrations": "001, 002, gi-core/001..004 (gi_branding_api con SET ROLE gi_branding_runtime)",
+    "logins": [
+      {
+        "canLogin": true,
+        "login": "authenticator",
+        "settableRoles": [
+          {
+            "bypassrls": false,
+            "relationsBySchema": {
+              "core": 9,
+              "extensions": 2,
+              "realtime": 2,
+              "storage": 7
+            },
+            "role": "anon"
+          },
+          {
+            "bypassrls": false,
+            "relationsBySchema": {
+              "core": 9,
+              "crm": 7,
+              "extensions": 2,
+              "persons": 5,
+              "realtime": 2,
+              "storage": 7,
+              "tenants": 10
+            },
+            "role": "authenticated"
+          },
+          {
+            "bypassrls": true,
+            "relationsBySchema": {
+              "core": 10,
+              "extensions": 2,
+              "realtime": 2,
+              "storage": 9,
+              "tenants": 12,
+              "vault": 2
+            },
+            "role": "service_role"
+          }
+        ]
+      },
+      {
+        "canLogin": true,
+        "login": "gi_branding_api",
+        "settableRoles": [
+          {
+            "bypassrls": false,
+            "relationsBySchema": {
+              "gi_branding": 6
+            },
+            "role": "gi_branding_runtime"
+          }
+        ]
+      }
+    ]
+  },
+  "comparison": [
+    "Antes: gi_branding_api alcanzaba lo mismo que authenticated (48 relaciones en 8 esquemas: core, crm, extensions, gi_branding, persons, realtime, storage, tenants), un subconjunto estricto de authenticator (PostgREST), que además puede SET ROLE anon y service_role (BYPASSRLS).",
+    "Después: gi_branding_api alcanza solo gi_branding_runtime, 6 relaciones, todas en gi_branding, y nada fuera de branding. authenticated perdió las 6 de gi_branding (48 -> 42) y conserva solo EXECUTE de member_role() para las políticas de Storage del bucket de logos.",
+    "La afirmación previa «misma superficie que PostgREST» era inexacta: la contraseña de la API daba la superficie de authenticated, menor que la de authenticator, que incluye service_role. Ahora es una fracción de ambas."
+  ],
+  "tests": "packages/branding/test/gi-core.ci.ts 8/8 en gi-dev y en la réplica local, incluido el caso «with forged claims the runtime role reaches gi_branding only» (core, auth, storage y SET ROLE authenticated rechazados; toda relación alcanzable está en gi_branding).",
+  "residualRisk": "gi_branding_runtime confía en los claims que fija la API: con la contraseña se puede actuar como cualquier usuario dentro de branding (leer y escribir la marca de cualquier tenant del que ese usuario sea miembro o administrador). Ya no alcanza core, Auth, Storage ni los demás módulos."
+}

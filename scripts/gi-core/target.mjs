@@ -17,6 +17,9 @@ export const GI_DEV = { ref: 'gletzbwuvmwjkmoufmyj', name: 'gi-dev', pooler: 'aw
 export const SCHEMA = 'gi_branding';
 export const BUCKET = 'gi-branding-assets';
 export const API_ROLE = 'gi_branding_api';
+/** The only role API_ROLE can SET (migrations/gi-core/004), and the definer that reads core for it. */
+export const RUNTIME_ROLE = 'gi_branding_runtime';
+export const CORE_READER_ROLE = 'gi_branding_core_reader';
 const secretsDir = (target) => (target === 'gi-dev' ? join(homedir(), '.gi', 'gi-dev') : join(root, 'supabase', '.temp', 'gi-core'));
 
 /** Reads or creates a small JSON secret file; on Windows the ACL is reduced to the current user. */
@@ -143,7 +146,7 @@ export async function adminRunner(target) {
 export function brandingApiEnv(target) {
   const { value } = secretFile(target, 'branding-api.json');
   if (!value) throw new Error(`${target}: deploy first (node scripts/gi-core/deploy.mjs --target ${target})`);
-  const common = { GI_BRANDING_BACKEND: 'supabase', GI_BRANDING_SCHEMA: SCHEMA, GI_BRANDING_BUCKET: BUCKET };
+  const common = { GI_BRANDING_BACKEND: 'supabase', GI_BRANDING_SCHEMA: SCHEMA, GI_BRANDING_BUCKET: BUCKET, GI_BRANDING_DB_ROLE: RUNTIME_ROLE };
   if (target === 'local') {
     const s = supabaseStatus();
     return { ...common, GI_SUPABASE_URL: s.url, GI_SUPABASE_PUBLISHABLE_KEY: s.publishableKey, GI_SUPABASE_DB_URL: s.dbUrl.replace(/\/\/[^@]+@/, `//${API_ROLE}:${encodeURIComponent(value.password)}@`) };

@@ -36,13 +36,16 @@ export interface Membership { tenantId: string; role: 'branding-admin' | 'viewer
 /**
  * The user's tenant memberships, read under row level security as that user. Without `schema`, from
  * gi_tenant_member (migrations/supabase); with it, from `<schema>.my_memberships()`, which derives them from the
- * existing GI core module (migrations/gi-core) and also gives the tenant's display name.
+ * existing GI core module (migrations/gi-core) and also gives the tenant's display name. `role`: the database role
+ * the read runs as, `authenticated` by default; the GI core variant uses GI_BRANDING_RUNTIME_ROLE.
  */
-export async function supabaseMemberships(db: SqlClient, u: SupabaseUser, options: { schema?: string } = {}): Promise<Membership[]> {
+export async function supabaseMemberships(db: SqlClient, u: SupabaseUser, options: { schema?: string; role?: string } = {}): Promise<Membership[]> {
   if (options.schema !== undefined && !/^[a-z_][a-z0-9_]*$/.test(options.schema)) throw new Error('invalid schema');
+  const role = options.role ?? 'authenticated';
+  if (!/^[a-z_][a-z0-9_]*$/.test(role)) throw new Error('invalid role');
   return db.transaction(async (q) => {
     await q.query('select set_config($1, $2, true)', ['request.jwt.claims', JSON.stringify(supabaseClaims(u))]);
-    await q.query('set local role authenticated');
+    await q.query(`set local role ${role}`);
     if (options.schema) {
       const r = await q.query<{ tenant_id: string; role: Membership['role']; tenant_name: string }>(`select tenant_id, role, tenant_name from ${options.schema}.my_memberships()`);
       return r.rows.map((x) => ({ tenantId: x.tenant_id, role: x.role, name: x.tenant_name }));

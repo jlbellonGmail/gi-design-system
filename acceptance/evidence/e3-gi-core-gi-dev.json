@@ -2,10 +2,10 @@
   "schema": "gi-evidence/v1",
   "stage": "E3",
   "title": "Branding sobre el backend GI existente (Supabase gi-dev, variante GI core)",
-  "executedAt": "2026-12-12",
+  "executedAt": "2026-12-13",
   "environment": "Windows 11, Node 26.12.1, supabase CLI 3.5.0 (MIT)",
   "codeCommit": "4d81cbd",
-  "codeCommitNote": "Commit de las correcciones de la revisión independiente; las 7 pruebas se ejecutaron sobre ese árbol (local y gi-dev).",
+  "codeCommitNote": "Las 8 pruebas se ejecutaron sobre el árbol de la migración 004 (local, actualización 003→004 y gi-dev); el commit es el que agrega 004.",
   "target": {
     "project": "gi-dev",
     "ref": "gletzbwuvmwjkmoufmyj",
@@ -25,12 +25,15 @@
       "002_theme_asset.sql",
       "gi-core/001_core_membership.sql",
       "gi-core/002_storage.sql",
-      "gi-core/003_api_role.sql"
+      "gi-core/003_api_role.sql",
+      "gi-core/004_runtime_scope.sql"
     ],
     "objects": [
       "esquema gi_branding (no expuesto por PostgREST)",
       "rol gi_branding_app (NOLOGIN)",
-      "rol gi_branding_api (LOGIN, sin privilegios propios; solo SET ROLE authenticated)",
+      "rol gi_branding_api (LOGIN, sin privilegios propios; solo SET ROLE gi_branding_runtime, sin herencia)",
+      "rol gi_branding_runtime (NOLOGIN, NOINHERIT): privilegios solo sobre las seis tablas de gi_branding y las dos funciones de membresía",
+      "rol gi_branding_core_reader (NOLOGIN; nadie puede hacer SET): hereda authenticated y es dueño de member_role() y my_memberships() SECURITY DEFINER",
       "bucket privado gi-branding-assets (256 KiB, svg/png)",
       "políticas gi_branding_assets_read y gi_branding_assets_insert sobre storage.objects (tabla compartida de gi-dev)",
       "permiso core branding:manage"
@@ -39,28 +42,37 @@
     "testData": "dos tenants ficticios (0e300000-…-0a/0b), cuatro usuarios @e3-prueba.gi.example, roles y membresías de prueba; contraseñas aleatorias fuera del repositorio",
     "pendingPlan": "deploy.mjs --target gi-dev --plan → nada pendiente",
     "reversible": "node scripts/gi-core/undeploy.mjs --target gi-dev --test-data | --all (sin flags solo simula)",
-    "apiRolePassword": "solo un verificador SCRAM-SHA-256 cruza al servidor; el secreto vive en ~/.gi/gi-dev/ con ACL del propietario"
+    "apiRolePassword": "solo un verificador SCRAM-SHA-256 cruza al servidor; el secreto vive en ~/.gi/gi-dev/ con ACL del propietario",
+    "authenticatedAfter004": "solo USAGE del esquema gi_branding y EXECUTE de member_role() (políticas de Storage); sin tablas ni my_memberships()"
   },
   "results": [
     {
-      "check": "packages/branding/test/gi-core.ci.ts (GI_CORE_TARGET=local, réplica descartable)",
+      "check": "packages/branding/test/gi-core.ci.ts (GI_CORE_TARGET=local, réplica descartable, despliegue completo 001..004)",
       "result": "PASS",
-      "tests": 7,
+      "tests": 8,
       "failed": 0
     },
     {
-      "check": "packages/branding/test/gi-core.ci.ts (GI_CORE_TARGET=gi-dev)",
+      "check": "actualización incremental en la réplica local: 001..003 y después solo 004; luego gi-core.ci.ts",
       "result": "PASS",
-      "tests": 7,
+      "tests": 8,
       "failed": 0
     },
     {
-      "check": "CI job supabase, gi-core.ci.ts (Linux)",
+      "check": "deploy.mjs --target gi-dev (sesión del CLI del operador): --plan → pendiente 004; aplicada 004",
       "result": "PASS",
-      "tests": 7,
-      "failed": 0,
-      "run": "49060887641",
-      "commit": "33ed6d6"
+      "detail": "la verificación final de 004 (owners, SECURITY DEFINER, privilegios, membresías) corre en la misma transacción y aborta ante cualquier diferencia"
+    },
+    {
+      "check": "packages/branding/test/gi-core.ci.ts (GI_CORE_TARGET=gi-dev, después de 004)",
+      "result": "PASS",
+      "tests": 8,
+      "failed": 0
+    },
+    {
+      "check": "scripts/gi-core/exposure.mjs --target gi-dev antes y después de 004 (solo lectura)",
+      "result": "PASS",
+      "detail": "gi_branding_api: 48 relaciones en 8 esquemas → 6 relaciones, todas en gi_branding (acceptance/evidence/e3-api-role-exposure.json)"
     },
     {
       "check": "scripts/gi-core/contract-check.mjs (réplica = gi-dev, solo lectura)",
@@ -81,7 +93,7 @@
     {
       "check": "undeploy --all y redeploy completos en la réplica local",
       "result": "PASS",
-      "detail": "4 logos, bucket, esquema, rol y permiso eliminados; redeploy y 7/7"
+      "detail": "logos, bucket, esquema, roles (api, runtime, core_reader) y permiso eliminados; redeploy y 8/8 (13/12/2026)"
     }
   ],
   "covered": [
@@ -90,17 +102,17 @@
     "RLS contra actores falsificados y entre tenants",
     "logo en Storage privado: aislamiento, URL pública rechazada, escritura cruzada o de viewer rechazada",
     "membresía inactiva pierde y recupera acceso",
-    "rol de API sin privilegios propios (pg_auth_members: solo authenticated, SET sí, INHERIT no, ADMIN no)",
+    "rol de API sin privilegios propios (pg_auth_members: solo gi_branding_runtime, SET sí, INHERIT no, ADMIN no; SET ROLE authenticated/service_role/gi_branding_core_reader rechazado)",
     "tenant, perfil o rol inactivos en core revocan al instante y se restauran",
-    "escritura cruzada directa en la base rechazada por RLS"
+    "escritura cruzada directa en la base rechazada por RLS",
+    "alcance de la contraseña de la API con claims falsificados: solo gi_branding (core, auth, storage y SET ROLE authenticated rechazados); authenticated sin tablas de gi_branding"
   ],
   "notCovered": [
-    "despliegue con un rol acotado: no es aplicable en Supabase alojado (ver deployRoleAnalysis); se usó la sesión autorizada del CLI del operador. Decisión humana: aceptar ese canal o pasarlo a CI con un token de acceso del operador",
-    "despliegue productivo de la API de branding (corre como servidor de desarrollo local hacia gi-dev)",
+    "despliegue productivo de la API de branding: corre como servidor de desarrollo hacia gi-dev; decidido mantenerlo así hasta el Shell (DESIGN-04 a 06)",
     "rotación programada de la contraseña del rol de API (manual: deploy.mjs --rotate-api-password)",
-    "riesgo residual: con la contraseña de gi_branding_api se puede SET ROLE authenticated con claims arbitrarios y actuar como cualquier usuario de gi-dev ante políticas basadas en auth.uid() (misma superficie que PostgREST); mitigado por secreto con ACL, rotación y Auth verificando cada token"
+    "riesgo residual: gi_branding_runtime confía en los claims que fija la API; con su contraseña se puede actuar como cualquier usuario DENTRO de branding (ya no fuera de él). Verificar el token en la base no es viable (Auth de gi-dev firma con ES256; pgjwt solo HMAC; pgcrypto sin ECDSA). Pendiente de aceptación humana"
   ],
-  "deploymentSession": "migraciones aplicadas con la sesión autorizada del CLI de Supabase del operador (no con un rol de despliegue acotado)",
+  "deploymentSession": "migraciones 001..004 aplicadas con la sesión autorizada del CLI de Supabase del operador, canal decidido el 13/12/2026",
   "caVerification": {
     "date": "2026-12-13",
     "method": "segundo canal, independiente del handshake TLS con el que se fijó (TOFU): descarga pública de Supabase",
@@ -114,10 +126,26 @@
     "date": "2026-12-13",
     "observed": "réplica local de Supabase (misma imagen que el alojado): storage.objects pertenece a supabase_storage_admin; postgres no es superusuario ni miembro de supabase_storage_admin; core pertenece a postgres",
     "requires": [
-      "CREATE ROLE y GRANT authenticated (003_api_role.sql)",
+      "CREATE ROLE y GRANT de membresías (003_api_role.sql, 004_runtime_scope.sql)",
       "CREATE POLICY sobre storage.objects e INSERT en storage.buckets (002_storage.sql), reservado al dueño supabase_storage_admin",
       "CREATE SCHEMA, funciones y políticas sobre tablas de core (001_core_membership.sql)"
     ],
-    "conclusion": "un rol de base de datos acotado no puede aplicar estas migraciones en Supabase alojado; solo las aplica la API de administración (supabase db query --remote) con la sesión o un token de acceso del operador. La decisión pendiente es el canal: sesión del CLI del operador (actual, con --plan, contract-check y undeploy) o CI con un token de acceso del operador guardado como secreto."
+    "conclusion": "un rol de base de datos acotado no puede aplicar estas migraciones en Supabase alojado; solo las aplica la API de administración (supabase db query --remote). Decidido el 13/12/2026: la sesión del CLI del operador (con --plan, contract-check y undeploy)."
+  },
+  "previousResults": {
+    "date": "2026-12-12",
+    "detail": "antes de 004: 7/7 local, 7/7 gi-dev y 7/7 en el job supabase del CI (run 49060887641, commit 33ed6d6)"
+  },
+  "decisions": {
+    "date": "2026-12-13",
+    "by": "José Luis (humano)",
+    "deployChannel": "sesión existente del CLI de Supabase del operador para gi-dev",
+    "apiHosting": "servidor de desarrollo hasta DESIGN-04 a 06"
+  },
+  "tokenVerificationInDb": {
+    "date": "2026-12-13",
+    "jwks": "https://gletzbwuvmwjkmoufmyj.supabase.co/auth/v1/.well-known/jwks.json → ES256 / EC P-256",
+    "extensions": "pgjwt disponible sin instalar (solo HS256/384/512), pgcrypto 1.3 instalado (sin ECDSA)",
+    "conclusion": "la base no puede verificar la firma de los tokens de Auth con las extensiones disponibles"
   }
 }

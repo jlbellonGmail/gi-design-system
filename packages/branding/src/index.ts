@@ -3,5 +3,5 @@ export { ConflictError, memoryRepository, type AuditEntry, type BrandingReposito
 export { postgresRepository, type SqlClient, type SqlTx } from './postgres.ts';
 export { ADMIN_ROLE, BrandingError, createBrandingService, type Actor, type AssetBlobStore, type BrandingErrorCode, type BrandingService, type PreviewResult } from './service.ts';
 export { MAX_ASSET_BYTES, checkAsset, type AssetMediaType } from './assets.ts';
-export { GI_BRANDING_SCHEMA, GI_CORE_MIGRATIONS_DIR, MIGRATIONS_DIR, SUPABASE_MIGRATIONS_DIR, applyMigrations } from './migrate.ts';
+export { GI_BRANDING_RUNTIME_ROLE, GI_BRANDING_SCHEMA, GI_CORE_MIGRATIONS_DIR, MIGRATIONS_DIR, SUPABASE_MIGRATIONS_DIR, applyMigrations } from './migrate.ts';
 export { supabaseClaims, supabaseMemberships, supabasePgClient, supabaseSignIn, supabaseStorageBlobs, supabaseUser, type Membership, type SupabaseConfig, type SupabaseUser } from './supabase.ts';

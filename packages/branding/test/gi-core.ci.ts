@@ -1,6 +1,6 @@
 // Branding on the GI core variant (migrations/gi-core): memberships and roles from the existing core module,
 // tables in schema gi_branding, logos in the private bucket gi-branding-assets, and the API connected as the
-// restricted role gi_branding_api. Two TEST tenants and four fictitious users (scripts/gi-core/test-tenants.mjs).
+// restricted role gi_branding_api, which can only SET ROLE gi_branding_runtime (migrations/gi-core/004). Two TEST tenants and four fictitious users (scripts/gi-core/test-tenants.mjs).
 //   GI_CORE_TARGET=local  (default) disposable replica on the local Supabase stack; deploys it first. CI job "supabase".
 //   GI_CORE_TARGET=gi-dev the deployed gi-dev project (after scripts/gi-core/deploy.mjs --target gi-dev), through the
 //                         operator's Supabase CLI session; regenerates the test users' passwords.
@@ -11,7 +11,7 @@ import pg from 'pg';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCatalogFromRepo } from '@gi/theme-build';
-import { ADMIN_ROLE, BrandingError, GI_BRANDING_SCHEMA, createBrandingService, postgresRepository, supabaseClaims, supabaseMemberships, supabasePgClient, supabaseSignIn, supabaseStorageBlobs, supabaseUser, type Actor, type ThemeSpecV1 } from '@gi/branding';
+import { ADMIN_ROLE, BrandingError, GI_BRANDING_RUNTIME_ROLE as RUNTIME, GI_BRANDING_SCHEMA, createBrandingService, postgresRepository, supabaseClaims, supabaseMemberships, supabasePgClient, supabaseSignIn, supabaseStorageBlobs, supabaseUser, type Actor, type ThemeSpecV1 } from '@gi/branding';
 // @ts-expect-error plain ESM scripts without types
 import { deploy } from '../../../scripts/gi-core/deploy.mjs';
 // @ts-expect-error plain ESM scripts without types
@@ -51,8 +51,8 @@ async function login(key: string) {
   assert.ok(session, `sign-in ${key}`);
   const user = (await supabaseUser(cfg(), session.accessToken))!;
   const db = supabasePgClient(pool);
-  const memberships = await supabaseMemberships(db, user, { schema: GI_BRANDING_SCHEMA });
-  const service = () => createBrandingService({ repository: postgresRepository(db, { role: 'authenticated', jwtClaims: supabaseClaims(user), schema: GI_BRANDING_SCHEMA }), catalog, blobs: supabaseStorageBlobs(cfg(), session.accessToken, BUCKET) });
+  const memberships = await supabaseMemberships(db, user, { schema: GI_BRANDING_SCHEMA, role: RUNTIME });
+  const service = () => createBrandingService({ repository: postgresRepository(db, { role: RUNTIME, jwtClaims: supabaseClaims(user), schema: GI_BRANDING_SCHEMA }), catalog, blobs: supabaseStorageBlobs(cfg(), session.accessToken, BUCKET) });
   const actor = (tenantId: string, roles?: string[]): Actor => ({ userId: user.email ?? user.id, tenantId, roles: roles ?? (memberships.find((m) => m.tenantId === tenantId)?.role === ADMIN_ROLE ? [ADMIN_ROLE] : []) });
   return { user, token: session.accessToken, memberships, service, actor };
 }
@@ -65,7 +65,7 @@ test(`[G07][${target}] memberships and roles come from GI core: branding:manage 
   assert.equal(await supabaseSignIn(cfg(), 'admin.a@e3-prueba.gi.example', 'not-the-password-123'), undefined);
 });
 
-test(`[G07][${target}] the API role has no privileges of its own: only SET ROLE authenticated`, async () => {
+test(`[G07][${target}] the API role has no privileges of its own: only SET ROLE ${RUNTIME}`, async () => {
   const c = await pool.connect();
   try {
     for (const sql of [`select 1 from ${GI_BRANDING_SCHEMA}.theme_revision limit 1`, 'select 1 from core.memberships limit 1']) {
@@ -73,13 +73,42 @@ test(`[G07][${target}] the API role has no privileges of its own: only SET ROLE 
     }
     // gi-dev also hosts GI-COMMON-REFERENCE; the replica has no reference schema at all.
     await assert.rejects(c.query('select 1 from reference.country limit 1'), target === 'gi-dev' ? /permission denied/ : /permission denied|does not exist/);
-    for (const role of ['service_role', 'postgres', 'reference_owner']) await assert.rejects(c.query(`set role ${role}`), /permission denied|does not exist/, role);
+    for (const role of ['authenticated', 'anon', 'service_role', 'postgres', 'reference_owner', 'gi_branding_core_reader']) await assert.rejects(c.query(`set role ${role}`), /permission denied|does not exist/, role);
     const r = await c.query('select rolsuper, rolbypassrls, rolinherit, rolcreaterole, rolcreatedb, rolreplication from pg_roles where rolname = current_user');
     assert.deepEqual(r.rows[0], { rolsuper: false, rolbypassrls: false, rolinherit: false, rolcreaterole: false, rolcreatedb: false, rolreplication: false });
-    // Its only membership: authenticated, usable by SET ROLE but not inherited, and not grantable onwards.
+    // Its only membership: the runtime role, usable by SET ROLE but not inherited, and not grantable onwards.
     const m = await c.query(`select g.rolname, a.admin_option, a.inherit_option, a.set_option from pg_auth_members a join pg_roles g on g.oid = a.roleid join pg_roles u on u.oid = a.member where u.rolname = current_user`);
-    assert.deepEqual(m.rows, [{ rolname: 'authenticated', admin_option: false, inherit_option: false, set_option: true }]);
+    assert.deepEqual(m.rows, [{ rolname: RUNTIME, admin_option: false, inherit_option: false, set_option: true }]);
   } finally { c.release(); }
+});
+
+// What the API role's password gives, at most: the runtime role with ANY claims. It reaches branding only.
+test(`[G07][${target}] with forged claims the runtime role reaches gi_branding only: not core, Auth, Storage or other schemas`, async () => {
+  const a = await login('admin.a');
+  const c = await pool.connect();
+  try {
+    await c.query('begin');
+    await c.query('select set_config($1, $2, true)', ['request.jwt.claims', JSON.stringify(supabaseClaims(a.user))]);
+    await c.query(`set local role ${RUNTIME}`);
+    // The membership functions still answer for the claimed user, read under core's own policies.
+    assert.deepEqual((await c.query(`select tenant_id, role from ${GI_BRANDING_SCHEMA}.my_memberships()`)).rows, [{ tenant_id: A, role: 'branding-admin' }]);
+    for (const sql of ['select 1 from core.memberships limit 1', 'select 1 from core.tenants limit 1', 'select 1 from core.user_profiles limit 1', 'select 1 from core.roles limit 1', 'select 1 from auth.users limit 1', 'select 1 from storage.objects limit 1', 'select 1 from storage.buckets limit 1', 'set role authenticated', 'set role gi_branding_core_reader']) {
+      await c.query('savepoint probe');
+      await assert.rejects(c.query(sql), /permission denied/, sql);
+      await c.query('rollback to savepoint probe');
+    }
+    // Every relation it can read or write (schema usage and a table privilege) is in gi_branding.
+    const reach = await c.query(`select distinct n.nspname as schema from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where c.relkind in ('r', 'v', 'm', 'p', 'f') and n.nspname not in ('pg_catalog', 'information_schema') and n.nspname not like 'pg\\_toast%'
+        and has_schema_privilege(n.oid, 'usage') and has_table_privilege(c.oid, 'select, insert, update, delete')`);
+    assert.deepEqual(reach.rows, [{ schema: GI_BRANDING_SCHEMA }]);
+  } finally { await c.query('rollback').catch(() => {}); c.release(); }
+  // authenticated (PostgREST, Storage) keeps only what the logo bucket's policies call: member_role().
+  const [{ j }] = await admin.sql(`select json_build_object(
+    'tables', (select count(*) from pg_tables where schemaname = '${GI_BRANDING_SCHEMA}' and has_table_privilege('authenticated', format('%I.%I', schemaname, tablename), 'select, insert, update, delete')),
+    'my_memberships', has_function_privilege('authenticated', '${GI_BRANDING_SCHEMA}.my_memberships()', 'execute'),
+    'member_role', has_function_privilege('authenticated', '${GI_BRANDING_SCHEMA}.member_role(text)', 'execute')) as j`);
+  assert.deepEqual({ ...j, tables: Number(j.tables) }, { tables: 0, my_memberships: false, member_role: true });
 });
 
 test(`[G07][${target}] draft, preview, publish, contrast rejection, rollback and audit; RLS refuses forged actors`, async () => {
@@ -120,7 +149,7 @@ test(`[G07][${target}] draft, preview, publish, contrast rejection, rollback and
     try {
       await c.query('begin');
       await c.query('select set_config($1, $2, true), set_config($3, $4, true)', ['app.tenant_id', sessionTenant, 'request.jwt.claims', typeof claimsA === 'string' ? claimsA : JSON.stringify(claimsA)]);
-      await c.query('set local role authenticated');
+      await c.query(`set local role ${RUNTIME}`);
       await assert.rejects(c.query(`insert into ${GI_BRANDING_SCHEMA}.theme_draft (id, tenant_id, spec, created_by) values (gen_random_uuid(), $1, '{}', 'forged')`, [rowTenant]), /row-level security/, `session ${sessionTenant} row ${rowTenant}`);
     } finally { await c.query('rollback').catch(() => {}); c.release(); }
   }
