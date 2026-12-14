@@ -103,6 +103,52 @@ for (const [name, make] of Object.entries(ADAPTERS)) {
       assert.ok(!p.errors.some((e) => e.detail?.startsWith('light/standard')), JSON.stringify(p.errors));
     });
 
+    test(`[G04][G12] a revision written behind the service (direct SQL) is not served, activated or rolled back to (${name})`, async () => {
+      const repository = await make();
+      const withheld: string[] = [];
+      const svc = createBrandingService({ repository, catalog, onUnverified: (t, r, why) => withheld.push(`${t}/${r}: ${why}`) });
+      const a = admin('fixture-sun'), v = viewer('fixture-sun');
+      const good = await svc.saveDraft(a, spec('fixture-sun', { seedSrgb: '#0b62c4' }));
+      const r1 = await svc.publish(a, 'fixture-sun', good.draftId, null);
+      // Forgeries written straight into the tables, as a holder of the API password with a real admin token can.
+      const forge = async (revision: number, specOf: ThemeSpecV1, manifest: unknown, files: Record<string, string>) => repository.withTenant('fixture-sun', async (tx) => {
+        const m = manifest as typeof r1.manifest;
+        await tx.insertRevision({ tenantId: 'fixture-sun', revision, spec: specOf, manifest: m, createdBy: a.userId }, Object.values(m.artifacts).map((x) => ({ path: x.path, mediaType: x.mediaType, sha256: x.sha256, bytes: x.bytes, content: files[x.path]! })));
+        const p = await tx.getPointer();
+        await tx.setPointer(revision, p?.activeRevision ?? null, a.userId);
+      });
+      // 1. The yellow brand that fails contrast, under the manifest and artifacts of a passing compilation.
+      const yellow = { ...spec('fixture-sun', { seedSrgb: '#ffd54d', primaryOn: { light: { tone: '300', foreground: 'light' } } } as Partial<ThemeSpecV1['brand']>), revision: 2 };
+      const passing = await svc.preview(a, 'fixture-sun', (await svc.saveDraft(a, spec('fixture-sun', { seedSrgb: '#0b62c4', radiusPreset: 'subtle' }))).draftId);
+      await forge(2, yellow, passing.manifest, passing.files);
+      // 2. A passing spec whose CSS was edited to a low-contrast colour, with digests recomputed to match.
+      const p3 = await svc.preview(a, 'fixture-sun', (await svc.saveDraft(a, spec('fixture-sun', { seedSrgb: '#0b62c4', fontPreset: 'gi', displayName: 'Sun' }))).draftId);
+      const css = Object.values(p3.manifest!.artifacts).find((x) => x.path.startsWith('color.light.standard.'))!;
+      const tampered = p3.files[css.path]!.replace(/#[0-9a-f]{6}/i, '#ffff66');
+      assert.notEqual(tampered, p3.files[css.path]);
+      const m3 = structuredClone(p3.manifest!);
+      m3.brandRevision = 3;
+      m3.artifacts[Object.keys(m3.artifacts).find((k) => m3.artifacts[k]!.path === css.path)!] = { ...css, sha256: createHash('sha256').update(tampered).digest('hex'), bytes: Buffer.byteLength(tampered) };
+      await forge(3, { ...spec('fixture-sun', { seedSrgb: '#0b62c4', fontPreset: 'gi', displayName: 'Sun' }), revision: 3 }, m3, { ...p3.files, [css.path]: tampered });
+      // Neither is served: the consumer gets no tenant theme (it falls back to the GI base theme), no artifact, no asset.
+      assert.equal(await svc.active(v, 'fixture-sun'), undefined, 'forged active revision withheld');
+      for (const n of [2, 3]) for (const x of Object.values(passing.manifest!.artifacts)) assert.equal(await svc.artifact(v, 'fixture-sun', n, x.path), undefined, `revision ${n} ${x.path}`);
+      assert.equal(await code(svc.rollback(a, 'fixture-sun', 2, 3)), 'COMPILE_FAILED', 'rollback to a forged revision');
+      assert.ok(withheld.some((w) => /fixture-sun\/2: .*(CONTRAST_FAILED|differs)/.test(w)), withheld.join('\n'));
+      assert.ok(withheld.some((w) => /fixture-sun\/3: (stored manifest|artifact .*) differs/.test(w)), withheld.join('\n'));
+      // The genuine revision still verifies: rolling back to it serves it again, byte for byte.
+      assert.deepEqual(await svc.rollback(a, 'fixture-sun', 1, 3), { activeRevision: 1, previousRevision: 3 });
+      assert.equal((await svc.active(v, 'fixture-sun'))!.manifest.contentHash, r1.manifest.contentHash);
+      for (const x of Object.values(r1.manifest.artifacts)) assert.ok(await svc.artifact(v, 'fixture-sun', 1, x.path), x.path);
+      // 3. An artifact row added to the genuine revision under a path its manifest does not declare is not served.
+      await repository.withTenant('fixture-sun', async (tx) => {
+        const [first] = Object.values(r1.manifest.artifacts);
+        const content = (await tx.getArtifact(1, first!.path))!.content;
+        await tx.insertRevision({ tenantId: 'fixture-sun', revision: 4, spec: { ...spec('fixture-sun'), revision: 4 }, manifest: r1.manifest, createdBy: a.userId }, [{ path: 'extra.css', mediaType: 'text/css', sha256: createHash('sha256').update(content).digest('hex'), bytes: Buffer.byteLength(content), content }]);
+      });
+      assert.equal(await svc.artifact(v, 'fixture-sun', 4, 'extra.css'), undefined, 'undeclared artifact path');
+    });
+
     test(`[G07] tenant A cannot read, preview, publish or activate tenant B (${name})`, async () => {
       const svc = createBrandingService({ repository: await make(), catalog });
       const { draftId } = await svc.saveDraft(admin('fixture-teal'), spec('fixture-teal'));

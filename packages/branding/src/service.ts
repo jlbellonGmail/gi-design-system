@@ -1,13 +1,15 @@
 // Branding service (DESIGN-03 §9): draft → validation/preview → compilation → immutable artifacts →
-// atomic activation of the published revision; rollback moves the pointer without regenerating anything.
+// atomic activation of the published revision; rollback moves the pointer without regenerating anything. What is
+// served, activated or rolled back to is verified again here against its spec and the gates (verifyRevision).
 // Authorization comes from the caller's authorized session (actor); tenantId in a spec must match it.
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import type { Ajv as AjvType, ValidateFunction } from 'ajv';
+import { stableStringify, type JsonValue } from '@gi/dtcg';
 import { compileTheme, type Catalog, type CompileResult, type ThemeError, type ThemeManifestV1 } from '@gi/theme-build';
 import { checkAsset, type AssetMediaType } from './assets.ts';
 import { brandDocument, type ThemeSpecV1 } from './generate.ts';
-import { ConflictError, type AuditEntry, type BrandingRepository, type StoredArtifact, type TenantTx } from './repository.ts';
+import { ConflictError, type AuditEntry, type BrandingRepository, type Revision, type StoredArtifact, type TenantTx } from './repository.ts';
 
 export interface Actor { userId: string; tenantId: string; roles: readonly string[] }
 export const ADMIN_ROLE = 'branding-admin';
@@ -36,14 +38,25 @@ export interface AssetBlobStore {
   get(tenantId: string, storagePath: string): Promise<Uint8Array | undefined>;
 }
 
-export interface BrandingServiceOptions { repository: BrandingRepository; catalog: Catalog; blobs?: AssetBlobStore; newId?: () => string }
+export interface BrandingServiceOptions {
+  repository: BrandingRepository;
+  catalog: Catalog;
+  blobs?: AssetBlobStore;
+  newId?: () => string;
+  /** Told about every published revision that is withheld because it does not verify (see `verifyRevision`). */
+  onUnverified?: (tenantId: string, revision: number, reason: string) => void;
+}
 
 // One compiled validator per schema: a service is cheap to create per request (Supabase: per-user repository).
 const validators = new WeakMap<object, ValidateFunction>();
 const LOGO_KEYS = [['logoLightAssetId', 'logo/light'], ['logoDarkAssetId', 'logo/dark']] as const;
-const sha256 = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
+const sha256 = (b: Uint8Array | string) => createHash('sha256').update(b).digest('hex');
+// Verdicts on stored revisions, per catalog, keyed by the exact stored row (tenant, revision, spec and manifest).
+// Rows are immutable, so a verdict holds for the row; bounded so forged rows cannot grow it without limit.
+const verdicts = new WeakMap<object, Map<string, string | true>>();
+const VERDICTS_MAX = 512;
 
-export function createBrandingService({ repository, catalog, blobs, newId = () => crypto.randomUUID() }: BrandingServiceOptions) {
+export function createBrandingService({ repository, catalog, blobs, newId = () => crypto.randomUUID(), onUnverified }: BrandingServiceOptions) {
   let validate = validators.get(catalog.contracts.themeSpecSchema);
   if (!validate) {
     const require = createRequire(import.meta.url);
@@ -90,6 +103,49 @@ export function createBrandingService({ repository, catalog, blobs, newId = () =
   };
   const compile = async (tx: TenantTx, spec: ThemeSpecV1, revision: number) =>
     compileTheme({ catalog, tenantId: spec.tenantId, revision, brand: brandDocument(spec), status: 'tenant', defaults: spec.defaults, assets: await specAssets(tx, spec) });
+
+  /**
+   * A published revision is served, activated or rolled back to only if it is exactly what this service publishes:
+   * its stored spec is a valid spec of the tenant and revision, and compiling it again passes every gate (contrast
+   * included) and gives the stored manifest and, byte for byte, the stored artifacts. The database cannot compile, so
+   * a revision written there directly (bypassing publish) is withheld here, whoever wrote it. Returns true or the
+   * reason it does not verify.
+   */
+  const verifyRevision = async (tx: TenantTx, tenantId: string, rev: Revision): Promise<true | string> => {
+    let cache = verdicts.get(catalog);
+    if (!cache) verdicts.set(catalog, (cache = new Map()));
+    const key = sha256(stableStringify({ tenantId, revision: rev.revision, spec: rev.spec, manifest: rev.manifest } as unknown as JsonValue));
+    const known = cache.get(key);
+    if (known !== undefined) return known;
+    const verdict = await (async (): Promise<true | string> => {
+      const spec = rev.spec;
+      if (!validateSpec(spec)) return 'stored spec is not a ThemeSpecV1';
+      if (spec.tenantId !== tenantId || rev.tenantId !== tenantId || spec.revision !== rev.revision) return 'spec names another tenant or revision';
+      if (RESERVED_TENANTS.has(spec.tenantId)) return 'reserved tenant';
+      if (spec.baseTokenVersion !== catalog.tokenVersion) return `baseTokenVersion ${spec.baseTokenVersion} ≠ catalog ${catalog.tokenVersion}`;
+      const r = await compile(tx, spec, rev.revision).catch((e: unknown) => (e instanceof BrandingError ? e : Promise.reject(e)));
+      if (r instanceof BrandingError) return r.message;
+      if (!r.ok || !r.manifest) return `does not pass the gates: ${[...new Set(r.errors.map((e) => e.code))].join(', ')}`;
+      if (stableStringify(r.manifest as unknown as JsonValue) !== stableStringify(rev.manifest as unknown as JsonValue)) return 'stored manifest differs from the compiled one';
+      for (const a of Object.values(r.manifest.artifacts)) {
+        const stored = await tx.getArtifact(rev.revision, a.path);
+        if (!stored || stored.content !== r.files.get(a.path) || stored.sha256 !== a.sha256 || stored.mediaType !== a.mediaType) return `artifact ${a.path} differs from the compiled one`;
+      }
+      return true;
+    })();
+    if (cache.size >= VERDICTS_MAX) cache.delete(cache.keys().next().value!);
+    cache.set(key, verdict);
+    return verdict;
+  };
+  /** The revision if it verifies; otherwise undefined, and the owner of the service is told why. */
+  const servable = async (tx: TenantTx, tenantId: string, revision: number): Promise<Revision | undefined> => {
+    const rev = await tx.getRevision(revision);
+    if (!rev) return undefined;
+    const v = await verifyRevision(tx, tenantId, rev);
+    if (v === true) return rev;
+    onUnverified?.(tenantId, revision, v);
+    return undefined;
+  };
 
   return {
     /** Saves (creates or replaces) a draft. Drafts are never served to end users. */
@@ -156,6 +212,7 @@ export function createBrandingService({ repository, catalog, blobs, newId = () =
       try {
         return await repository.withTenant(tenantId, async (tx) => {
           if (!(await tx.getRevision(toRevision))) throw new BrandingError('NOT_FOUND', `revision ${toRevision}`);
+          if (!(await servable(tx, tenantId, toRevision))) throw new BrandingError('COMPILE_FAILED', `revision ${toRevision} does not verify against its spec and the gates`);
           const p = await tx.setPointer(toRevision, expectedActive, actor.userId);
           await tx.audit({ tenantId, actor: actor.userId, action: 'rollback', revision: toRevision, detail: { from: expectedActive } });
           return { activeRevision: p.activeRevision, previousRevision: p.previousRevision };
@@ -172,15 +229,22 @@ export function createBrandingService({ repository, catalog, blobs, newId = () =
       return repository.withTenant(tenantId, async (tx) => {
         const p = await tx.getPointer();
         if (!p) return undefined;
-        const r = (await tx.getRevision(p.activeRevision))!;
-        return { revision: r.revision, manifest: r.manifest };
+        // An active revision that does not verify is withheld: the consumer falls back to the GI base theme.
+        const r = await servable(tx, tenantId, p.activeRevision);
+        return r && { revision: r.revision, manifest: r.manifest };
       });
     },
 
     /** Immutable artifact of a published revision of the actor's tenant. */
     async artifact(actor: Actor, tenantId: string, revision: number, path: string): Promise<StoredArtifact | undefined> {
       can(actor, tenantId, false);
-      return repository.withTenant(tenantId, (tx) => tx.getArtifact(revision, path));
+      return repository.withTenant(tenantId, async (tx) => {
+        const r = await servable(tx, tenantId, revision);
+        const entry = Object.values(r?.manifest.artifacts ?? {}).find((a) => a.path === path);
+        if (!entry) return undefined;
+        const stored = await tx.getArtifact(revision, path);
+        return stored && sha256(stored.content) === entry.sha256 ? stored : undefined;
+      });
     },
 
     /**
@@ -203,7 +267,7 @@ export function createBrandingService({ repository, catalog, blobs, newId = () =
     async revisionAsset(actor: Actor, tenantId: string, revision: number, path: string): Promise<{ mediaType: AssetMediaType; content: Uint8Array } | undefined> {
       can(actor, tenantId, false);
       return repository.withTenant(tenantId, async (tx) => {
-        const r = await tx.getRevision(revision);
+        const r = await servable(tx, tenantId, revision);
         const entry = Object.values(r?.manifest.assets ?? {}).find((a) => a.path === path);
         return entry ? assetBytes(tx, tenantId, entry.sha256) : undefined;
       });

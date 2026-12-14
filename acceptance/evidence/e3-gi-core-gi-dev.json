@@ -142,8 +142,7 @@
     "riesgo residual: quien tenga la contraseña de la API puede cambiarla o fijar sus propios valores de sesión (DoS de la API, sin identidad ni datos); no puede subir su límite de 30 conexiones ni fijar un token por defecto (medido en local, transacción revertida)",
     "riesgo residual: con la contraseña y el sub y session_id de una sesión viva ajena, cada token falsificado cuesta una llamada de la base a Auth (hasta 4 s), acotado por las 30 conexiones del rol; sin identidad",
     "redirecciones de Auth: pgsql-http 1.6 las sigue y no permite desactivarlo (medido); solo quien controle Auth de gi-dev podría usarlas",
-    "undeploy --all con 008/009 probado solo en la réplica local (drop del esquema privado con la extensión y redeploy 001..009); no se ejecutó sobre gi-dev",
-    "riesgo residual: un administrador real con la contraseña puede publicar por SQL en su tenant, con su propio nombre (010), una revisión sin el control de contraste ni la compilación del servicio"
+    "undeploy --all con 008/009 probado solo en la réplica local (drop del esquema privado con la extensión y redeploy 001..009); no se ejecutó sobre gi-dev"
   ],
   "deploymentSession": "migraciones 001..006 aplicadas con la sesión autorizada del CLI de Supabase del operador, canal decidido el 13/12/2026",
   "caVerification": {
@@ -452,5 +451,21 @@
       "by": "agente reviewer, solo lectura, sin nonce de sdd review",
       "lowFixed": "012: un email vacío no coincide con un actor vacío (prueba); readRaw rechaza también en close; un cuerpo JSON que no es objeto da 400 (prueba); redacción de mutación y sonda corregida"
     }
+  },
+  "revisionVerification": {
+    "date": "2026-12-14",
+    "finding": "la base no compila temas: con la contraseña de la API y un token real de administrador, una revisión escrita por SQL (spec que falla contraste bajo un manifiesto válido) era aceptada por la base y servida por el servicio",
+    "fix": "packages/branding/src/service.ts verifyRevision: active, artifact, revisionAsset y rollback solo usan una revisión cuya spec guardada es válida para su tenant y revisión, pasa todos los gates al recompilarse y da el manifiesto guardado y los artefactos guardados byte a byte; si no, 404 y el consumidor usa el tema base de GI (gi-common-reference web/src/brand.ts: no-revision); veredictos en caché por fila (filas inmutables), máximo 512",
+    "tests": {
+      "unit": "branding.test.ts en memoria y PGlite: marca amarilla bajo manifiesto válido, CSS editado con digests recalculados, artefacto no declarado; ninguno servido ni restaurable; la legítima vuelve a servirse (16/16)",
+      "giCore": "gi-core.ci.ts: misma falsificación por SQL como runtime con el token real del administrador de A, en una transacción revertida (sin filas inmutables residuales); local 10/10, gi-dev 10/10; la revisión con logo verifica y se sirve",
+      "npmTest": "383/383"
+    },
+    "mutationsKilled": [
+      "servable sin verificación (unit y gi-core local)",
+      "sin comparación de manifiesto ni de bytes (unit)"
+    ],
+    "exposure": "gi-dev re-medido con scripts/gi-core/exposure.mjs tras 010–012: el login gi_branding_api es idéntico a afterHardening; el esquema privado sigue sin USAGE ni funciones ejecutables para ningún rol",
+    "consequence": "una revisión de otro catálogo de tokens no se sirve hasta republicarla; en gi-dev todas las activas son 0.1.0"
   }
 }
