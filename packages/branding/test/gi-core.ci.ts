@@ -383,7 +383,7 @@ test(`[G07][${target}] draft, preview, publish, contrast rejection, rollback and
   for (const [v, uid, mail, want, label] of [
     [u0, u0, null, true, 'its id, no email'], ['admin.b@e3-prueba.gi.example', u0, null, false, 'another email, the user has none'],
     ['x', u0, null, false, 'anything, no email'], [null, u0, 'a@x', false, 'no actor'], ['a@x', null, 'a@x', false, 'no verified user'],
-    ['a@x', u0, 'a@x', true, 'its email'], ['A@X', u0, 'a@x', false, 'case differs'],
+    ['a@x', u0, 'a@x', true, 'its email'], ['A@X', u0, 'a@x', false, 'case differs'], ['', u0, '', false, 'empty email (gi-core/012)'],
   ] as const) assert.equal(await matches(v, uid, mail), want, `actor_matches: ${label}`);
   const draftAs = (who: string | null) => actorTry(`insert into ${GI_BRANDING_SCHEMA}.theme_draft (id, tenant_id, spec, created_by) values (gen_random_uuid(), $1, '{}', $2)`, [A, who]);
   for (const who of [b.user.email!, 'someone-else@e3-prueba.gi.example', 'forged', b.user.id]) assert.match(await draftAs(who), /ACTOR: created_by must name the verified user/, `created_by ${who}`);

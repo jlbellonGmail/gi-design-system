@@ -33,7 +33,8 @@
       "gi-core/008_verified_token_identity.sql",
       "gi-core/009_verified_token_hardening.sql",
       "gi-core/010_actor_binding.sql",
-      "gi-core/011_actor_binding_hardening.sql"
+      "gi-core/011_actor_binding_hardening.sql",
+      "gi-core/012_actor_empty_email.sql"
     ],
     "objects": [
       "esquema gi_branding (no expuesto por PostgREST)",
@@ -418,7 +419,7 @@
       "sin el trigger de auditoría (falla: audit actor)",
       "sin el check de storage_path (falla: logo de A apuntando a un objeto de B)"
     ],
-    "restoreProbe": "local: el rol de la API cambió su contraseña y agregó work_mem; deploy(\"local\") lo restituyó: inicia sesión con el secreto y conserva solo statement_timeout=8s y límite 30",
+    "restoreProbe": "medido manualmente (sonda local, no prueba de CI): el rol de la API cambió su contraseña y agregó work_mem; deploy(\"local\") lo restituyó: inicia sesión con el secreto y conserva solo statement_timeout=8s y límite 30",
     "apiErrors": "apps/pilot: error inesperado → 500 {error:\"internal error\", ref}, detalle solo en el registro; JSON inválido → 400 {error:\"invalid JSON body\"}; cabecera x-gi-service: gi-branding-api; stage=development (branding-api.test.mjs)",
     "securityReview": {
       "verdict": "CHANGES_REQUESTED",
@@ -436,13 +437,20 @@
   "actorBinding011": {
     "migration": "gi-core/011_actor_binding_hardening.sql",
     "results": {
-      "local": "9/9 en la actualización 010 → 011 y desde cero 001..011",
-      "giDev": "9/9 tras aplicar 011"
+      "local": "9/9 desde cero 001..012",
+      "giDev": "9/9 tras aplicar 012"
     },
     "mutationsKilled": [
-      "actor_matches sin coalesce (falla: otro email, usuario sin email)",
+      "actor_matches reducida a la comparación de 010 (sin los guardas ni coalesce; falla: otro email, usuario sin email)",
       "bind_actor sin la regla de edición (falla: created_by cannot be rewritten)",
-      "bind_actor con pg_temp primero (falla: hijacked: definer ran pg_temp code)"
-    ]
+      "bind_actor con pg_temp primero (falla: hijacked: definer ran pg_temp code)",
+      "actor_matches sin nullif (012; falla: empty email)"
+    ],
+    "secondReview": {
+      "verdict": "APPROVED",
+      "revision": "fd897b3",
+      "by": "agente reviewer, solo lectura, sin nonce de sdd review",
+      "lowFixed": "012: un email vacío no coincide con un actor vacío (prueba); readRaw rechaza también en close; un cuerpo JSON que no es objeto da 400 (prueba); redacción de mutación y sonda corregida"
+    }
   }
 }

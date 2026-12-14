@@ -67,12 +67,16 @@ const readRaw = (req, limit) => new Promise((resolve, reject) => {
     else if (size <= limit) chunks.push(c);
   });
   req.on('error', reject);
+  req.on('close', () => reject(Object.assign(new Error('body too large'), { status: 413 })));
   req.on('end', () => (size > limit ? reject(Object.assign(new Error('body too large'), { status: 413 })) : resolve(Buffer.concat(chunks))));
 });
 class BodyError extends Error {}
 const readBody = async (req) => {
   const b = await readRaw(req, 1e6);
-  try { return b.length ? JSON.parse(b.toString('utf8')) : {}; } catch { throw new BodyError('invalid JSON body'); }
+  let v;
+  try { v = b.length ? JSON.parse(b.toString('utf8')) : {}; } catch { throw new BodyError('invalid JSON body'); }
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) throw new BodyError('invalid JSON body');
+  return v;
 };
 const cookie = (req, name) => new RegExp(`(?:^|;\\s*)${name}=([^;]+)`).exec(req.headers.cookie ?? '')?.[1];
 // Logos are served as inert images: own media type, no sniffing, and a CSP that forbids everything inside an SVG.

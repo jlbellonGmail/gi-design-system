@@ -34,6 +34,10 @@ test('[G07] development API: every response says so; an unexpected error is a 50
   const bad = await fetch(`${base}/api/branding/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{' });
   assert.equal(bad.status, 400);
   assert.deepEqual(await bad.json(), { error: 'invalid JSON body' });
+  for (const body of ['null', '1', '[]']) {
+    const r2 = await fetch(`${base}/api/branding/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+    assert.equal(r2.status, 400, `body ${body}: not an object`);
+  }
   assert.equal(bad.headers.get('x-gi-service'), 'gi-branding-api; stage=development');
   // A body over the limit gets its 413 (the socket is not torn down before the answer).
   const big = await fetch(`${base}/api/branding/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: 'x'.repeat(1_100_000) });
