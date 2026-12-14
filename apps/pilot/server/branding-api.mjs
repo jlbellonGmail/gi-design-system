@@ -10,6 +10,9 @@
 //        from the existing core module, GI_BRANDING_BUCKET=gi-branding-assets, the pool connected as the restricted
 //        role gi_branding_api, and GI_SUPABASE_DB_CA with the CA that verifies the database certificate.
 // In both, each request runs as the session's tenant; the service and row level security enforce isolation.
+// A development service: every response says so (x-gi-service), and an unexpected error is logged here with a
+// reference and answered 500 without its message (database errors never reach the client).
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,19 +52,36 @@ async function init() {
 // pglite backend: only fictitious tenants, the two named fixtures plus throwaway fixture-* tenants of the e2e tests.
 const TENANTS = { has: (t) => typeof t === 'string' && /^fixture-[a-z0-9-]{1,48}$/.test(t) };
 // Explicit content-length: the response leaves as one write, never as a chunked stream (see scripts/dev-server.mjs).
-const send = (res, status, body, headers = {}) => { const json = JSON.stringify(body); res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', 'content-length': Buffer.byteLength(json), ...headers }); res.end(json); };
+// An unexpected error: logged here with a reference, answered without its message.
+const fail = (res, e) => { const ref = randomUUID().slice(0, 8); console.error(`[gi-branding-api ${ref}]`, e); return send(res, 500, { error: 'internal error', ref }, { connection: 'close' }); };
+export const SERVICE_HEADER = { 'x-gi-service': 'gi-branding-api; stage=development' };
+const send = (res, status, body, headers = {}) => { const json = JSON.stringify(body); res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', 'content-length': Buffer.byteLength(json), ...SERVICE_HEADER, ...headers }); res.end(json); };
 const readRaw = (req, limit) => new Promise((resolve, reject) => {
   const chunks = [];
   let size = 0;
-  req.on('data', (c) => { size += c.length; if (size > limit) { reject(Object.assign(new Error('body too large'), { status: 413 })); req.destroy(); } else chunks.push(c); });
+  // Over the limit, the rest of the body is read and discarded so the 413 reaches the client (closing a socket with
+  // unread data resets it); past 8 times the limit the connection is dropped.
+  req.on('data', (c) => {
+    size += c.length;
+    if (size > 8 * limit) req.destroy();
+    else if (size <= limit) chunks.push(c);
+  });
   req.on('error', reject);
-  req.on('end', () => resolve(Buffer.concat(chunks)));
+  req.on('close', () => reject(Object.assign(new Error('body too large'), { status: 413 })));
+  req.on('end', () => (size > limit ? reject(Object.assign(new Error('body too large'), { status: 413 })) : resolve(Buffer.concat(chunks))));
 });
-const readBody = async (req) => { const b = await readRaw(req, 1e6); return b.length ? JSON.parse(b.toString('utf8')) : {}; };
+class BodyError extends Error {}
+const readBody = async (req) => {
+  const b = await readRaw(req, 1e6);
+  let v;
+  try { v = b.length ? JSON.parse(b.toString('utf8')) : {}; } catch { throw new BodyError('invalid JSON body'); }
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) throw new BodyError('invalid JSON body');
+  return v;
+};
 const cookie = (req, name) => new RegExp(`(?:^|;\\s*)${name}=([^;]+)`).exec(req.headers.cookie ?? '')?.[1];
 // Logos are served as inert images: own media type, no sniffing, and a CSP that forbids everything inside an SVG.
 const sendAsset = (res, a) => {
-  res.writeHead(200, { 'content-type': a.mediaType, 'content-length': a.content.length, 'cache-control': 'private, max-age=31536000, immutable', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" });
+  res.writeHead(200, { ...SERVICE_HEADER, 'content-type': a.mediaType, 'content-length': a.content.length, 'cache-control': 'private, max-age=31536000, immutable', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" });
   res.end(Buffer.from(a.content));
 };
 
@@ -89,7 +109,8 @@ async function supabaseContext(ctx, req) {
 
 export async function handle(req, res, url) {
   ready ??= init();
-  const ctx = await ready;
+  let ctx;
+  try { ctx = await ready; } catch (e) { ready = undefined; return fail(res, e); }
   const { catalog, branding } = ctx;
   const path = url.pathname;
   try {
@@ -154,13 +175,14 @@ export async function handle(req, res, url) {
     if ((m = /^\/api\/themes\/([a-z0-9-]+)\/r(\d+)\/([a-z0-9][a-z0-9.-]{0,127}\.(?:css|json))$/.exec(path))) {
       const a = await service.artifact(actor, m[1], Number(m[2]), m[3]);
       if (!a) return send(res, 404, { error: 'not found' });
-      res.writeHead(200, { 'content-type': a.mediaType, 'cache-control': 'private, max-age=31536000, immutable', 'x-content-type-options': 'nosniff', 'content-length': Buffer.byteLength(a.content) });
+      res.writeHead(200, { ...SERVICE_HEADER, 'content-type': a.mediaType, 'cache-control': 'private, max-age=31536000, immutable', 'x-content-type-options': 'nosniff', 'content-length': Buffer.byteLength(a.content) });
       return res.end(a.content);
     }
     return send(res, 404, { error: 'not found' });
   } catch (e) {
     if (e instanceof branding.BrandingError) return send(res, e.code === 'FORBIDDEN' ? 403 : e.code === 'NOT_FOUND' ? 404 : e.code === 'REVISION_CONFLICT' ? 409 : 422, { code: e.code, message: e.message, details: e.details });
-    if (e?.status === 413) return send(res, 413, { code: 'INVALID_ASSET', message: 'body too large' });
-    return send(res, 400, { error: String(e?.message ?? e) });
+    if (e?.status === 413) return send(res, 413, { code: 'INVALID_ASSET', message: 'body too large' }, { connection: 'close' });
+    if (e instanceof BodyError) return send(res, 400, { error: 'invalid JSON body' });
+    return fail(res, e);
   }
 }

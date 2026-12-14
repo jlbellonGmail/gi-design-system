@@ -31,7 +31,10 @@
       "gi-core/006_session_bound_identity.sql",
       "gi-core/007_session_token_window.sql",
       "gi-core/008_verified_token_identity.sql",
-      "gi-core/009_verified_token_hardening.sql"
+      "gi-core/009_verified_token_hardening.sql",
+      "gi-core/010_actor_binding.sql",
+      "gi-core/011_actor_binding_hardening.sql",
+      "gi-core/012_actor_empty_email.sql"
     ],
     "objects": [
       "esquema gi_branding (no expuesto por PostgREST)",
@@ -137,11 +140,10 @@
     "corte de la conexión con el upstream a mitad del cuerpo en el proxy de la pantalla del consumidor: manejado, sin prueba propia",
     "las sesiones de los usuarios ficticios que abren las pruebas no se cierran en finally: si una aserción falla antes, quedan en auth.sessions de gi-dev, fuera de la ventana (inocuo, se acumulan)",
     "riesgo residual: quien tenga la contraseña de la API puede cambiarla o fijar sus propios valores de sesión (DoS de la API, sin identidad ni datos); no puede subir su límite de 30 conexiones ni fijar un token por defecto (medido en local, transacción revertida)",
-    "riesgo residual: un administrador real con la contraseña escribe por SQL en su tenant sin la validación del servicio y con created_by libre",
     "riesgo residual: con la contraseña y el sub y session_id de una sesión viva ajena, cada token falsificado cuesta una llamada de la base a Auth (hasta 4 s), acotado por las 30 conexiones del rol; sin identidad",
-    "la API de desarrollo devuelve mensajes de error de la base sin filtrar",
     "redirecciones de Auth: pgsql-http 1.6 las sigue y no permite desactivarlo (medido); solo quien controle Auth de gi-dev podría usarlas",
-    "undeploy --all con 008/009 probado solo en la réplica local (drop del esquema privado con la extensión y redeploy 001..009); no se ejecutó sobre gi-dev"
+    "undeploy --all con 008/009 probado solo en la réplica local (drop del esquema privado con la extensión y redeploy 001..009); no se ejecutó sobre gi-dev",
+    "riesgo residual: un administrador real con la contraseña puede publicar por SQL en su tenant, con su propio nombre (010), una revisión sin el control de contraste ni la compilación del servicio"
   ],
   "deploymentSession": "migraciones 001..006 aplicadas con la sesión autorizada del CLI de Supabase del operador, canal decidido el 13/12/2026",
   "caVerification": {
@@ -402,6 +404,53 @@
         "N2 pre-009 cache": "gi-dev: 0 entradas vigentes de 106, las previas a 009 vencidas (TTL 5 min)",
         "N3 pg_temp": "prueba de dominios extendida a un token sin verificar y a bytea, integer, int4, timestamptz, interval y float8; mutaciones search_path con pg_temp primero en session_user_id() y en auth_accepts() muertas; una prueba con operadores en pg_temp se descartó por no poder fallar (PostgreSQL no busca funciones ni operadores en pg_temp)"
       }
+    }
+  },
+  "actorBinding010": {
+    "migration": "gi-core/010_actor_binding.sql",
+    "date": "2026-12-14",
+    "design": "trigger SECURITY DEFINER gi_branding_private.bind_actor() en theme_draft, theme_revision, theme_asset (created_by), tenant_theme_pointer (updated_by) y theme_audit (actor): con session_user gi_branding_api, el valor debe ser el id o el email del usuario del token verificado; check theme_asset_storage_path_bound = <tenant>/<asset>.<svg|png>; rol de la API con solo statement_timeout=8s y límite 30, restablecidos por migración y deploy",
+    "redWithout010": "local: el administrador de A, con su token real, insertó un borrador con created_by = email del administrador de B (aceptado)",
+    "results": {
+      "local": "9/9 desde cero 001..010 (undeploy --all y redeploy)",
+      "giDev": "9/9 tras aplicar 010 (datos previos: 15 logos con storage_path, 0 fuera del vínculo); una corrida inmediatamente posterior a reaplicar el verificador de la misma contraseña recibió 28P01 del pooler en la primera prueba (transitorio; la siguiente 9/9): el deploy ya no reaplica una contraseña que inicia sesión"
+    },
+    "mutationsKilled": [
+      "sin el trigger de auditoría (falla: audit actor)",
+      "sin el check de storage_path (falla: logo de A apuntando a un objeto de B)"
+    ],
+    "restoreProbe": "medido manualmente (sonda local, no prueba de CI): el rol de la API cambió su contraseña y agregó work_mem; deploy(\"local\") lo restituyó: inicia sesión con el secreto y conserva solo statement_timeout=8s y límite 30",
+    "apiErrors": "apps/pilot: error inesperado → 500 {error:\"internal error\", ref}, detalle solo en el registro; JSON inválido → 400 {error:\"invalid JSON body\"}; cabecera x-gi-service: gi-branding-api; stage=development (branding-api.test.mjs)",
+    "securityReview": {
+      "verdict": "CHANGES_REQUESTED",
+      "findings": {
+        "1 MEDIUM": "usuario verificado sin email: la comparación de 010 daba NULL y dejaba pasar cualquier actor; corregido en 011 con actor_matches()",
+        "2 MEDIUM": "UPDATE de un borrador ajeno rechazado por 010; 011 conserva el comportamiento previo (cualquier admin del tenant edita) y prohíbe reescribir created_by",
+        "3 MEDIUM": "session_replication_role: contexto superuser; has_parameter_privilege SET falso para gi_branding_api, gi_branding_runtime, authenticated, service_role y postgres (local y gi-dev); la prueba exige el rechazo para la API y runtime y 011 lo verifica",
+        "4 LOW": "insert que dispara bind_actor bajo los dominios sombreados de pg_temp; mutación con pg_temp primero muerta",
+        "5 LOW": "reset por base de datos en 011 y en el deploy; probado (work_mem por base y lock_timeout global agregados por el propio rol, restituidos)",
+        "6 LOW": "logsIn solo ante 28P01; el comentario ya no afirma que el rol cambie su límite",
+        "7 LOW": "413 entregado: el resto del cuerpo se descarta hasta 8 veces el límite y luego se corta la conexión (probado; npm test 381/381 en 3 corridas seguidas); arranque fallido → 500 con ref y reintento (probado); 400 solo para el JSON del cuerpo"
+      }
+    }
+  },
+  "actorBinding011": {
+    "migration": "gi-core/011_actor_binding_hardening.sql",
+    "results": {
+      "local": "9/9 desde cero 001..012",
+      "giDev": "9/9 tras aplicar 012"
+    },
+    "mutationsKilled": [
+      "actor_matches reducida a la comparación de 010 (sin los guardas ni coalesce; falla: otro email, usuario sin email)",
+      "bind_actor sin la regla de edición (falla: created_by cannot be rewritten)",
+      "bind_actor con pg_temp primero (falla: hijacked: definer ran pg_temp code)",
+      "actor_matches sin nullif (012; falla: empty email)"
+    ],
+    "secondReview": {
+      "verdict": "APPROVED",
+      "revision": "fd897b3",
+      "by": "agente reviewer, solo lectura, sin nonce de sdd review",
+      "lowFixed": "012: un email vacío no coincide con un actor vacío (prueba); readRaw rechaza también en close; un cuerpo JSON que no es objeto da 400 (prueba); redacción de mutación y sonda corregida"
     }
   }
 }
