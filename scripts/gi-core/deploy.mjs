@@ -71,17 +71,18 @@ commit;`, { write: true });
     // The API role logs in with a password generated here; re-deploying keeps it (rotate with --rotate-api-password).
     // Only a SCRAM-SHA-256 verifier crosses to the server (never the password, which would reach its statement logs),
     // and the secret file is written only after the role accepted it, so file and role never disagree.
-    // Every deploy restores the limit of 30 connections and exactly the stored session default of 003
-    // (statement_timeout 8 s), and re-applies the password of the secret file if it no longer logs in: whoever holds
-    // the password can change all three for the role (PostgreSQL allows it). A working password is left alone: a new
-    // verifier for the same password made the gi-dev pooler refuse it for a moment (28P01, measured). The tests read
-    // the limit and the default back.
+    // Whoever holds the password can change the role's password and its stored session defaults, global or per
+    // database (PostgreSQL allows it; its connection limit it cannot change: measured). Every deploy restores exactly
+    // the default of 003 (statement_timeout 8 s, nothing per database) and the limit of 30, and re-applies the
+    // password of the secret file only when the server rejects it (28P01). A working password is left alone: a new
+    // verifier for the same password made the gi-dev pooler refuse it for a moment (28P01, measured); any other
+    // failure (network, connection limit) stops the deploy instead. The tests read the limit and the defaults back.
     const rotate = process.argv.includes('--rotate-api-password');
     const existing = secretFile(target, 'branding-api.json').value;
     let file = secretFile(target, 'branding-api.json').file;
     const logsIn = async (password) => {
       const p = apiPool(target, password, 1);
-      try { await p.query('select 1'); return true; } catch { return false; } finally { await p.end().catch(() => {}); }
+      try { await p.query('select 1'); return true; } catch (e) { if (e?.code === '28P01') return false; throw e; } finally { await p.end().catch(() => {}); }
     };
     if (!existing || rotate || pending.some((m) => m.name.endsWith('_api_role.sql')) || !(await logsIn(existing.password))) {
       const password = existing && !rotate ? existing.password : randomBytes(24).toString('base64url');
@@ -89,7 +90,7 @@ commit;`, { write: true });
       if (!existing || rotate) file = writeSecret(target, 'branding-api.json', { role: API_ROLE, password }).file;
     }
     {
-      await db.sql(`alter role ${API_ROLE} connection limit 30; alter role ${API_ROLE} reset all; alter role ${API_ROLE} set statement_timeout = '8s';`, { write: true });
+      await db.sql(`alter role ${API_ROLE} connection limit 30; do $$ begin execute format('alter role ${API_ROLE} in database %I reset all', current_database()); end $$; alter role ${API_ROLE} reset all; alter role ${API_ROLE} set statement_timeout = '8s';`, { write: true });
     }
     return { applied: pending.map((m) => m.name), pending: [], secretFile: file };
   } finally { await db.end(); }

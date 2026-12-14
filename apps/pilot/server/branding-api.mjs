@@ -52,16 +52,22 @@ async function init() {
 // pglite backend: only fictitious tenants, the two named fixtures plus throwaway fixture-* tenants of the e2e tests.
 const TENANTS = { has: (t) => typeof t === 'string' && /^fixture-[a-z0-9-]{1,48}$/.test(t) };
 // Explicit content-length: the response leaves as one write, never as a chunked stream (see scripts/dev-server.mjs).
+// An unexpected error: logged here with a reference, answered without its message.
+const fail = (res, e) => { const ref = randomUUID().slice(0, 8); console.error(`[gi-branding-api ${ref}]`, e); return send(res, 500, { error: 'internal error', ref }, { connection: 'close' }); };
 export const SERVICE_HEADER = { 'x-gi-service': 'gi-branding-api; stage=development' };
 const send = (res, status, body, headers = {}) => { const json = JSON.stringify(body); res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', 'content-length': Buffer.byteLength(json), ...SERVICE_HEADER, ...headers }); res.end(json); };
 const readRaw = (req, limit) => new Promise((resolve, reject) => {
   const chunks = [];
   let size = 0;
-  req.on('data', (c) => { size += c.length; if (size > limit) { reject(Object.assign(new Error('body too large'), { status: 413 })); req.destroy(); } else chunks.push(c); });
+  req.on('data', (c) => { size += c.length; if (size > limit) { reject(Object.assign(new Error('body too large'), { status: 413 })); req.pause(); } else chunks.push(c); });
   req.on('error', reject);
   req.on('end', () => resolve(Buffer.concat(chunks)));
 });
-const readBody = async (req) => { const b = await readRaw(req, 1e6); return b.length ? JSON.parse(b.toString('utf8')) : {}; };
+class BodyError extends Error {}
+const readBody = async (req) => {
+  const b = await readRaw(req, 1e6);
+  try { return b.length ? JSON.parse(b.toString('utf8')) : {}; } catch { throw new BodyError('invalid JSON body'); }
+};
 const cookie = (req, name) => new RegExp(`(?:^|;\\s*)${name}=([^;]+)`).exec(req.headers.cookie ?? '')?.[1];
 // Logos are served as inert images: own media type, no sniffing, and a CSP that forbids everything inside an SVG.
 const sendAsset = (res, a) => {
@@ -93,7 +99,8 @@ async function supabaseContext(ctx, req) {
 
 export async function handle(req, res, url) {
   ready ??= init();
-  const ctx = await ready;
+  let ctx;
+  try { ctx = await ready; } catch (e) { ready = undefined; return fail(res, e); }
   const { catalog, branding } = ctx;
   const path = url.pathname;
   try {
@@ -164,10 +171,8 @@ export async function handle(req, res, url) {
     return send(res, 404, { error: 'not found' });
   } catch (e) {
     if (e instanceof branding.BrandingError) return send(res, e.code === 'FORBIDDEN' ? 403 : e.code === 'NOT_FOUND' ? 404 : e.code === 'REVISION_CONFLICT' ? 409 : 422, { code: e.code, message: e.message, details: e.details });
-    if (e?.status === 413) return send(res, 413, { code: 'INVALID_ASSET', message: 'body too large' });
-    if (e instanceof SyntaxError) return send(res, 400, { error: 'invalid JSON body' });
-    const ref = randomUUID().slice(0, 8);
-    console.error(`[gi-branding-api ${ref}]`, e);
-    return send(res, 500, { error: 'internal error', ref });
+    if (e?.status === 413) return send(res, 413, { code: 'INVALID_ASSET', message: 'body too large' }, { connection: 'close' });
+    if (e instanceof BodyError) return send(res, 400, { error: 'invalid JSON body' });
+    return fail(res, e);
   }
 }

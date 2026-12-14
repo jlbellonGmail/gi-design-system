@@ -35,6 +35,28 @@ test('[G07] development API: every response says so; an unexpected error is a 50
   assert.equal(bad.status, 400);
   assert.deepEqual(await bad.json(), { error: 'invalid JSON body' });
   assert.equal(bad.headers.get('x-gi-service'), 'gi-branding-api; stage=development');
+  // A body over the limit gets its 413 (the socket is not torn down before the answer).
+  const big = await fetch(`${base}/api/branding/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: 'x'.repeat(1_100_000) });
+  assert.equal(big.status, 413);
+  assert.equal((await big.json()).message, 'body too large');
+});
+
+test('[G07] development API: a failed start is a 500 with a reference, never its message, and is retried', async () => {
+  // A second instance of the module whose configuration is refused at start (remote database without a pinned CA).
+  const saved = process.env.GI_SUPABASE_DB_URL;
+  process.env.GI_SUPABASE_DB_URL = 'postgresql://nobody@db.secret-host.example:5432/none';
+  const mod = await import('../server/branding-api.mjs?start-failure');
+  const server = createServer((req, res) => mod.handle(req, res, new URL(req.url, 'http://127.0.0.1')));
+  const url = await listen(server);
+  try {
+    const r = await fetch(`${url}/api/branding/session`);
+    const body = await r.json();
+    assert.equal(r.status, 500);
+    assert.deepEqual(Object.keys(body).sort(), ['error', 'ref']);
+    assert.doesNotMatch(JSON.stringify(body), /secret-host|GI_SUPABASE|CA/, 'no configuration detail');
+    process.env.GI_SUPABASE_DB_URL = saved;
+    assert.notEqual((await fetch(`${url}/api/branding/session`)).status, 500, 'the start is retried once the configuration is fixed');
+  } finally { process.env.GI_SUPABASE_DB_URL = saved; server.close(); }
 });
 
 const logout = (cookie) => fetch(`${base}/api/branding/logout`, { method: 'POST', headers: cookie ? { cookie } : {} });

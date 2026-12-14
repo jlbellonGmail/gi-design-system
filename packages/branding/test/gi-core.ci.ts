@@ -87,6 +87,11 @@ test(`[G07][${target}] the API role has no privileges of its own: only SET ROLE 
     assert.deepEqual(m.rows, [{ rolname: RUNTIME, admin_option: false, inherit_option: false, set_option: true }]);
     // gi-core/010 and the deploy: the role can change its own stored defaults and password (PostgreSQL allows it); each
     // deploy restores them, and this reads them back: only the statement timeout of 003 and at most 30 connections.
+    // The triggers of 010 cannot be skipped: session_replication_role is superuser-only and not granted (gi-core/011).
+    await assert.rejects(c.query('set session_replication_role = replica'), /permission denied/, 'API role: session_replication_role');
+    await c.query(`set role ${RUNTIME}`);
+    await assert.rejects(c.query('set session_replication_role = replica'), /permission denied/, 'runtime: session_replication_role');
+    await c.query('reset role');
     const st = await c.query("select r.rolconnlimit as lim, coalesce((select array_agg(x order by x) from pg_db_role_setting d, unnest(d.setconfig) x where d.setrole = r.oid), '{}') as settings from pg_roles r where r.rolname = current_user");
     assert.deepEqual(st.rows[0], { lim: 30, settings: ['statement_timeout=8s'] });
   } finally { c.release(); }
@@ -131,12 +136,14 @@ test(`[G07][${target}] the runtime role reaches gi_branding only: not core, Auth
   const c2 = await pool.connect();
   try {
     await c2.query('begin');
-    await c2.query('select set_config($1, $2, true), set_config($3, $4, true)', ['request.jwt.claims', JSON.stringify(supabaseClaims(unseen)), ACCESS_TOKEN_SETTING, signed.accessToken]);
+    await c2.query('select set_config($1, $2, true), set_config($3, $4, true), set_config($5, $6, true)', ['request.jwt.claims', JSON.stringify(supabaseClaims(unseen)), ACCESS_TOKEN_SETTING, signed.accessToken, 'app.tenant_id', A]);
     await c2.query(`set local role ${RUNTIME}`);
     await c2.query("create function pg_temp.hijacked(v anyelement) returns boolean language plpgsql as 'begin raise exception ''hijacked: definer ran pg_temp code''; end'");
     for (const [t, base] of [['text', 'text'], ['uuid', 'uuid'], ['bool', 'bool'], ['boolean', 'bool'], ['jsonb', 'jsonb'], ['bytea', 'bytea'], ['integer', 'int4'], ['int4', 'int4'], ['timestamptz', 'timestamptz'], ['interval', 'interval'], ['float8', 'float8']]) await c2.query(`create domain pg_temp.${t} as pg_catalog.${base} check (pg_temp.hijacked(value))`);
     assert.deepEqual((await c2.query(`select tenant_id, role from ${GI_BRANDING_SCHEMA}.my_memberships()`)).rows, [{ tenant_id: A, role: 'branding-admin' }]);
     assert.equal((await c2.query(`select ${GI_BRANDING_SCHEMA}.member_role($1::pg_catalog.text) as r`, [A])).rows[0].r, 'branding-admin');
+    // The actor binding trigger (gi-core/010, 011) under the same shadowing: a write with A's own name goes through.
+    await c2.query(`insert into ${GI_BRANDING_SCHEMA}.theme_draft (id, tenant_id, spec, created_by) values (pg_catalog.gen_random_uuid(), $1::pg_catalog.text, '{}'::pg_catalog.jsonb, $2::pg_catalog.text)`, [A, unseen.email]);
   } finally { await c2.query('rollback').catch(() => {}); c2.release(); }
   await supabaseSignOut(cfg(), signed.accessToken);
 
@@ -350,6 +357,34 @@ test(`[G07][${target}] draft, preview, publish, contrast rejection, rollback and
       return await c.query(sql, params).then(() => 'ok', (e) => String(e.message));
     } finally { await c.query('rollback').catch(() => {}); c.release(); }
   };
+  const actorSeq = async (steps: [string, unknown[]][]) => {
+    const c = await pool.connect();
+    const out: string[] = [];
+    try {
+      await c.query('begin');
+      await c.query('select set_config($1, $2, true), set_config($3, $4, true), set_config($5, $6, true)', ['app.tenant_id', A, 'request.jwt.claims', JSON.stringify(claimsA), ACCESS_TOKEN_SETTING, a.token]);
+      await c.query(`set local role ${RUNTIME}`);
+      for (const [sql, params] of steps) { await c.query('savepoint s'); out.push(await c.query(sql, params).then(() => 'ok', async (e) => { await c.query('rollback to savepoint s'); return String(e.message); })); }
+      return out;
+    } finally { await c.query('rollback').catch(() => {}); c.release(); }
+  };
+  // gi-core/011: an update keeps who created the draft (another admin may edit it; the audit records who), and the
+  // creator cannot be rewritten, not even to the editor's own name.
+  const did = '6a0b0c1d-0000-4000-8000-0000000e3011';
+  const [ins, edit, rewrite] = await actorSeq([
+    [`insert into ${GI_BRANDING_SCHEMA}.theme_draft (id, tenant_id, spec, created_by) values ($1, $2, '{}', $3)`, [did, A, a.user.id]],
+    [`update ${GI_BRANDING_SCHEMA}.theme_draft set spec = '{"edited":true}', updated_at = now() where id = $1`, [did]],
+    [`update ${GI_BRANDING_SCHEMA}.theme_draft set created_by = $2 where id = $1`, [did, a.user.email]]]);
+  assert.deepEqual([ins, edit], ['ok', 'ok'], 'insert as A, then an edit that keeps the creator');
+  assert.match(rewrite!, /ACTOR: created_by cannot be rewritten/);
+  // The decision itself, never NULL: a verified user without an email no longer lets any actor through (010 did).
+  const matches = async (v: string | null, uid: string | null, mail: string | null) => (await admin.sql(`select gi_branding_private.actor_matches(${[v, uid, mail].map((x, i) => x === null ? (i === 1 ? 'null::uuid' : 'null') : `'${x}'${i === 1 ? '::uuid' : ''}`).join(', ')}) as ok`, { write: true }))[0].ok;
+  const u0 = a.user.id;
+  for (const [v, uid, mail, want, label] of [
+    [u0, u0, null, true, 'its id, no email'], ['admin.b@e3-prueba.gi.example', u0, null, false, 'another email, the user has none'],
+    ['x', u0, null, false, 'anything, no email'], [null, u0, 'a@x', false, 'no actor'], ['a@x', null, 'a@x', false, 'no verified user'],
+    ['a@x', u0, 'a@x', true, 'its email'], ['A@X', u0, 'a@x', false, 'case differs'],
+  ] as const) assert.equal(await matches(v, uid, mail), want, `actor_matches: ${label}`);
   const draftAs = (who: string | null) => actorTry(`insert into ${GI_BRANDING_SCHEMA}.theme_draft (id, tenant_id, spec, created_by) values (gen_random_uuid(), $1, '{}', $2)`, [A, who]);
   for (const who of [b.user.email!, 'someone-else@e3-prueba.gi.example', 'forged', b.user.id]) assert.match(await draftAs(who), /ACTOR: created_by must name the verified user/, `created_by ${who}`);
   assert.match(await draftAs(null), /ACTOR|null value/, 'no created_by');

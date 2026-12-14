@@ -32,7 +32,8 @@
       "gi-core/007_session_token_window.sql",
       "gi-core/008_verified_token_identity.sql",
       "gi-core/009_verified_token_hardening.sql",
-      "gi-core/010_actor_binding.sql"
+      "gi-core/010_actor_binding.sql",
+      "gi-core/011_actor_binding_hardening.sql"
     ],
     "objects": [
       "esquema gi_branding (no expuesto por PostgREST)",
@@ -418,6 +419,30 @@
       "sin el check de storage_path (falla: logo de A apuntando a un objeto de B)"
     ],
     "restoreProbe": "local: el rol de la API cambió su contraseña y agregó work_mem; deploy(\"local\") lo restituyó: inicia sesión con el secreto y conserva solo statement_timeout=8s y límite 30",
-    "apiErrors": "apps/pilot: error inesperado → 500 {error:\"internal error\", ref}, detalle solo en el registro; JSON inválido → 400 {error:\"invalid JSON body\"}; cabecera x-gi-service: gi-branding-api; stage=development (branding-api.test.mjs)"
+    "apiErrors": "apps/pilot: error inesperado → 500 {error:\"internal error\", ref}, detalle solo en el registro; JSON inválido → 400 {error:\"invalid JSON body\"}; cabecera x-gi-service: gi-branding-api; stage=development (branding-api.test.mjs)",
+    "securityReview": {
+      "verdict": "CHANGES_REQUESTED",
+      "findings": {
+        "1 MEDIUM": "usuario verificado sin email: la comparación de 010 daba NULL y dejaba pasar cualquier actor; corregido en 011 con actor_matches()",
+        "2 MEDIUM": "UPDATE de un borrador ajeno rechazado por 010; 011 conserva el comportamiento previo (cualquier admin del tenant edita) y prohíbe reescribir created_by",
+        "3 MEDIUM": "session_replication_role: contexto superuser; has_parameter_privilege SET falso para gi_branding_api, gi_branding_runtime, authenticated, service_role y postgres (local y gi-dev); la prueba exige el rechazo para la API y runtime y 011 lo verifica",
+        "4 LOW": "insert que dispara bind_actor bajo los dominios sombreados de pg_temp; mutación con pg_temp primero muerta",
+        "5 LOW": "reset por base de datos en 011 y en el deploy; probado (work_mem por base y lock_timeout global agregados por el propio rol, restituidos)",
+        "6 LOW": "logsIn solo ante 28P01; el comentario ya no afirma que el rol cambie su límite",
+        "7 LOW": "413 entregado (req.pause en lugar de destroy; probado), arranque fallido → 500 con ref y reintento (probado), 400 solo para el JSON del cuerpo"
+      }
+    }
+  },
+  "actorBinding011": {
+    "migration": "gi-core/011_actor_binding_hardening.sql",
+    "results": {
+      "local": "9/9 en la actualización 010 → 011 y desde cero 001..011",
+      "giDev": "9/9 tras aplicar 011"
+    },
+    "mutationsKilled": [
+      "actor_matches sin coalesce (falla: otro email, usuario sin email)",
+      "bind_actor sin la regla de edición (falla: created_by cannot be rewritten)",
+      "bind_actor con pg_temp primero (falla: hijacked: definer ran pg_temp code)"
+    ]
   }
 }
