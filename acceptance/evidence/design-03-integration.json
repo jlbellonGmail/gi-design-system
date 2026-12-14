@@ -1,0 +1,96 @@
+{
+  "description": "Integración de DESIGN-03 en develop: merges, CI de la revisión exacta, revisiones independientes y compatibilidad del vendor del consumidor. Hechos medidos; sin secretos.",
+  "measuredAt": "2026-12-14",
+  "designSystem": {
+    "pr": "jlbellonGmail/gi-design-system#3",
+    "head": "d2cf6f633da511b60bddadfff85a7ab20edc2845",
+    "mergeCommit": "6dc222d",
+    "mergeParents": [
+      "be568554643fa67928940661eba6ecaf8e0bb91f",
+      "d2cf6f633da511b60bddadfff85a7ab20edc2845"
+    ],
+    "method": "merge commit (gh pr merge --merge --match-head-commit)",
+    "ci": {
+      "runPullRequest": 49200112793,
+      "runPush": 49200108084,
+      "conclusion": "success",
+      "results": "npm test 379/379, PostgreSQL 16 1/1, supabase 3/3, gi-core 9/9 desde cero 001..009; navegadores y adaptadores Kotlin/Swift en verde"
+    },
+    "l3": "status --check PASS; l3 --base origin/main --require-base PASS sobre d2cf6f6",
+    "reviews": [
+      {
+        "scope": "2966216..cfbf397 (008 y 009)",
+        "verdict": "APPROVED",
+        "by": "agente reviewer, solo lectura, sin nonce de sdd review",
+        "note": "tres LOW atendidos en d2cf6f6"
+      },
+      {
+        "scope": "cfbf397..d2cf6f6",
+        "verdict": "APPROVED",
+        "by": "agente reviewer, solo lectura, sin nonce de sdd review",
+        "note": "sin hallazgos; cubre la cabeza integrada"
+      }
+    ]
+  },
+  "consumer": {
+    "pr": "jlbellonGmail/gi-common-reference#20",
+    "head": "3f60ecb",
+    "mergeCommit": "27189dc",
+    "mergeParents": [
+      "66a0bef",
+      "3f60ecb"
+    ],
+    "method": "merge commit",
+    "ci": {
+      "web": {
+        "run": 49202031991,
+        "conclusion": "success",
+        "result": "47 PASS y 1 omitida (Firefox, estado de error; excepción de CA-4 aceptada el 13/12/2026)"
+      },
+      "python": {
+        "run": 49202031982,
+        "legs": {
+          "v4.0.1": "failure esperada: 5 pruebas de test_release_incorporation sin instalación editable; el control product de AI-NATIVE sigue en FAIL",
+          "propuesto": "success"
+        }
+      }
+    },
+    "reviews": [
+      {
+        "scope": "559a5c7..4f93b30",
+        "verdict": "CHANGES_REQUESTED (1 MEDIUM, 4 LOW)",
+        "fixedIn": [
+          "67eca14",
+          "3f60ecb"
+        ]
+      },
+      {
+        "scope": "4f93b30..67eca14",
+        "verdict": "APPROVED",
+        "note": "LOW de atribución corregido en 3f60ecb (solo documentación)"
+      }
+    ],
+    "localChecks": "web npm test 30/30, sha256sum -c del vendor OK, ai-native status --check PASS, sdd validate 008-countries-web PASS (sobre 3f60ecb)"
+  },
+  "vendorCompatibility": {
+    "provenanceCommit": "97e35432021037a8061928156f15a0efaf5d7466",
+    "ancestorOfDesignSystemDevelop": true,
+    "vendoredPackagesChangedSince": 0,
+    "method": "npm run pack:consumer sobre d2cf6f6 (contenido de develop tras 6dc222d) y comparación con web/vendor/gi-design-system/SHA256SUMS de develop del consumidor (27189dc)",
+    "result": "idénticos byte a byte",
+    "sha256": [
+      {
+        "file": "gi-components-0.1.0.tgz",
+        "sha256": "f0cd279de9b319de3ee093db8338bed321d6dedd97c473c5478e80a812b5eb01"
+      },
+      {
+        "file": "gi-theme-engine-0.1.0.tgz",
+        "sha256": "413b0effe2627b7235afc799232fa44d324788a5e164015721a3b87d6881606f"
+      },
+      {
+        "file": "gi-tokens-0.1.0.tgz",
+        "sha256": "ddbeb220f179c1501f5066df858c99a115c0b307d322e43ed1d48039a153b32d"
+      }
+    ]
+  }
+}
