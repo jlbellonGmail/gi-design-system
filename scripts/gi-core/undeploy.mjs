@@ -59,7 +59,7 @@ export async function undeploy(target, { testData, all }) {
     // branding:manage is removed only if no role outside the test tenants uses it (it may predate this module).
     const [{ j: foreign }] = all ? await db.sql(`select count(*) as j from core.roles where permission_codes ? 'branding:manage' and tenant_id not in (${ids})`) : [{ j: 0 }];
     const keepPermission = Number(foreign) > 0;
-    if (all) report.push(`logos en ${BUCKET}: ${objects.length}`, `esquema ${SCHEMA}, roles ${API_ROLE}, ${RUNTIME_ROLE} y ${CORE_READER_ROLE}, y políticas de storage`, keepPermission ? `permiso branding:manage: se conserva (${foreign} rol(es) fuera de los tenants de prueba lo usan)` : 'permiso branding:manage');
+    if (all) report.push(`logos en ${BUCKET}: ${objects.length}`, `esquemas ${SCHEMA} y gi_branding_private (con la extensión http), roles ${API_ROLE}, ${RUNTIME_ROLE} y ${CORE_READER_ROLE}, y políticas de storage`, keepPermission ? `permiso branding:manage: se conserva (${foreign} rol(es) fuera de los tenants de prueba lo usan)` : 'permiso branding:manage');
     if (!testData && !all) return { dryRun: true, report };
     await db.sql(`begin;
 delete from core.tenants where id in (${ids});
@@ -73,6 +73,8 @@ commit;`, { write: true });
 drop policy if exists gi_branding_assets_read on storage.objects;
 drop policy if exists gi_branding_assets_insert on storage.objects;
 drop schema if exists ${SCHEMA} cascade;
+-- gi-core/008: the private schema holds the http extension (only there, and only for branding), its endpoint and cache.
+drop schema if exists gi_branding_private cascade;
 ${keepPermission ? '' : "delete from core.permissions where code = 'branding:manage';"}
 commit;
 do $$ begin

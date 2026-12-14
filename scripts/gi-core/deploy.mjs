@@ -26,6 +26,13 @@ export function scramVerifier(password, salt = randomBytes(16), iterations = 409
   return ['SCRAM-SHA-256', '$', `${iterations}:${salt.toString('base64')}`, '$', `${storedKey.toString('base64')}:${serverKey.toString('base64')}`].join('');
 }
 
+/** project_id of the local stack (supabase/config.jsonc): its containers are named supabase_<service>_<project_id>. */
+function localProjectId() {
+  const m = /"project_id"\s*:\s*"([a-z0-9_-]+)"/.exec(readFileSync(join(root, 'supabase/config.jsonc'), 'utf8'));
+  if (!m) throw new Error('supabase/config.jsonc: project_id not found');
+  return m[1];
+}
+
 export async function deploy(target, { plan = false } = {}) {
   const db = await adminRunner(target);
   try {
@@ -47,6 +54,14 @@ create table if not exists ${SCHEMA}.gi_schema_migrations (name text primary key
 ${m.sql}
 insert into ${SCHEMA}.gi_schema_migrations (name) values (${q(m.name)});
 commit;`, { write: true });
+    }
+    // gi-core/008: the Auth endpoint the database asks to verify tokens. Both values are public (URL and publishable
+    // key). On the local stack the database reaches Auth through the Docker network, not through the host port.
+    const [{ j: has008 }] = await db.sql(`select json_build_object('ok', to_regclass('gi_branding_private.auth_endpoint') is not null) as j`);
+    if (has008.ok) {
+      const authUrl = target === 'local' ? `http://supabase_kong_${localProjectId()}:8000` : db.keys.url;
+      await db.sql(`insert into gi_branding_private.auth_endpoint (url, publishable_key) values (${q(authUrl)}, ${q(db.keys.publishableKey)})
+        on conflict (singleton) do update set url = excluded.url, publishable_key = excluded.publishable_key;`, { write: true });
     }
     // The logo bucket must be private with its limits, also if it existed before (002 does not overwrite it).
     const [{ j: bucket }] = await db.sql(`select coalesce((select json_build_object('public', public, 'size', file_size_limit, 'types', allowed_mime_types) from storage.buckets where id = 'gi-branding-assets'), 'null'::json) as j`);

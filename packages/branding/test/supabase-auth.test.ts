@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { createServer, type Server } from 'node:http';
 import { after, before, test } from 'node:test';
-import { supabaseClaims, supabaseSignOut, supabaseUser } from '@gi/branding';
+import { ACCESS_TOKEN_SETTING, postgresRepository, supabaseClaims, supabaseMemberships, supabaseSignOut, supabaseUser } from '@gi/branding';
 
 let server: Server;
 let url = '';
@@ -45,4 +45,24 @@ test('[G07] supabaseUser: the session id comes from the token only after Auth ac
   assert.equal('session_id' in supabaseClaims((await supabaseUser(cfg, 'garbage'))!), false, 'an unreadable payload gives no session');
   status = 401;
   assert.equal(await supabaseUser(cfg, token({ sub: 'u-1', session_id: SESSION })), undefined, 'a token Auth rejects gives no user, whatever it claims');
+});
+
+test('[G07] the access token reaches the database only transaction-locally, before the role switch (gi-core/008)', async () => {
+  const seen: { sql: string; params?: unknown[] }[] = [];
+  const tx = { async query(sql: string, params?: unknown[]) { seen.push({ sql, params }); return { rows: [] }; } };
+  const db = { ...tx, transaction: async <T>(fn: (q: typeof tx) => Promise<T>) => fn(tx) };
+  const user = { id: '0e300000-0000-4000-8000-0000000000aa', email: null, sessionId: SESSION };
+  await supabaseMemberships(db, user, { schema: 'gi_branding', role: 'gi_branding_runtime', accessToken: 'h.p.s' });
+  await postgresRepository(db, { role: 'gi_branding_runtime', schema: 'gi_branding', jwtClaims: supabaseClaims(user), accessToken: 'h.p.s' }).withTenant('t', async () => undefined);
+  for (const start of [0, seen.findIndex((x, i) => i > 0 && x.params?.[0] === 'app.tenant_id')]) {
+    const run = seen.slice(start);
+    const token = run.findIndex((x) => x.params?.[0] === ACCESS_TOKEN_SETTING);
+    const role = run.findIndex((x) => /^set local role /.test(x.sql));
+    assert.ok(token >= 0 && role > token, 'token set before set local role');
+    assert.match(run[token]!.sql, /set_config\(\$1, \$2, true\)/, 'transaction-local');
+    assert.equal(run[token]!.params?.[1], 'h.p.s');
+  }
+  seen.length = 0;
+  await supabaseMemberships(db, user, { schema: 'gi_branding', role: 'gi_branding_runtime' });
+  assert.ok(!seen.some((x) => x.params?.[0] === ACCESS_TOKEN_SETTING), 'no token, no setting');
 });

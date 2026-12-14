@@ -29,7 +29,8 @@
       "gi-core/004_runtime_scope.sql",
       "gi-core/005_definer_hardening.sql",
       "gi-core/006_session_bound_identity.sql",
-      "gi-core/007_session_token_window.sql"
+      "gi-core/007_session_token_window.sql",
+      "gi-core/008_verified_token_identity.sql"
     ],
     "objects": [
       "esquema gi_branding (no expuesto por PostgREST)",
@@ -127,14 +128,17 @@
     "escritura cruzada directa en la base rechazada por RLS",
     "alcance de la contraseña de la API con claims falsificados: solo gi_branding (core, auth, storage y SET ROLE authenticated rechazados); authenticated sin tablas de gi_branding",
     "las funciones SECURITY DEFINER no ejecutan código de pg_temp (tipos sombreados con CHECK)",
-    "identidad atada a una sesión viva de Auth dentro de la ventana de 007: sub sin sesión, sesión desconocida, ajena, malformada, claim.sub heredado, fuera de la ventana (bordes 55/61 min; refreshed_at en UTC con cualquier TimeZone) o pasada de not_after no obtienen nada; un refresh real de Auth devuelve la sesión a la ventana; el logout termina el acceso al instante; ni el rol de la API ni el runtime leen auth.sessions ni llaman a session_user_id(), que solo ejecuta core_reader sin grant option"
+    "identidad solo de un token que Auth verificó (008), con dos tenants: contraseña de la API + sub y session_id de una sesión viva ajena, token propio con claims ajenos, payload ajeno con firma propia, payload inventado y tokens malformados no obtienen nada; logout inmediato también con caché; 006 y 007 sobre la sesión verificada (ventana 55/61 min, UTC, not_after, refresh real); Auth inalcanzable = nada (local); ni la API ni runtime alcanzan auth.sessions, session_user_id(), la extensión http, la caché ni el endpoint"
   ],
   "notCovered": [
     "despliegue productivo de la API de branding: corre como servidor de desarrollo hacia gi-dev; decidido mantenerlo así hasta el Shell (DESIGN-04 a 06)",
     "rotación programada de la contraseña del rol de API (manual: deploy.mjs --rotate-api-password; última rotación 13/12/2026)",
-    "riesgo residual: con la contraseña de la API y el sub y session_id de una sesión de la víctima (en el payload de cualquiera de sus tokens, aun vencido), se actúa como ella dentro de branding mientras esa sesión haya sido creada o refrescada hace menos de 1 h y no tenga logout; para las sesiones del piloto, que nunca se refrescan, es la hora posterior al login; si otra aplicación refresca la sesión, la ventana se corre. La contraseña sola no alcanza ningún tenant. La constante 3600 s debe seguir a la vida del JWT: la prueba exige exp - iat = 3600",
     "corte de la conexión con el upstream a mitad del cuerpo en el proxy de la pantalla del consumidor: manejado, sin prueba propia",
-    "las sesiones de los usuarios ficticios que abren las pruebas no se cierran en finally: si una aserción falla antes, quedan en auth.sessions de gi-dev, fuera de la ventana (inocuo, se acumulan)"
+    "las sesiones de los usuarios ficticios que abren las pruebas no se cierran en finally: si una aserción falla antes, quedan en auth.sessions de gi-dev, fuera de la ventana (inocuo, se acumulan)",
+    "riesgo residual: quien tenga la contraseña de la API puede cambiarla o fijar sus propios valores de sesión (DoS de la API, sin identidad ni datos); no puede subir su límite de 30 conexiones ni fijar un token por defecto (medido en local, transacción revertida)",
+    "riesgo residual: un administrador real con la contraseña escribe por SQL en su tenant sin la validación del servicio y con created_by libre",
+    "riesgo residual: cada token nuevo cuesta una llamada de la base a Auth (una por token y transacción, solo para sesiones vivas dentro de la ventana)",
+    "la API de desarrollo devuelve mensajes de error de la base sin filtrar"
   ],
   "deploymentSession": "migraciones 001..006 aplicadas con la sesión autorizada del CLI de Supabase del operador, canal decidido el 13/12/2026",
   "caVerification": {
@@ -239,9 +243,7 @@
   ],
   "demoCycle": {
     "date": "2026-12-13",
-    "commit": "c67a650",
-    "consumerCommit": "559a5c7",
-    "result": "con la contraseña rotada y 007: npm run demo:countries → lista; e2e:real del consumidor 4/4; por la pantalla (4180): login 200, sesión 200, logout 200, el mismo token después 401, logout repetido 200 (Auth 403: sesión inexistente); demo:countries:stop → puertos 55480, 4174, 4180 y 55432 libres, contenedor detenido con datos"
+    "result": "con 008 en gi-dev: e2e:real 4/4 en una corrida; en otras cuatro fallaron 1 o 2 casos, siempre en la carga del catálogo de Reference (incluido CA-1, sin sesión): peticiones a /v1/regions y /v1/subregions trabadas ~10,1 s en el loopback local y una 502 del proxy (medido con registro de red); por la pantalla login 200, sesión 200 con 1 membresía, logout 200, el mismo token después 401; demo detenida, puertos libres"
   },
   "sessionBinding": {
     "date": "2026-12-13",
@@ -263,5 +265,58 @@
     "date": "2026-12-13",
     "command": "node scripts/gi-core/deploy.mjs --target gi-dev --rotate-api-password",
     "result": "la contraseña anterior recibe 28P01 (password authentication failed) inmediatamente y 60 s después; la nueva conecta y hace SET ROLE gi_branding_runtime; el archivo ~/.gi/gi-dev/branding-api.json conserva ACL solo del propietario. Ninguna contraseña se imprimió"
+  },
+  "verifiedTokenIdentity": {
+    "migration": "gi-core/008_verified_token_identity.sql",
+    "date": "2026-12-13",
+    "design": "la API entrega el token en gi_branding.access_token (set_config local a la transacción, antes del SET ROLE); session_user_id() lo verifica con Auth (GET /auth/v1/user) por la extensión http en el esquema privado gi_branding_private, guarda el resultado 5 min por SHA-256 del token, recuerda un rechazo en la transacción y aplica 006/007 sobre la sesión verificada; Storage (session_user supabase_storage_admin) conserva los claims que él mismo verificó",
+    "redBefore008": {
+      "date": "2026-12-13",
+      "probe": "administrador de B con la contraseña de la API y solo sub + session_id de una sesión viva del administrador de A, sin token, transacción revertida",
+      "local": {
+        "role": "branding-admin",
+        "visibleRevisions": 9,
+        "write": "written"
+      },
+      "giDev": {
+        "role": "branding-admin",
+        "visibleRevisions": 33,
+        "write": "written"
+      }
+    },
+    "after008": {
+      "local": {
+        "role": null,
+        "visibleRevisions": 0,
+        "write": "refused"
+      },
+      "giDev": {
+        "role": null,
+        "visibleRevisions": 0,
+        "write": "refused"
+      }
+    },
+    "mutationsKilled": [
+      "camino por claims abierto a cualquier rol de sesión (falla: claims exactos de A sin token)",
+      "verificación con Auth omitida (falla: payload de A con firma de B)"
+    ],
+    "httpExtension": {
+      "availableOn": [
+        "gi-dev 1.6",
+        "local 1.6"
+      ],
+      "installedBy": "supabase_admin",
+      "publicExecute": "concedido por supabase_admin, no revocable por el deployer",
+      "containment": "esquema gi_branding_private sin USAGE para nadie más que el deployer; verificado en la migración (ACL del esquema y roles api, runtime, core_reader, anon, authenticated, service_role, authenticator) y en la prueba (permission denied para la API y runtime)"
+    },
+    "exposureAfter008": "gi_branding_runtime: 6 relaciones, todas en gi_branding; definers ejecutables member_role, my_memberships y public.rls_auto_enable (event trigger); CREATE en ningún esquema; nada de gi_branding_private (exposure.mjs sobre gi-dev, 13/12/2026)",
+    "apiRoleSelfChange": {
+      "alterOwnSessionDefault": "permitido (PostgreSQL)",
+      "alterOwnPassword": "permitido (PostgreSQL)",
+      "raiseConnectionLimit": "denegado (límite 30, 008)",
+      "setTokenDefault": "denegado"
+    },
+    "eventTriggerAudit": "public.rls_auto_enable (gi-dev, SECURITY DEFINER de postgres): actúa solo sobre tablas nuevas de public, descarta pg_temp%, usa object_identity entrecomillado; runtime sin CREATE en ningún esquema: sin camino explotable",
+    "securityReview": "revisión independiente de 006 y 007 (13/12/2026): CHANGES_REQUESTED; HIGH: sub + session_id alcanzaban (cerrado por 008); recomendó http hacia Auth con sesión viva antes de llamar, https y auditoría del event trigger (aplicados)"
   }
 }

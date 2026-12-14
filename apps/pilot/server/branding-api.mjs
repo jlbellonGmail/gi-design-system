@@ -78,11 +78,12 @@ async function supabaseContext(ctx, req) {
   const { branding, catalog, cfg, db, schema, bucket, role } = ctx;
   const user = await branding.supabaseUser(cfg, token);
   if (!user) return null;
-  const memberships = await branding.supabaseMemberships(db, user, { schema, role });
+  // The token too: in the GI core variant (gi-core/008) the database takes the identity only from it, verified by Auth.
+  const memberships = await branding.supabaseMemberships(db, user, { schema, role, accessToken: token });
   const chosen = decodeURIComponent(cookie(req, 'gi_sb_tenant') ?? '');
   const m = memberships.find((x) => x.tenantId === chosen) ?? memberships[0];
   if (!m) return { user, memberships, actor: null };
-  const service = branding.createBrandingService({ repository: branding.postgresRepository(db, { role, jwtClaims: branding.supabaseClaims(user), schema }), catalog, blobs: branding.supabaseStorageBlobs(cfg, token, bucket) });
+  const service = branding.createBrandingService({ repository: branding.postgresRepository(db, { role, jwtClaims: branding.supabaseClaims(user), schema, accessToken: token }), catalog, blobs: branding.supabaseStorageBlobs(cfg, token, bucket) });
   return { user, memberships, service, actor: { userId: user.email ?? user.id, tenantId: m.tenantId, roles: m.role === 'branding-admin' ? ['branding-admin'] : [] } };
 }
 

@@ -11,7 +11,7 @@ import pg from 'pg';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCatalogFromRepo } from '@gi/theme-build';
-import { ADMIN_ROLE, BrandingError, GI_BRANDING_RUNTIME_ROLE as RUNTIME, GI_BRANDING_SCHEMA, createBrandingService, postgresRepository, supabaseClaims, supabaseMemberships, supabasePgClient, supabaseSignIn, supabaseSignOut, supabaseStorageBlobs, supabaseUser, type Actor, type ThemeSpecV1 } from '@gi/branding';
+import { ACCESS_TOKEN_SETTING, ADMIN_ROLE, BrandingError, GI_BRANDING_RUNTIME_ROLE as RUNTIME, GI_BRANDING_SCHEMA, createBrandingService, postgresRepository, supabaseClaims, supabaseMemberships, supabasePgClient, supabaseSignIn, supabaseSignOut, supabaseStorageBlobs, supabaseUser, type Actor, type ThemeSpecV1 } from '@gi/branding';
 // @ts-expect-error plain ESM scripts without types
 import { deploy } from '../../../scripts/gi-core/deploy.mjs';
 // @ts-expect-error plain ESM scripts without types
@@ -52,8 +52,8 @@ async function login(key: string) {
   const user = (await supabaseUser(cfg(), session.accessToken))!;
   assert.match(user.sessionId ?? '', /^[0-9a-f-]{36}$/, `${key}: the verified user carries the token's Auth session`);
   const db = supabasePgClient(pool);
-  const memberships = await supabaseMemberships(db, user, { schema: GI_BRANDING_SCHEMA, role: RUNTIME });
-  const service = () => createBrandingService({ repository: postgresRepository(db, { role: RUNTIME, jwtClaims: supabaseClaims(user), schema: GI_BRANDING_SCHEMA }), catalog, blobs: supabaseStorageBlobs(cfg(), session.accessToken, BUCKET) });
+  const memberships = await supabaseMemberships(db, user, { schema: GI_BRANDING_SCHEMA, role: RUNTIME, accessToken: session.accessToken });
+  const service = () => createBrandingService({ repository: postgresRepository(db, { role: RUNTIME, jwtClaims: supabaseClaims(user), schema: GI_BRANDING_SCHEMA, accessToken: session.accessToken }), catalog, blobs: supabaseStorageBlobs(cfg(), session.accessToken, BUCKET) });
   const actor = (tenantId: string, roles?: string[]): Actor => ({ userId: user.email ?? user.id, tenantId, roles: roles ?? (memberships.find((m) => m.tenantId === tenantId)?.role === ADMIN_ROLE ? [ADMIN_ROLE] : []) });
   return { user, token: session.accessToken, refreshToken: session.refreshToken, memberships, service, actor };
 }
@@ -88,16 +88,16 @@ test(`[G07][${target}] the API role has no privileges of its own: only SET ROLE 
   } finally { c.release(); }
 });
 
-// What the API role's password gives, at most: the runtime role with any claims. It reaches branding only, and
-// inside branding only as the owner of a live Auth session it can name (next test).
-test(`[G07][${target}] with forged claims the runtime role reaches gi_branding only: not core, Auth, Storage or other schemas`, async () => {
+// What the API role's password gives, at most: the runtime role with any claims and settings. It reaches branding
+// only, and inside branding only as the user of a token Auth accepts (next test). Here with A's real token.
+test(`[G07][${target}] the runtime role reaches gi_branding only: not core, Auth, Storage or other schemas`, async () => {
   const a = await login('admin.a');
   const c = await pool.connect();
   try {
     await c.query('begin');
-    await c.query('select set_config($1, $2, true)', ['request.jwt.claims', JSON.stringify(supabaseClaims(a.user))]);
+    await c.query('select set_config($1, $2, true), set_config($3, $4, true)', ['request.jwt.claims', JSON.stringify(supabaseClaims(a.user)), ACCESS_TOKEN_SETTING, a.token]);
     await c.query(`set local role ${RUNTIME}`);
-    // The membership functions still answer for the claimed user, read under core's own policies.
+    // The membership functions answer for the token's user, read under core's own policies.
     assert.deepEqual((await c.query(`select tenant_id, role from ${GI_BRANDING_SCHEMA}.my_memberships()`)).rows, [{ tenant_id: A, role: 'branding-admin' }]);
     for (const sql of ['select 1 from core.memberships limit 1', 'select 1 from core.tenants limit 1', 'select 1 from core.user_profiles limit 1', 'select 1 from core.roles limit 1', 'select 1 from auth.users limit 1', 'select 1 from storage.objects limit 1', 'select 1 from storage.buckets limit 1', 'set role authenticated', 'set role gi_branding_core_reader']) {
       await c.query('savepoint probe');
@@ -121,7 +121,7 @@ test(`[G07][${target}] with forged claims the runtime role reaches gi_branding o
   const c2 = await pool.connect();
   try {
     await c2.query('begin');
-    await c2.query('select set_config($1, $2, true)', ['request.jwt.claims', JSON.stringify(supabaseClaims(a.user))]);
+    await c2.query('select set_config($1, $2, true), set_config($3, $4, true)', ['request.jwt.claims', JSON.stringify(supabaseClaims(a.user)), ACCESS_TOKEN_SETTING, a.token]);
     await c2.query(`set local role ${RUNTIME}`);
     await c2.query("create function pg_temp.hijacked(v anyelement) returns boolean language plpgsql as 'begin raise exception ''hijacked: definer ran pg_temp code''; end'");
     for (const [t, base] of [['text', 'text'], ['uuid', 'uuid'], ['bool', 'bool'], ['boolean', 'bool'], ['jsonb', 'jsonb']]) await c2.query(`create domain pg_temp.${t} as pg_catalog.${base} check (pg_temp.hijacked(value))`);
@@ -137,19 +137,22 @@ test(`[G07][${target}] with forged claims the runtime role reaches gi_branding o
   assert.deepEqual({ ...j, tables: Number(j.tables) }, { tables: 0, my_memberships: false, member_role: true });
 });
 
-// With the API password and the runtime role, claims are free text. Since gi-core/006 the database takes the user
-// from auth.sessions: the claimed session_id must be a live session of the claimed sub. Forging another user, even
-// with a session of one's own, gives nothing; and logging out ends the access at once.
-test(`[G07][${target}] identity is bound to a live Auth session: forged sub, foreign, unknown or ended session get nothing`, async () => {
+// Identity. The API password gives the runtime role with any claims and any setting; since gi-core/008 the identity
+// comes only from gi_branding.access_token, after Supabase Auth verified that token (006 and 007 still apply on top:
+// a live session of that user, inside the token window, within not_after). Two fictitious tenants: tenant B's admin,
+// holding the API password, tries to act as tenant A's admin.
+test(`[G07][${target}] identity only from a token Auth verified: the API password plus another user's sub and session_id get nothing`, async () => {
   const a = await login('admin.a');
-  const outsider = await login('outsider');
-  const probe = async (claims: unknown, legacySub?: string, timeZone?: string) => {
+  const b = await login('admin.b');
+  const probe = async (opts: { token?: string; claims?: unknown; legacySub?: string; timeZone?: string } = {}) => {
     const c = await pool.connect();
     try {
       await c.query('begin');
-      await c.query('select set_config($1, $2, true), set_config($3, $4, true)', ['request.jwt.claims', JSON.stringify(claims), 'app.tenant_id', A]);
-      if (legacySub) await c.query('select set_config($1, $2, true)', ['request.jwt.claim.sub', legacySub]);
-      if (timeZone) await c.query('select set_config($1, $2, true)', ['TimeZone', timeZone]);
+      await c.query('select set_config($1, $2, true)', ['app.tenant_id', A]);
+      if (opts.claims) await c.query('select set_config($1, $2, true)', ['request.jwt.claims', JSON.stringify(opts.claims)]);
+      if (opts.legacySub) await c.query('select set_config($1, $2, true)', ['request.jwt.claim.sub', opts.legacySub]);
+      if (opts.token !== undefined) await c.query('select set_config($1, $2, true)', [ACCESS_TOKEN_SETTING, opts.token]);
+      if (opts.timeZone) await c.query('select set_config($1, $2, true)', ['TimeZone', opts.timeZone]);
       await c.query(`set local role ${RUNTIME}`);
       const memberships = (await c.query(`select tenant_id, role from ${GI_BRANDING_SCHEMA}.my_memberships()`)).rows;
       const role = (await c.query(`select ${GI_BRANDING_SCHEMA}.member_role($1) as r`, [A])).rows[0].r;
@@ -160,67 +163,90 @@ test(`[G07][${target}] identity is bound to a live Auth session: forged sub, for
     } finally { await c.query('rollback').catch(() => {}); c.release(); }
   };
   const none = { memberships: [], role: null, visible: 0, write: 'refused' };
-  const real = await probe(supabaseClaims(a.user));
+  // What the API sets for a signed-in user: the verified user's claims (core's own RLS reads them) and its token.
+  const as = (x: { user: Parameters<typeof supabaseClaims>[0]; token: string }) => ({ claims: supabaseClaims(x.user), token: x.token });
+  const real = await probe(as(a));
   assert.deepEqual(real.memberships, [{ tenant_id: A, role: 'branding-admin' }]);
   assert.equal(real.role, 'branding-admin');
-  assert.equal(real.write, 'written', 'the real session of the admin writes');
-  const forged = { sub: a.user.id, role: 'authenticated', email: a.user.email };
-  assert.deepEqual(await probe(forged), none, 'the admin claimed without a session');
-  assert.deepEqual(await probe({ ...forged, session_id: '00000000-0000-4000-8000-000000000000' }), none, 'an unknown session');
-  assert.deepEqual(await probe({ ...forged, session_id: outsider.user.sessionId }), none, "the outsider's own live session, claimed for the admin");
-  assert.deepEqual(await probe({ ...forged, session_id: 'not-a-uuid' }), none, 'a malformed session id is no identity, and no error');
-  assert.deepEqual(await probe(supabaseClaims(outsider.user), a.user.id), none, 'the legacy request.jwt.claim.sub does not name the user');
-  // Logging out ends that session in Auth, and with it the access, also for its token that has not expired yet.
+  assert.equal(real.write, 'written', 'the real token of A\'s admin writes');
+  // The impersonation: B's admin knows the API password and A's sub and session_id (they are in the payload of any
+  // of A's tokens, also an expired one), but not a token Auth accepts.
+  const claimsOfA = supabaseClaims(a.user);
+  assert.deepEqual(await probe({ claims: claimsOfA }), none, 'A\'s exact claims (sub and live session_id) without a token');
+  assert.deepEqual(await probe({ claims: claimsOfA, legacySub: a.user.id }), none, 'plus the legacy request.jwt.claim.sub');
+  assert.deepEqual(await probe({ claims: claimsOfA, token: b.token }), none, 'A\'s claims with B\'s own valid token: claims and token disagree');
+  const ownB = await probe(as(b));
+  assert.deepEqual(ownB.memberships, [{ tenant_id: B, role: 'branding-admin' }], 'B with its own claims and token is B');
+  assert.deepEqual({ role: ownB.role, visible: ownB.visible, write: ownB.write }, { role: null, visible: 0, write: 'refused' }, 'and gets nothing of A');
+  // Forged tokens: A's payload under B's signature, a payload with A's sub and session_id and no valid signature, and
+  // malformed values (including a header injection attempt): no identity and no error.
+  const [hB, , sB] = b.token.split('.');
+  const pA = a.token.split('.')[1]!;
+  assert.deepEqual(await probe({ claims: claimsOfA, token: `${hB}.${pA}.${sB}` }), none, 'A\'s payload with B\'s signature');
+  const unsigned = Buffer.from(JSON.stringify({ sub: a.user.id, session_id: a.user.sessionId, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 600 })).toString('base64url');
+  assert.deepEqual(await probe({ claims: claimsOfA, token: `${hB}.${unsigned}.AAAA` }), none, 'a made-up payload of A');
+  for (const t of ['', 'not-a-token', `${a.token}\r\nX-Injected: 1`, `${a.token}.extra`, 'x'.repeat(9000)]) assert.deepEqual(await probe({ claims: claimsOfA, token: t }), none, `malformed token ${JSON.stringify(t.slice(0, 20))}`);
+  // Logging out ends that session at once, also for its verified (cached) token; another session of the user lives on.
   const second = await login('admin.a');
-  assert.equal((await probe(supabaseClaims(second.user))).role, 'branding-admin');
+  assert.equal((await probe(as(second))).role, 'branding-admin');
   assert.equal(await supabaseSignOut(cfg(), second.token), true, 'logout');
-  assert.deepEqual(await probe(supabaseClaims(second.user)), none, 'the ended session gives nothing');
-  assert.equal((await probe(supabaseClaims(a.user))).role, 'branding-admin', 'the first session of the same user is unaffected');
-  // gi-core/007: a session counts only while one of its tokens can be valid (issued less than the JWT expiry, 3600 s,
-  // ago), and never past not_after. Aged here by the deployer on fresh sessions of the fictitious admin.
+  assert.deepEqual(await probe(as(second)), none, 'the ended session gives nothing, also from the verification cache');
+  assert.equal((await probe(as(a))).role, 'branding-admin', 'the first session of the same user is unaffected');
+  // gi-core/007 on the verified session: the token window, not_after, UTC, and a real refresh.
   const sid = (u: { sessionId?: string }) => { assert.match(u.sessionId ?? '', /^[0-9a-f-]{36}$/); return u.sessionId!; };
+  const age = (id: string, set: string) => admin.sql(`update auth.sessions set ${set} where id = '${id}'`, { write: true });
   const stale = await login('admin.a');
-  assert.equal((await probe(supabaseClaims(stale.user))).role, 'branding-admin');
-  await admin.sql(`update auth.sessions set created_at = now() - interval '2 hours', updated_at = now() - interval '2 hours', refreshed_at = null where id = '${sid(stale.user)}'`, { write: true });
-  assert.deepEqual(await probe(supabaseClaims(stale.user)), none, 'a session whose last token has expired gives nothing, even if Auth still keeps it');
+  assert.equal((await probe(as(stale))).role, 'branding-admin');
+  await age(sid(stale.user), "created_at = now() - interval '2 hours', updated_at = now() - interval '2 hours', refreshed_at = null");
+  assert.deepEqual(await probe(as(stale)), none, 'a session whose last token was issued 2 h ago gives nothing');
   const capped = await login('admin.a');
-  await admin.sql(`update auth.sessions set not_after = now() - interval '1 minute' where id = '${sid(capped.user)}'`, { write: true });
-  assert.deepEqual(await probe(supabaseClaims(capped.user)), none, 'a session past not_after gives nothing');
-  // The window is the JWT lifetime (exp - iat of a real token), it follows the latest issue (created_at, updated_at or
-  // refreshed_at, a timestamp without time zone kept in UTC) whatever the session's TimeZone, and its edge is 3600 s.
+  await age(sid(capped.user), "not_after = now() - interval '1 minute'");
+  assert.deepEqual(await probe(as(capped)), none, 'a session past not_after gives nothing');
   const payload = JSON.parse(Buffer.from(stale.token.split('.')[1]!, 'base64url').toString('utf8')) as { exp: number; iat: number };
   assert.equal(payload.exp - payload.iat, 3600, 'Auth issues 3600 s tokens: the lifetime that gi-core/007 assumes');
-  const age = (id: string, set: string) => admin.sql(`update auth.sessions set ${set} where id = '${id}'`, { write: true });
   const w = await login('admin.a');
   const old = "created_at = now() - interval '2 hours', updated_at = now() - interval '2 hours'";
   await age(sid(w.user), `${old}, refreshed_at = (now() at time zone 'UTC') - interval '5 minutes'`);
-  for (const tz of [undefined, 'Asia/Tokyo', 'America/Sao_Paulo']) assert.equal((await probe(supabaseClaims(w.user), undefined, tz)).role, 'branding-admin', `refreshed 5 min ago is valid (TimeZone ${tz ?? 'default'})`);
+  for (const tz of [undefined, 'Asia/Tokyo', 'America/Sao_Paulo']) assert.equal((await probe({ ...as(w), timeZone: tz })).role, 'branding-admin', `refreshed 5 min ago is valid (TimeZone ${tz ?? 'default'})`);
   await age(sid(w.user), `${old}, refreshed_at = (now() at time zone 'UTC') - interval '2 hours'`);
-  assert.deepEqual(await probe(supabaseClaims(w.user), undefined, 'America/Sao_Paulo'), none, 'refreshed 2 h ago is stale, also with a TimeZone west of UTC');
+  assert.deepEqual(await probe({ ...as(w), timeZone: 'America/Sao_Paulo' }), none, 'refreshed 2 h ago is stale, also with a TimeZone west of UTC');
   await age(sid(w.user), "created_at = now() - interval '55 minutes', updated_at = now() - interval '55 minutes', refreshed_at = null");
-  assert.equal((await probe(supabaseClaims(w.user))).role, 'branding-admin', 'issued 55 min ago: inside the window (5 min of slack for a stalled connection)');
+  assert.equal((await probe(as(w))).role, 'branding-admin', 'issued 55 min ago: inside the window');
   await age(sid(w.user), "created_at = now() - interval '61 minutes', updated_at = now() - interval '61 minutes', refreshed_at = null");
-  assert.deepEqual(await probe(supabaseClaims(w.user)), none, 'issued 61 min ago: outside the window');
-  // A real refresh by Auth brings the session back into the window, and with it the payload of its earlier tokens: the
-  // window follows the session, not each token (the branding API never refreshes; see the residual risk in ROADMAP).
+  assert.deepEqual(await probe(as(w)), none, 'issued 61 min ago: outside the window');
   const renewedRes = await fetch(`${cfg().url}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers: { apikey: cfg().publishableKey, 'content-type': 'application/json' }, body: JSON.stringify({ refresh_token: w.refreshToken }) });
   assert.equal(renewedRes.status, 200, 'refresh');
   const renewedToken = ((await renewedRes.json()) as { access_token: string }).access_token;
-  const renewed = (await supabaseUser(cfg(), renewedToken))!;
-  assert.equal(renewed.sessionId, w.user.sessionId, 'a refresh keeps the session');
-  assert.equal((await probe(supabaseClaims(renewed))).role, 'branding-admin', 'Auth moved the session into the window on refresh');
-  assert.equal((await probe(supabaseClaims(w.user))).role, 'branding-admin', 'the earlier token\'s payload counts again after a refresh of its session');
+  const renewedUser = (await supabaseUser(cfg(), renewedToken))!;
+  assert.equal(renewedUser.sessionId, w.user.sessionId, 'a refresh keeps the session');
+  assert.equal((await probe({ claims: supabaseClaims(renewedUser), token: renewedToken })).role, 'branding-admin', 'Auth moved the session into the window on refresh');
+  // Auth unreachable: no identity (fail closed). Only on the local replica, where the endpoint can be changed safely.
+  if (target === 'local') {
+    // A token the database has not seen yet (login() already verifies, and so caches, its own).
+    const u = users.find((x) => x.key === 'admin.a')!;
+    const signed = (await supabaseSignIn(cfg(), u.email, u.password))!;
+    const fresh = { user: (await supabaseUser(cfg(), signed.accessToken))!, token: signed.accessToken };
+    const [{ j: ep }] = await admin.sql(`select json_build_object('url', url) as j from gi_branding_private.auth_endpoint`);
+    await admin.sql(`update gi_branding_private.auth_endpoint set url = 'http://supabase_kong_unreachable-e3:8000'`, { write: true });
+    try { assert.deepEqual(await probe(as(fresh)), none, 'Auth unreachable: nothing, and no error'); }
+    finally { await admin.sql(`update gi_branding_private.auth_endpoint set url = '${String(ep.url).replace(/'/g, "''")}'`, { write: true }); }
+    assert.equal((await probe(as(fresh))).role, 'branding-admin', 'the same token once Auth answers again');
+    await supabaseSignOut(cfg(), fresh.token);
+  }
   for (const t of [stale.token, capped.token, renewedToken]) assert.equal(await supabaseSignOut(cfg(), t), true);
-  // Only the deployer and core_reader may run the session reader, without grant option; nobody else, PUBLIC included.
+  // Only core_reader runs the session reader (EXECUTE, no grant option); nobody else, PUBLIC included.
   const acl = await admin.sql(`select a.grantee::regrole::text as grantee, a.privilege_type as privilege, a.is_grantable as grantable from pg_catalog.pg_proc p, pg_catalog.aclexplode(coalesce(p.proacl, pg_catalog.acldefault('f', p.proowner))) a where p.oid = '${GI_BRANDING_SCHEMA}.session_user_id()'::regprocedure and a.grantee <> p.proowner`);
   assert.deepEqual(acl, [{ grantee: 'gi_branding_core_reader', privilege: 'EXECUTE', grantable: false }]);
-  // Neither the API role nor the runtime role reads the sessions or calls the session reader directly.
+  // Neither the API role nor the runtime role reads the sessions, calls the session reader, reaches the http extension
+  // (outbound requests) or reads or writes the verification cache and the Auth endpoint.
   for (const asRuntime of [false, true]) {
     const c = await pool.connect();
     try {
       await c.query('begin');
       if (asRuntime) await c.query(`set local role ${RUNTIME}`);
-      for (const sql of ['select 1 from auth.sessions limit 1', `select ${GI_BRANDING_SCHEMA}.session_user_id()`]) {
+      for (const sql of ['select 1 from auth.sessions limit 1', `select ${GI_BRANDING_SCHEMA}.session_user_id()`, "select gi_branding_private.http_get('http://127.0.0.1:9')",
+        'select 1 from gi_branding_private.verified_token limit 1', 'select 1 from gi_branding_private.auth_endpoint limit 1',
+        "insert into gi_branding_private.verified_token values ('\\x00', gen_random_uuid(), gen_random_uuid(), now() + interval '1 hour')"]) {
         await c.query('savepoint probe');
         await assert.rejects(c.query(sql), /permission denied/, `${asRuntime ? RUNTIME : 'gi_branding_api'}: ${sql}`);
         await c.query('rollback to savepoint probe');
@@ -266,7 +292,7 @@ test(`[G07][${target}] draft, preview, publish, contrast rejection, rollback and
     const c = await pool.connect();
     try {
       await c.query('begin');
-      await c.query('select set_config($1, $2, true), set_config($3, $4, true)', ['app.tenant_id', sessionTenant, 'request.jwt.claims', typeof claimsA === 'string' ? claimsA : JSON.stringify(claimsA)]);
+      await c.query('select set_config($1, $2, true), set_config($3, $4, true), set_config($5, $6, true)', ['app.tenant_id', sessionTenant, 'request.jwt.claims', JSON.stringify(claimsA), ACCESS_TOKEN_SETTING, a.token]);
       await c.query(`set local role ${RUNTIME}`);
       await assert.rejects(c.query(`insert into ${GI_BRANDING_SCHEMA}.theme_draft (id, tenant_id, spec, created_by) values (gen_random_uuid(), $1, '{}', 'forged')`, [rowTenant]), /row-level security/, `session ${sessionTenant} row ${rowTenant}`);
     } finally { await c.query('rollback').catch(() => {}); c.release(); }

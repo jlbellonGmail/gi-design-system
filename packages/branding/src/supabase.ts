@@ -2,7 +2,7 @@
 // row level security (migrations/supabase), and Storage keeps tenant logos under its own membership policies.
 // No Supabase SDK: plain HTTP to the documented Auth and Storage endpoints, and any node-postgres-like pool.
 import type { AssetMediaType } from './assets.ts';
-import type { SqlClient, SqlTx } from './postgres.ts';
+import { ACCESS_TOKEN_SETTING, type SqlClient, type SqlTx } from './postgres.ts';
 import type { AssetBlobStore } from './service.ts';
 
 export interface SupabaseConfig { url: string; publishableKey: string }
@@ -64,14 +64,16 @@ export interface Membership { tenantId: string; role: 'branding-admin' | 'viewer
  * The user's tenant memberships, read under row level security as that user. Without `schema`, from
  * gi_tenant_member (migrations/supabase); with it, from `<schema>.my_memberships()`, which derives them from the
  * existing GI core module (migrations/gi-core) and also gives the tenant's display name. `role`: the database role
- * the read runs as, `authenticated` by default; the GI core variant uses GI_BRANDING_RUNTIME_ROLE.
+ * the read runs as, `authenticated` by default; the GI core variant uses GI_BRANDING_RUNTIME_ROLE. `accessToken`: the
+ * user's token, which the GI core variant (gi-core/008) verifies with Auth and takes the identity from.
  */
-export async function supabaseMemberships(db: SqlClient, u: SupabaseUser, options: { schema?: string; role?: string } = {}): Promise<Membership[]> {
+export async function supabaseMemberships(db: SqlClient, u: SupabaseUser, options: { schema?: string; role?: string; accessToken?: string } = {}): Promise<Membership[]> {
   if (options.schema !== undefined && !/^[a-z_][a-z0-9_]*$/.test(options.schema)) throw new Error('invalid schema');
   const role = options.role ?? 'authenticated';
   if (!/^[a-z_][a-z0-9_]*$/.test(role)) throw new Error('invalid role');
   return db.transaction(async (q) => {
     await q.query('select set_config($1, $2, true)', ['request.jwt.claims', JSON.stringify(supabaseClaims(u))]);
+    if (options.accessToken) await q.query('select set_config($1, $2, true)', [ACCESS_TOKEN_SETTING, options.accessToken]);
     await q.query(`set local role ${role}`);
     if (options.schema) {
       const r = await q.query<{ tenant_id: string; role: Membership['role']; tenant_name: string }>(`select tenant_id, role, tenant_name from ${options.schema}.my_memberships()`);
