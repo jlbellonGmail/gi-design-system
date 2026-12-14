@@ -59,9 +59,15 @@ const send = (res, status, body, headers = {}) => { const json = JSON.stringify(
 const readRaw = (req, limit) => new Promise((resolve, reject) => {
   const chunks = [];
   let size = 0;
-  req.on('data', (c) => { size += c.length; if (size > limit) { reject(Object.assign(new Error('body too large'), { status: 413 })); req.pause(); } else chunks.push(c); });
+  // Over the limit, the rest of the body is read and discarded so the 413 reaches the client (closing a socket with
+  // unread data resets it); past 8 times the limit the connection is dropped.
+  req.on('data', (c) => {
+    size += c.length;
+    if (size > 8 * limit) req.destroy();
+    else if (size <= limit) chunks.push(c);
+  });
   req.on('error', reject);
-  req.on('end', () => resolve(Buffer.concat(chunks)));
+  req.on('end', () => (size > limit ? reject(Object.assign(new Error('body too large'), { status: 413 })) : resolve(Buffer.concat(chunks))));
 });
 class BodyError extends Error {}
 const readBody = async (req) => {
