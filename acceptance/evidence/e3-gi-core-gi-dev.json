@@ -429,7 +429,7 @@
         "4 LOW": "insert que dispara bind_actor bajo los dominios sombreados de pg_temp; mutación con pg_temp primero muerta",
         "5 LOW": "reset por base de datos en 011 y en el deploy; probado (work_mem por base y lock_timeout global agregados por el propio rol, restituidos)",
         "6 LOW": "logsIn solo ante 28P01; el comentario ya no afirma que el rol cambie su límite",
-        "7 LOW": "413 entregado (req.pause en lugar de destroy; probado), arranque fallido → 500 con ref y reintento (probado), 400 solo para el JSON del cuerpo"
+        "7 LOW": "413 entregado: el resto del cuerpo se descarta hasta 8 veces el límite y luego se corta la conexión (probado; npm test 381/381 en 3 corridas seguidas); arranque fallido → 500 con ref y reintento (probado); 400 solo para el JSON del cuerpo"
       }
     }
   },
