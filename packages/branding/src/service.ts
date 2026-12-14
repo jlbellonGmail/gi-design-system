@@ -128,6 +128,7 @@ export function createBrandingService({ repository, catalog, blobs, newId = () =
     }
     // One verification per row at a time: parallel requests for the same revision share it.
     let running = inflight.get(key);
+    const created = !running;
     if (!running) {
       running = (async (): Promise<{ verdict: true | string; deterministic: boolean }> => {
         const spec = rev.spec;
@@ -154,11 +155,12 @@ export function createBrandingService({ repository, catalog, blobs, newId = () =
       inflight.set(key, running);
     }
     const { verdict, deterministic } = await running;
-    if (deterministic) {
+    // Only the request that ran the verification caches and reports it; the ones that waited for it do neither.
+    if (created && deterministic) {
       if (cache.size >= VERDICTS_MAX) cache.delete(cache.keys().next().value!);
       cache.set(key, verdict);
     }
-    return { verdict, fresh: true };
+    return { verdict, fresh: created };
   };
   /** The revision if it verifies; otherwise undefined, and the owner of the service is told why (once per verdict). */
   const servable = async (tx: TenantTx, tenantId: string, revision: number): Promise<Revision | undefined> => {
