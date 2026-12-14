@@ -8,7 +8,7 @@ Estados: **Hecha** (la salida verificable de DESIGN-03 tiene evidencia ejecutada
 
 | Dato | Valor |
 | --- | --- |
-| Etapa actual | **Cierre web de DESIGN-03** (paso 3 de 3: integración y cierre). Integrados en `develop` con merge commit el 14/12/2026: este repositorio (PR #3, que incluye el PR #2, `6dc222d`) y el consumidor (gi-common-reference#20, `27189dc`) ([integración](../acceptance/evidence/design-03-integration.json)). Falta la release con tag desde `main`, con aprobación humana. |
+| Etapa actual | **Cierre web de DESIGN-03** (paso 3 de 3: integración y cierre). Integrados en `develop` con merge commit el 14/12/2026: este repositorio (PR #3, que incluye el PR #2, `6dc222d`) y el consumidor (gi-common-reference#20, `27189dc`); después, el PR #4 (`e52c51a`) y el PR #5 (`27a3194`) ([integración](../acceptance/evidence/design-03-integration.json)). Falta la release con tag desde `main`, con aprobación humana. |
 | Hechas | E0, E1, E2 y E3 (4 de 6). |
 | Parciales | E4: solo falta el consumidor de una versión previa publicada (G09), diferido a DESIGN-14. E5: falta validar iOS/SwiftUI en un Mac, diferido a DESIGN-13. |
 | Próximo paso | Aprobación humana de la release con tag desde `main`. Ver «Cierre activo de DESIGN-03». Las revisiones formales, con su veredicto y la revisión cubierta, están en `specs/002-implementacion-e1-e5/reviews.jsonl`. |
@@ -21,7 +21,7 @@ Estados: **Hecha** (la salida verificable de DESIGN-03 tiene evidencia ejecutada
 | --- | --- | --- |
 | Arquitectura aprobada | DESIGN-03 rev. 0.2, aprobada por José Luis con tres correcciones: DTCG 2025.10 completo, ubicación definitiva en D:\Proyectos\gi-design-system y fuente estratégica DESIGN-01. La identidad visual (DESIGN-02) se aprobó el 10/12/2026 ([registro](design/DESIGN-02-APROBACION.md)). | Aprobada. |
 | Preparación operativa | Repositorio privado, respaldo, AI-NATIVE v4.0.2 con perfil `static-site`, validación documental. Evidencia en [ESTADO-ENTREGA](design/ESTADO-ENTREGA.md). | Completada. |
-| Implementación | Tokens, resolver, motor, branding, piloto y adaptadores. | PR #1 y #3 fusionados en `develop`. Las integraciones y validaciones pendientes no quedan acreditadas por la fusión. |
+| Implementación | Tokens, resolver, motor, branding, piloto y adaptadores. | PR #1, #3, #4 y #5 fusionados en `develop`. Las integraciones y validaciones pendientes no quedan acreditadas por la fusión. |
 
 Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de la adopción; no prueban el Theme Engine, DTCG ni WCAG. `validate-design.mjs` valida ejemplos e integridad documental.
 
@@ -57,7 +57,7 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
 
 - `@gi/theme-engine` (sin dependencias): artefactos verificados por sha256, hojas construibles con conteo de referencias, commit atómico, la última solicitud gana, fallback a la última revisión válida del tenant o al bundle GI, portales y shadow roots, preferencias y SSR puro. `loadAsset` re-hashea los logos contra el manifiesto.
 - Playwright en Chromium, Firefox y WebKit: dos marcas simultáneas y anidadas, cuatro contextos contra el oráculo JSON, 30 cambios rápidos de tenant, integridad, cancelación, fallas de red, dispose, CSP estricta y fallback sin JS.
-- G10 (Chromium, Windows): motor ≈4,3 KiB gzip (presupuesto 8 KiB); p95 del cambio precargado con 1.000 nodos por debajo de 50 ms (valor de cada corrida en `acceptance/evidence/g10-performance.json`).
+- G10 (Chromium, Windows): motor ≈4,5 KiB gzip (4635 B en la candidata v0.1.0; presupuesto 8 KiB); p95 del cambio precargado con 1.000 nodos por debajo de 50 ms (valor de cada corrida en `acceptance/evidence/g10-performance.json`).
 
 ### E3
 
@@ -148,7 +148,7 @@ Modo que no modifica la evidencia: `node scripts/gates/isolated.mjs <comando>` e
 
 ### Candidata v0.1.0 (`release/v0.1.0`, 14/12/2026)
 
-Medido sobre `7a5216f`: `develop` `27a3194` (con el PR #5: gi-core 010–012) más las notas de la release y el disparador de CI en `release/**`. Los gates locales se corrieron con el árbol limpio, en Windows 11 con Node 26.12.1 ([gates.json](../acceptance/evidence/gates.json)). El CI Linux es el run de push 49277473855, que pasó en el intento 2 ([ci-acceptance](../acceptance/evidence/ci-acceptance-49277473855.json)). En el intento 1, el job de adaptadores se canceló al vencer sus 30 minutos mientras instalaba y verificaba la toolchain de Swift; los demás jobs estaban en verde.
+Medido sobre `7a5216f`: `develop` `27a3194` (con el PR #5: gi-core 010–012) más las notas de la release y el disparador de CI en `release/**`. Los gates locales se corrieron con el árbol limpio, en Windows 11 con Node 26.12.1 ([gates.json](../acceptance/evidence/gates.json)). El CI Linux es el run de push 49277473855, que pasó en el intento 2 ([ci-acceptance](../acceptance/evidence/ci-acceptance-49277473855.json)). En el intento 1, el job de adaptadores se canceló al vencer sus 30 minutos mientras instalaba y verificaba la toolchain de Swift ([job](https://github.com/jlbellonGmail/gi-design-system/actions/runs/49277473855/job/151611297753)); los demás jobs estaban en verde. Es una inestabilidad conocida de esa instalación y `ci.yml` no la corrige. La cabeza `12019aa` pasó al primer intento (run 49285457813).
 
 | Gate | Local | CI Linux |
 | --- | --- | --- |
@@ -184,7 +184,7 @@ Lo que las omisiones **no** acreditan: forced colors en Firefox y WebKit (no la 
 
 ### Corrida local
 
-Resultado de cierre del candidato `1e2babb`, registrado en `acceptance/evidence/gates.json` (Windows 11, Node 26.12.1, árbol limpio): 372 pruebas de Node en PASS; navegadores, 126 pruebas: 117 PASS, 7 omitidas y 2 fallas.
+Resultado histórico del candidato `1e2babb`. `acceptance/evidence/gates.json` ya no lo contiene: ahora tiene la corrida de la candidata v0.1.0 (arriba), y los FAIL de esta tabla quedan respaldados por `acceptance/evidence/environment-loopback.json` (Windows 11, Node 26.12.1, árbol limpio): 372 pruebas de Node en PASS; navegadores, 126 pruebas: 117 PASS, 7 omitidas y 2 fallas.
 
 | Gate | Corrida local | Motivo cuando no es PASS |
 | --- | --- | --- |
@@ -230,7 +230,9 @@ Dos corridas anteriores sobre el mismo commit, con más carga (stack Supabase y 
 | Pausas del loopback local (Windows) | Entorno | Bajo carga, el loopback de esta estación se detiene en escalones de unos 10 s (hasta 80 s), y un servidor de control ajeno se detiene a la vez. Hay filtrado de red local activo (Norton Firewall y VPN); la causa no está confirmada y no se modifica software de seguridad del usuario. Deja 1 a 9 fallas por timeout según la corrida. No se agregan reintentos que lo oculten; CI (Linux) no lo presenta. Por decisión humana del 12/12/2026 las pruebas web se aceptan en CI Linux; los FAIL locales se conservan y la causa sigue sin resolver en la estación. |
 | Lectura del veredicto en AI-NATIVE v4.0.2 | Informar a AI-NATIVE | Defecto: `sdd review record` toma como veredicto la primera palabra que sigue a la primera línea `VERDICT:`, aunque la frase la niegue. Reproducción observada el 11/12/2026: una respuesta del revisor que pedía cambios y empezaba con «VERDICT: APPROVED no se puede emitir…» quedó registrada y atestada como APPROVED. Esperado: aceptar solo una línea exacta (`VERDICT: APPROVED`, `VERDICT: CHANGES_REQUESTED` o `VERDICT: BLOCKED`, sin texto adicional) y rechazar el registro si no la hay. Mitigación en este repo, sin modificar AI-NATIVE: el registro falso no se versionó (se retiró antes de cualquier commit, con copia como constancia); antes de cada `record` se comprueba que la primera línea del revisor sea exactamente una de esas tres, y después, que el veredicto registrado coincida con ella. |
 | AI-NATIVE v4.1.0 | — | Solo como release estable verificada. |
-| Release con tag desde `main` | G12 | Aprobación humana. Candidato: la cabeza de `develop` que se presente con su CI y su evidencia; `main` solo recibe la versión liberada. |
+| Release con tag desde `main` | G12 | Aprobación humana. Candidata: `release/v0.1.0` (PR #6, en borrador); `main` solo recibe la versión liberada. |
+| PR #7: una revisión escrita por SQL sin pasar el contraste no se sirve | E3 | Aprobado por la revisión de seguridad, con CI en verde. Falta la aprobación humana para integrarlo; si se integra, la candidata se vuelve a medir. |
+| Control `product` de AI-NATIVE en GI-COMMON-REFERENCE | Externo | FAIL. Depende de ai-native#200, que espera a #190 (decisiones 9 y 10). |
 
 ## Cierre activo de DESIGN-03
 
