@@ -85,6 +85,10 @@ test(`[G07][${target}] the API role has no privileges of its own: only SET ROLE 
     // Its only membership: the runtime role, usable by SET ROLE but not inherited, and not grantable onwards.
     const m = await c.query(`select g.rolname, a.admin_option, a.inherit_option, a.set_option from pg_auth_members a join pg_roles g on g.oid = a.roleid join pg_roles u on u.oid = a.member where u.rolname = current_user`);
     assert.deepEqual(m.rows, [{ rolname: RUNTIME, admin_option: false, inherit_option: false, set_option: true }]);
+    // gi-core/010 and the deploy: the role can change its own stored defaults and password (PostgreSQL allows it); each
+    // deploy restores them, and this reads them back: only the statement timeout of 003 and at most 30 connections.
+    const st = await c.query("select r.rolconnlimit as lim, coalesce((select array_agg(x order by x) from pg_db_role_setting d, unnest(d.setconfig) x where d.setrole = r.oid), '{}') as settings from pg_roles r where r.rolname = current_user");
+    assert.deepEqual(st.rows[0], { lim: 30, settings: ['statement_timeout=8s'] });
   } finally { c.release(); }
 });
 
@@ -167,7 +171,7 @@ test(`[G07][${target}] identity only from a token Auth verified: the API passwor
       const visible = Number((await c.query(`select count(*) as n from ${GI_BRANDING_SCHEMA}.theme_revision`)).rows[0].n);
       if (opts.readOnly) return { memberships, role, visible, write: 'read-only' };
       await c.query('savepoint w');
-      const write = await c.query(`insert into ${GI_BRANDING_SCHEMA}.theme_draft (id, tenant_id, spec, created_by) values (gen_random_uuid(), $1, '{}', 'forged')`, [A]).then(() => 'written', (e) => (/row-level security/.test(String(e)) ? 'refused' : `UNEXPECTED ${e}`));
+      const write = await c.query(`insert into ${GI_BRANDING_SCHEMA}.theme_draft (id, tenant_id, spec, created_by) values (gen_random_uuid(), $1, '{}', $2)`, [A, a.user.email]).then(() => 'written', (e) => (/row-level security|ACTOR: created_by must name the verified user/.test(String(e)) ? 'refused' : `UNEXPECTED ${e}`));
       return { memberships, role, visible, write };
     } finally { await c.query('rollback').catch(() => {}); c.release(); }
   };
@@ -331,9 +335,33 @@ test(`[G07][${target}] draft, preview, publish, contrast rejection, rollback and
       await c.query('begin');
       await c.query('select set_config($1, $2, true), set_config($3, $4, true), set_config($5, $6, true)', ['app.tenant_id', sessionTenant, 'request.jwt.claims', JSON.stringify(claimsA), ACCESS_TOKEN_SETTING, a.token]);
       await c.query(`set local role ${RUNTIME}`);
-      await assert.rejects(c.query(`insert into ${GI_BRANDING_SCHEMA}.theme_draft (id, tenant_id, spec, created_by) values (gen_random_uuid(), $1, '{}', 'forged')`, [rowTenant]), /row-level security/, `session ${sessionTenant} row ${rowTenant}`);
+      await assert.rejects(c.query(`insert into ${GI_BRANDING_SCHEMA}.theme_draft (id, tenant_id, spec, created_by) values (gen_random_uuid(), $1, '{}', $2)`, [rowTenant, a.user.email]), /row-level security/, `session ${sessionTenant} row ${rowTenant}`);
     } finally { await c.query('rollback').catch(() => {}); c.release(); }
   }
+  // gi-core/010: the actor is the verified user, not free text. A's real admin, bypassing the service by SQL in its own
+  // tenant: another user's email, a made-up name or nothing in created_by, updated_by or the audit's actor is refused;
+  // A's own email or user id is accepted. A logo row must point at its own tenant's object for its own asset.
+  const actorTry = async (sql: string, params: unknown[]) => {
+    const c = await pool.connect();
+    try {
+      await c.query('begin');
+      await c.query('select set_config($1, $2, true), set_config($3, $4, true), set_config($5, $6, true)', ['app.tenant_id', A, 'request.jwt.claims', JSON.stringify(claimsA), ACCESS_TOKEN_SETTING, a.token]);
+      await c.query(`set local role ${RUNTIME}`);
+      return await c.query(sql, params).then(() => 'ok', (e) => String(e.message));
+    } finally { await c.query('rollback').catch(() => {}); c.release(); }
+  };
+  const draftAs = (who: string | null) => actorTry(`insert into ${GI_BRANDING_SCHEMA}.theme_draft (id, tenant_id, spec, created_by) values (gen_random_uuid(), $1, '{}', $2)`, [A, who]);
+  for (const who of [b.user.email!, 'someone-else@e3-prueba.gi.example', 'forged', b.user.id]) assert.match(await draftAs(who), /ACTOR: created_by must name the verified user/, `created_by ${who}`);
+  assert.match(await draftAs(null), /ACTOR|null value/, 'no created_by');
+  assert.equal(await draftAs(a.user.email!), 'ok', 'A\'s own email');
+  assert.equal(await draftAs(a.user.id), 'ok', 'A\'s own user id');
+  assert.match(await actorTry(`insert into ${GI_BRANDING_SCHEMA}.theme_audit (tenant_id, actor, action) values ($1, $2, 'preview')`, [A, b.user.email]), /ACTOR: actor must name the verified user/, 'audit actor');
+  assert.equal(await actorTry(`insert into ${GI_BRANDING_SCHEMA}.theme_audit (tenant_id, actor, action) values ($1, $2, 'preview')`, [A, a.user.email]), 'ok', 'audit as A');
+  assert.match(await actorTry(`update ${GI_BRANDING_SCHEMA}.tenant_theme_pointer set updated_by = $1`, [b.user.email]), /ACTOR: updated_by must name the verified user/, 'pointer updated_by');
+  const hash = 'a'.repeat(64);
+  assert.match(await actorTry(`insert into ${GI_BRANDING_SCHEMA}.theme_asset (tenant_id, asset_id, media_type, bytes, storage_path, created_by) values ($1, $2, 'image/png', 10, $3, $4)`, [A, hash, `${B}/${hash}.png`, a.user.email]), /theme_asset_storage_path_bound/, 'a logo row of A pointing at B\'s object');
+  assert.match(await actorTry(`insert into ${GI_BRANDING_SCHEMA}.theme_asset (tenant_id, asset_id, media_type, bytes, storage_path, created_by) values ($1, $2, 'image/png', 10, $3, $4)`, [A, hash, `${A}/${'b'.repeat(64)}.png`, a.user.email]), /theme_asset_storage_path_bound/, 'another asset\'s object');
+  assert.equal(await actorTry(`insert into ${GI_BRANDING_SCHEMA}.theme_asset (tenant_id, asset_id, media_type, bytes, storage_path, created_by) values ($1, $2, 'image/png', 10, $3, $4)`, [A, hash, `${A}/${hash}.png`, a.user.email]), 'ok', 'its own object');
   // Tenant B's admin and an outsider, both forged as admins of A: the database shows them nothing of A.
   for (const who of [b, outsider]) {
     const forged = who.actor(A, [ADMIN_ROLE]);

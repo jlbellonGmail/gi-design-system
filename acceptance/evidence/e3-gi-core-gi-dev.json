@@ -31,7 +31,8 @@
       "gi-core/006_session_bound_identity.sql",
       "gi-core/007_session_token_window.sql",
       "gi-core/008_verified_token_identity.sql",
-      "gi-core/009_verified_token_hardening.sql"
+      "gi-core/009_verified_token_hardening.sql",
+      "gi-core/010_actor_binding.sql"
     ],
     "objects": [
       "esquema gi_branding (no expuesto por PostgREST)",
@@ -137,11 +138,10 @@
     "corte de la conexión con el upstream a mitad del cuerpo en el proxy de la pantalla del consumidor: manejado, sin prueba propia",
     "las sesiones de los usuarios ficticios que abren las pruebas no se cierran en finally: si una aserción falla antes, quedan en auth.sessions de gi-dev, fuera de la ventana (inocuo, se acumulan)",
     "riesgo residual: quien tenga la contraseña de la API puede cambiarla o fijar sus propios valores de sesión (DoS de la API, sin identidad ni datos); no puede subir su límite de 30 conexiones ni fijar un token por defecto (medido en local, transacción revertida)",
-    "riesgo residual: un administrador real con la contraseña escribe por SQL en su tenant sin la validación del servicio y con created_by libre",
     "riesgo residual: con la contraseña y el sub y session_id de una sesión viva ajena, cada token falsificado cuesta una llamada de la base a Auth (hasta 4 s), acotado por las 30 conexiones del rol; sin identidad",
-    "la API de desarrollo devuelve mensajes de error de la base sin filtrar",
     "redirecciones de Auth: pgsql-http 1.6 las sigue y no permite desactivarlo (medido); solo quien controle Auth de gi-dev podría usarlas",
-    "undeploy --all con 008/009 probado solo en la réplica local (drop del esquema privado con la extensión y redeploy 001..009); no se ejecutó sobre gi-dev"
+    "undeploy --all con 008/009 probado solo en la réplica local (drop del esquema privado con la extensión y redeploy 001..009); no se ejecutó sobre gi-dev",
+    "riesgo residual: un administrador real con la contraseña puede publicar por SQL en su tenant, con su propio nombre (010), una revisión sin el control de contraste ni la compilación del servicio"
   ],
   "deploymentSession": "migraciones 001..006 aplicadas con la sesión autorizada del CLI de Supabase del operador, canal decidido el 13/12/2026",
   "caVerification": {
@@ -403,5 +403,21 @@
         "N3 pg_temp": "prueba de dominios extendida a un token sin verificar y a bytea, integer, int4, timestamptz, interval y float8; mutaciones search_path con pg_temp primero en session_user_id() y en auth_accepts() muertas; una prueba con operadores en pg_temp se descartó por no poder fallar (PostgreSQL no busca funciones ni operadores en pg_temp)"
       }
     }
+  },
+  "actorBinding010": {
+    "migration": "gi-core/010_actor_binding.sql",
+    "date": "2026-12-14",
+    "design": "trigger SECURITY DEFINER gi_branding_private.bind_actor() en theme_draft, theme_revision, theme_asset (created_by), tenant_theme_pointer (updated_by) y theme_audit (actor): con session_user gi_branding_api, el valor debe ser el id o el email del usuario del token verificado; check theme_asset_storage_path_bound = <tenant>/<asset>.<svg|png>; rol de la API con solo statement_timeout=8s y límite 30, restablecidos por migración y deploy",
+    "redWithout010": "local: el administrador de A, con su token real, insertó un borrador con created_by = email del administrador de B (aceptado)",
+    "results": {
+      "local": "9/9 desde cero 001..010 (undeploy --all y redeploy)",
+      "giDev": "9/9 tras aplicar 010 (datos previos: 15 logos con storage_path, 0 fuera del vínculo); una corrida inmediatamente posterior a reaplicar el verificador de la misma contraseña recibió 28P01 del pooler en la primera prueba (transitorio; la siguiente 9/9): el deploy ya no reaplica una contraseña que inicia sesión"
+    },
+    "mutationsKilled": [
+      "sin el trigger de auditoría (falla: audit actor)",
+      "sin el check de storage_path (falla: logo de A apuntando a un objeto de B)"
+    ],
+    "restoreProbe": "local: el rol de la API cambió su contraseña y agregó work_mem; deploy(\"local\") lo restituyó: inicia sesión con el secreto y conserva solo statement_timeout=8s y límite 30",
+    "apiErrors": "apps/pilot: error inesperado → 500 {error:\"internal error\", ref}, detalle solo en el registro; JSON inválido → 400 {error:\"invalid JSON body\"}; cabecera x-gi-service: gi-branding-api; stage=development (branding-api.test.mjs)"
   }
 }
