@@ -189,7 +189,7 @@ Dos corridas anteriores sobre el mismo commit, con más carga (stack Supabase y 
 
 ## Modelo de ramas
 
-- `develop` existe desde `origin/main` (480514d) y el PR #1 apunta a `develop`. El CI corre en `main`, `develop`, `milestone/**`, `feature/**` y `maintenance/**`.
+- `develop` existe desde `origin/main` (480514d) y el PR #1 apunta a `develop`. El CI corre en `main`, `develop`, `milestone/**`, `feature/**`, `maintenance/**` y `release/**`.
 - Conflicto con AI-NATIVE: el perfil `static-site` de v4.0.2 declara `gitModel.integrationBranch: "main"`. Las `overrides` del lock solo alcanzan `core/{agents,models,security-policy}` y ningún release estable (v3.4.3, v4.0.1, v4.0.2) admite `develop`. No se editaron archivos administrados.
 - Efecto comprobado: las ramas de trabajo cumplen `branchNamePattern`; `l3 --base origin/develop --require-base` pasa; solo el preflight fallaría con `develop` como rama actual.
 - Resolución soportada pendiente: un release estable de AI-NATIVE con perfil o override de rama de integración, adoptado con `ai-native upgrade`. Documentarlo aquí no cambia el gate.
