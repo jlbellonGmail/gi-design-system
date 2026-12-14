@@ -7,17 +7,36 @@
 //        whenever the API ends (Ctrl+C, TTL or crash) the container is stopped too, so nothing outlives the session.
 //   node scripts/reference/local.mjs down    stops an API left orphaned (a hard-killed parent on Windows does not run
 //        signal handlers, so its child survives) and removes the container and its data
+//   node scripts/reference/local.mjs stop    stops the API and the container, keeping its data (the next `up` reuses it)
 //   node scripts/reference/local.mjs status  API, its pid and expiry, and the container state
-// Paths (defaults are the sibling checkouts): GI_REFERENCE_REPO, GI_REFERENCE_PREP_CATALOGS. API: 127.0.0.1:55480.
+// Paths: GI_REFERENCE_REPO, GI_REFERENCE_PREP_CATALOGS. Defaults are the checkouts next to this repository's main
+// checkout (also when this runs from a git worktree, which lives elsewhere). API: 127.0.0.1:55480.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { root } from '../supabase/status.mjs';
 
-const REPO = resolve(process.env.GI_REFERENCE_REPO ?? join(root, '..', 'gi-common-reference'));
-const CATALOGS = resolve(process.env.GI_REFERENCE_PREP_CATALOGS ?? join(root, '..', 'gi-common-reference-prep', 'catalogs'));
-const CONTAINER = 'gi-design-system-reference-pg';
+/** Folder that holds the sibling checkouts: the parent of the main checkout, found through git's common dir. */
+export function siblingsDir() {
+  const r = spawnSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: root, encoding: 'utf8' });
+  const common = r.status === 0 ? r.stdout.trim() : '';
+  return dirname(common && basename(common) === '.git' ? dirname(common) : root);
+}
+/** The command line of a live process, or '' when there is none (used so a recycled pid is never killed). */
+export function commandLine(pid) {
+  if (process.platform === 'win32') {
+    const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `(Get-CimInstance Win32_Process -Filter "ProcessId=${Number(pid)}").CommandLine`], { encoding: 'utf8', windowsHide: true });
+    return (r.stdout ?? '').trim();
+  }
+  try { return readFileSync(`/proc/${pid}/cmdline`, 'utf8').replaceAll('\0', ' ').trim(); } catch {}
+  return (spawnSync('ps', ['-o', 'command=', '-p', String(pid)], { encoding: 'utf8' }).stdout ?? '').trim();
+}
+/** The pid file's API only if it still is the Reference API (a stale pid may have been reused by another process). */
+const isReferenceApi = (pid) => Boolean(pid) && commandLine(pid).includes('gi_common_reference.app:app_from_environment');
+const REPO = resolve(process.env.GI_REFERENCE_REPO ?? join(siblingsDir(), 'gi-common-reference'));
+const CATALOGS = resolve(process.env.GI_REFERENCE_PREP_CATALOGS ?? join(siblingsDir(), 'gi-common-reference-prep', 'catalogs'));
+export const CONTAINER = 'gi-design-system-reference-pg';
 const PG_PORT = 55432;
 export const REFERENCE_API = 'http://127.0.0.1:55480';
 const state = join(root, '.cache', 'reference');
@@ -73,18 +92,32 @@ function serve(secrets, ttlMinutes) {
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) process.on(sig, () => stop(sig));
   if (expiresAt) setTimeout(() => stop(`TTL of ${ttlMinutes} min reached`), ttlMinutes * 60_000).unref();
   api.on('exit', (code) => {
+    // `stop`/`down` from another terminal remove the pid file before ending the API: an ordered stop, not a failure.
+    const ordered = stopping || !existsSync(pidFile);
+    if (!stopping && ordered) console.log('GI-COMMON-REFERENCE: stopped by `stop`/`down`');
     // The container goes with the API; its data stays for a fast next `up` (`down` removes it).
     spawnSync('docker', ['stop', CONTAINER], { encoding: 'utf8' });
     rmSync(pidFile, { force: true });
-    process.exit(stopping ? 0 : (code ?? 0));
+    process.exit(ordered ? 0 : (code ?? 0));
   });
+}
+
+/** Stops the API (only a process whose command line is the Reference API, so a reused pid is never killed) and the container, keeping its data. */
+export async function stopReference() {
+  const rec = existsSync(pidFile) ? JSON.parse(readFileSync(pidFile, 'utf8')) : undefined;
+  rmSync(pidFile, { force: true }); // first: tells the `up` process that this is an ordered stop
+  if (rec?.api && isReferenceApi(rec.api)) killTree(rec.api);
+  const running = (spawnSync('docker', ['inspect', '-f', '{{.State.Running}}', CONTAINER], { encoding: 'utf8' }).stdout ?? '').trim() === 'true';
+  if (running) run('docker', ['stop', CONTAINER]);
+  return { container: running ? 'stopped' : 'not running' };
 }
 
 async function down() {
   const rec = existsSync(pidFile) ? JSON.parse(readFileSync(pidFile, 'utf8')) : undefined;
-  // Only while the API answers: a stale pid file must never kill an unrelated process that reused the pid.
-  if (rec?.api && (await referenceHealthy())) killTree(rec.api);
+  // A stale pid file must never kill an unrelated process that reused the pid: the command line decides, not
+  // /health, which a loopback stall can delay past its timeout and leave the API orphaned.
   rmSync(pidFile, { force: true });
+  if (rec?.api && isReferenceApi(rec.api)) killTree(rec.api);
   spawnSync('docker', ['rm', '-f', CONTAINER], { encoding: 'utf8' });
 }
 
@@ -101,6 +134,7 @@ if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
     serve(r.secrets, ttl);
   }
   else if (cmd === 'down') { await down(); console.log('reference stopped'); }
+  else if (cmd === 'stop') { const r = await stopReference(); console.log(`reference stopped; container ${r.container}, data kept`); }
   else if (cmd === 'status') {
     const rec = existsSync(pidFile) ? JSON.parse(readFileSync(pidFile, 'utf8')) : undefined;
     const container = (spawnSync('docker', ['inspect', '-f', '{{.State.Status}}', CONTAINER], { encoding: 'utf8' }).stdout ?? '').trim() || 'absent';
@@ -109,5 +143,5 @@ if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
     // A force-killed `up` runs no handler: its container keeps running without an API. Say so and how to clean up.
     if (!healthy && (container === 'running' || rec)) console.log('leftover from an interrupted `up`: run `npm run reference:down`');
   }
-  else { console.error('usage: node scripts/reference/local.mjs up [--ttl <min>] | down | status'); process.exit(2); }
+  else { console.error('usage: node scripts/reference/local.mjs up [--ttl <min>] | stop | down | status'); process.exit(2); }
 }

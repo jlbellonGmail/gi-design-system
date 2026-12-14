@@ -2,11 +2,20 @@
 // row level security (migrations/supabase), and Storage keeps tenant logos under its own membership policies.
 // No Supabase SDK: plain HTTP to the documented Auth and Storage endpoints, and any node-postgres-like pool.
 import type { AssetMediaType } from './assets.ts';
-import type { SqlClient, SqlTx } from './postgres.ts';
+import { ACCESS_TOKEN_SETTING, type SqlClient, type SqlTx } from './postgres.ts';
 import type { AssetBlobStore } from './service.ts';
 
 export interface SupabaseConfig { url: string; publishableKey: string }
-export interface SupabaseUser { id: string; email: string | null }
+/** `sessionId`: the Auth session the token belongs to (its session_id claim), present only once Auth accepted it. */
+export interface SupabaseUser { id: string; email: string | null; sessionId?: string }
+
+/** The session_id claim of an access token, read only after Auth accepted that token (no local trust in it). */
+function sessionIdOf(accessToken: string): string | undefined {
+  try {
+    const payload = JSON.parse(Buffer.from(accessToken.split('.')[1] ?? '', 'base64url').toString('utf8')) as { session_id?: unknown };
+    return typeof payload.session_id === 'string' && /^[0-9a-f-]{36}$/i.test(payload.session_id) ? payload.session_id : undefined;
+  } catch { return undefined; }
+}
 
 const json = { 'content-type': 'application/json' };
 
@@ -16,7 +25,9 @@ export async function supabaseUser(cfg: SupabaseConfig, accessToken: string): Pr
   if (r.status === 401 || r.status === 403) return undefined;
   if (!r.ok) throw new Error(`Supabase Auth ${r.status}`);
   const u = (await r.json()) as { id?: unknown; email?: unknown };
-  return typeof u.id === 'string' ? { id: u.id, email: typeof u.email === 'string' ? u.email : null } : undefined;
+  if (typeof u.id !== 'string') return undefined;
+  const sessionId = sessionIdOf(accessToken);
+  return { id: u.id, email: typeof u.email === 'string' ? u.email : null, ...(sessionId ? { sessionId } : {}) };
 }
 
 /** Password sign-in (Auth token endpoint). Returns the session or undefined for bad credentials. */
@@ -28,15 +39,47 @@ export async function supabaseSignIn(cfg: SupabaseConfig, email: string, passwor
   return { accessToken: s.access_token, refreshToken: s.refresh_token, expiresIn: s.expires_in };
 }
 
-/** Claims for request.jwt.claims: what auth.uid() and the policies read. Built only from a verified user. */
-export const supabaseClaims = (u: SupabaseUser) => ({ sub: u.id, role: 'authenticated', ...(u.email ? { email: u.email } : {}) });
+/**
+ * Ends the token's Auth session (scope local: only this one); with gi-core/006 that also ends its database access.
+ * True only when the session is over: 2xx (ended now) or 403 (observed on gi-dev and locally for a repeated logout of
+ * an ended session; other causes of a 403 were not measured). Anything else is a failure, 401 included (an expired token, but also a rejected apikey), and
+ * so is no answer: the caller keeps the token so the logout can be retried. An expired token does not linger: the
+ * pilot's cookie lives exactly as long as the token (Max-Age = expires_in).
+ */
+export async function supabaseSignOut(cfg: SupabaseConfig, accessToken: string): Promise<boolean> {
+  const r = await fetch(`${cfg.url}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: cfg.publishableKey, authorization: `Bearer ${accessToken}` } });
+  return r.ok || r.status === 403;
+}
 
-/** The user's tenant memberships, read under row level security as that user. */
-export async function supabaseMemberships(db: SqlClient, u: SupabaseUser): Promise<{ tenantId: string; role: 'branding-admin' | 'viewer' }[]> {
+/**
+ * Claims for request.jwt.claims: what auth.uid() and the policies read. Built only from a verified user. The GI core
+ * variant (migration gi-core/006) binds the identity to session_id: without a live Auth session of that same user
+ * the database grants nothing.
+ */
+export const supabaseClaims = (u: SupabaseUser) => ({ sub: u.id, role: 'authenticated', ...(u.email ? { email: u.email } : {}), ...(u.sessionId ? { session_id: u.sessionId } : {}) });
+
+export interface Membership { tenantId: string; role: 'branding-admin' | 'viewer'; name?: string }
+
+/**
+ * The user's tenant memberships, read under row level security as that user. Without `schema`, from
+ * gi_tenant_member (migrations/supabase); with it, from `<schema>.my_memberships()`, which derives them from the
+ * existing GI core module (migrations/gi-core) and also gives the tenant's display name. `role`: the database role
+ * the read runs as, `authenticated` by default; the GI core variant uses GI_BRANDING_RUNTIME_ROLE. `accessToken`: the
+ * user's token, which the GI core variant (gi-core/008) verifies with Auth and takes the identity from.
+ */
+export async function supabaseMemberships(db: SqlClient, u: SupabaseUser, options: { schema?: string; role?: string; accessToken?: string } = {}): Promise<Membership[]> {
+  if (options.schema !== undefined && !/^[a-z_][a-z0-9_]*$/.test(options.schema)) throw new Error('invalid schema');
+  const role = options.role ?? 'authenticated';
+  if (!/^[a-z_][a-z0-9_]*$/.test(role)) throw new Error('invalid role');
   return db.transaction(async (q) => {
     await q.query('select set_config($1, $2, true)', ['request.jwt.claims', JSON.stringify(supabaseClaims(u))]);
-    await q.query('set local role authenticated');
-    const r = await q.query<{ tenant_id: string; role: 'branding-admin' | 'viewer' }>('select tenant_id, role from gi_tenant_member order by tenant_id');
+    if (options.accessToken) await q.query('select set_config($1, $2, true)', [ACCESS_TOKEN_SETTING, options.accessToken]);
+    await q.query(`set local role ${role}`);
+    if (options.schema) {
+      const r = await q.query<{ tenant_id: string; role: Membership['role']; tenant_name: string }>(`select tenant_id, role, tenant_name from ${options.schema}.my_memberships()`);
+      return r.rows.map((x) => ({ tenantId: x.tenant_id, role: x.role, name: x.tenant_name }));
+    }
+    const r = await q.query<{ tenant_id: string; role: Membership['role'] }>('select tenant_id, role from gi_tenant_member order by tenant_id');
     return r.rows.map((x) => ({ tenantId: x.tenant_id, role: x.role }));
   });
 }

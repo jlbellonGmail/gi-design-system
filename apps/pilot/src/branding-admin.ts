@@ -1,6 +1,6 @@
 // Branding admin demo: draft → preview (scoped, not published) → publish → rollback, against the dev API.
 // Backend "pglite": simulated session (fictitious tenant and role picked here). Backend "supabase": real sign-in
-// against the local Supabase Auth; the tenant and role come from the user's memberships, never from this page.
+// against Supabase Auth (local stack or gi-dev); the tenant and role come from the user's memberships, never from this page.
 import { createThemeEngine, loadAsset, type ThemeManifestV1 } from '@gi/theme-engine';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -67,14 +67,15 @@ async function showSupabaseSession() {
   try { s = await api('/api/branding/session'); } catch (e) {
     if ((e as { status?: number }).status !== 401) throw e;
     $('login-form').hidden = false; $('account-form').hidden = true;
-    $('result').textContent = 'Ingresá con un usuario ficticio del Supabase local.';
+    $('result').textContent = 'Ingresá con un usuario ficticio de prueba.';
     $('history').innerHTML = '';
     return;
   }
   $('login-form').hidden = true; $('account-form').hidden = false;
   tokenVersion = s.tokenVersion;
   const sel = $<HTMLSelectElement>('account-tenant');
-  sel.innerHTML = s.memberships.map((m: { tenantId: string; role: string }) => `<option value="${esc(m.tenantId)}">${esc(m.tenantId)} — ${m.role === 'branding-admin' ? 'administrador de marca' : 'lector'}</option>`).join('');
+  // GI core memberships carry the tenant's display name; the local variant only has the id.
+  sel.innerHTML = s.memberships.map((m: { tenantId: string; role: string; name?: string }) => `<option value="${esc(m.tenantId)}">${esc(m.name ?? m.tenantId)} — ${m.role === 'branding-admin' ? 'administrador de marca' : 'lector'}</option>`).join('');
   if (!s.tenantId) { $('result').textContent = `${s.email}: sin membresía en ningún tenant.`; return; }
   tenantId = s.tenantId;
   sel.value = tenantId;
@@ -125,7 +126,11 @@ $('login-form').addEventListener('submit', async (ev) => {
     await showSupabaseSession();
   } catch { $('result').textContent = 'No se pudo ingresar: correo o contraseña incorrectos.'; }
 });
-$('logout').addEventListener('click', async () => { await api('/api/branding/logout', {}); await showSupabaseSession(); });
+$('logout').addEventListener('click', async () => {
+  // A failed logout leaves the session (and its cookie) in place: say so instead of looking signed out.
+  try { await api('/api/branding/logout', {}); } catch { $('result').textContent = 'No se pudo cerrar la sesión en Auth: sigue abierta. Volvé a intentarlo.'; return; }
+  await showSupabaseSession();
+});
 $('history').addEventListener('click', async (ev) => {
   const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-rollback]');
   if (!b || active === null) return;
@@ -188,7 +193,7 @@ $('publish').addEventListener('click', async () => {
 const probe = await fetch('/api/branding/session', { credentials: 'same-origin' });
 const backend = ((await probe.json()) as { backend?: string }).backend;
 if (backend === 'supabase') {
-  $('backend-notice').textContent = 'Backend: Supabase LOCAL (Auth, Postgres con RLS por membresía y Storage). Usuarios y tenants ficticios.';
+  $('backend-notice').textContent = 'Backend: Supabase (Auth, Postgres con RLS por membresía y Storage), local o gi-dev según cómo se inició el servidor. Usuarios y tenants ficticios.';
   await showSupabaseSession();
 } else {
   $('backend-notice').textContent = 'Backend de desarrollo: Postgres en proceso (PGlite) con RLS y sesión SIMULADA (sin autenticación real). Para Auth real: npm run demo:supabase.';

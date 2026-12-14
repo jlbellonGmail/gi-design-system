@@ -1,10 +1,16 @@
 // Development branding API for the pilot demo. Two backends, chosen by GI_BRANDING_BACKEND:
 //  - "pglite" (default): Postgres via PGlite in process, the RLS migrations and a SIMULATED session cookie
 //    (fictitious tenant and role picked in the page). Used by the browser tests; no Docker needed.
-//  - "supabase": the LOCAL Supabase stack (scripts/supabase): real Auth sessions (password sign-in, token verified
-//    by Auth on every request, HttpOnly cookie), Postgres as role `authenticated` with the user's claims so the
-//    membership policies apply, and tenant logos in Supabase Storage under the user's own token.
+//  - "supabase": a Supabase project: real Auth sessions (password sign-in, token verified by Auth on every request,
+//    HttpOnly cookie), Postgres with the user's claims so the membership policies apply (role `authenticated`, or
+//    GI_BRANDING_DB_ROLE: gi_branding_runtime in the GI core variant, scoped to branding only), and
+//    tenant logos in Supabase Storage under the user's own token. Two variants:
+//      · local stack (scripts/supabase): tables in public, memberships in gi_tenant_member, bucket gi-tenant-assets;
+//      · GI core (scripts/gi-core, local replica or gi-dev): GI_BRANDING_SCHEMA=gi_branding, memberships and roles
+//        from the existing core module, GI_BRANDING_BUCKET=gi-branding-assets, the pool connected as the restricted
+//        role gi_branding_api, and GI_SUPABASE_DB_CA with the CA that verifies the database certificate.
 // In both, each request runs as the session's tenant; the service and row level security enforce isolation.
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,8 +27,18 @@ async function init() {
     const { default: pg } = await import('pg');
     const cfg = { url: process.env.GI_SUPABASE_URL, publishableKey: process.env.GI_SUPABASE_PUBLISHABLE_KEY };
     if (!cfg.url || !cfg.publishableKey || !process.env.GI_SUPABASE_DB_URL) throw new Error('Supabase backend: GI_SUPABASE_URL, GI_SUPABASE_PUBLISHABLE_KEY and GI_SUPABASE_DB_URL are required (npm run demo:supabase sets them)');
-    const db = branding.supabasePgClient(new pg.Pool({ connectionString: process.env.GI_SUPABASE_DB_URL, max: 8 }));
-    return { branding, catalog, cfg, db };
+    const schema = process.env.GI_BRANDING_SCHEMA || undefined;
+    if (schema !== undefined && !/^[a-z_][a-z0-9_]*$/.test(schema)) throw new Error('GI_BRANDING_SCHEMA: invalid identifier');
+    const bucket = process.env.GI_BRANDING_BUCKET || 'gi-tenant-assets';
+    const role = process.env.GI_BRANDING_DB_ROLE || 'authenticated';
+    if (!/^[a-z_][a-z0-9_]*$/.test(role)) throw new Error('GI_BRANDING_DB_ROLE: invalid identifier');
+    const ca = process.env.GI_SUPABASE_DB_CA;
+    const ssl = ca ? { ca: readFileSync(ca, 'utf8'), rejectUnauthorized: true, ...(process.env.GI_SUPABASE_DB_SERVERNAME ? { servername: process.env.GI_SUPABASE_DB_SERVERNAME } : {}) } : undefined;
+    // A remote database is reached only over verified TLS: without a pinned CA, only loopback is accepted.
+    const dbHost = new URL(process.env.GI_SUPABASE_DB_URL).hostname;
+    if (!ssl && !['127.0.0.1', 'localhost', '::1', '[::1]'].includes(dbHost)) throw new Error(`GI_SUPABASE_DB_URL points to ${dbHost}: a remote database needs GI_SUPABASE_DB_CA (verified TLS)`);
+    const db = branding.supabasePgClient(new pg.Pool({ connectionString: process.env.GI_SUPABASE_DB_URL, max: 8, ...(ssl ? { ssl } : {}) }));
+    return { branding, catalog, cfg, db, schema, bucket, role };
   }
   const { PGlite } = await import('@electric-sql/pglite');
   const db = new PGlite();
@@ -59,14 +75,15 @@ async function supabaseContext(ctx, req) {
   const raw = cookie(req, 'gi_sb_at');
   if (!raw) return null;
   const token = decodeURIComponent(raw);
-  const { branding, catalog, cfg, db } = ctx;
+  const { branding, catalog, cfg, db, schema, bucket, role } = ctx;
   const user = await branding.supabaseUser(cfg, token);
   if (!user) return null;
-  const memberships = await branding.supabaseMemberships(db, user);
-  const chosen = cookie(req, 'gi_sb_tenant');
+  // The token too: in the GI core variant (gi-core/008) the database takes the identity only from it, verified by Auth.
+  const memberships = await branding.supabaseMemberships(db, user, { schema, role, accessToken: token });
+  const chosen = decodeURIComponent(cookie(req, 'gi_sb_tenant') ?? '');
   const m = memberships.find((x) => x.tenantId === chosen) ?? memberships[0];
   if (!m) return { user, memberships, actor: null };
-  const service = branding.createBrandingService({ repository: branding.postgresRepository(db, { role: 'authenticated', jwtClaims: branding.supabaseClaims(user) }), catalog, blobs: branding.supabaseStorageBlobs(cfg, token) });
+  const service = branding.createBrandingService({ repository: branding.postgresRepository(db, { role, jwtClaims: branding.supabaseClaims(user), schema, accessToken: token }), catalog, blobs: branding.supabaseStorageBlobs(cfg, token, bucket) });
   return { user, memberships, service, actor: { userId: user.email ?? user.id, tenantId: m.tenantId, roles: m.role === 'branding-admin' ? ['branding-admin'] : [] } };
 }
 
@@ -84,7 +101,14 @@ export async function handle(req, res, url) {
         if (!s) return send(res, 401, { error: 'invalid credentials' });
         return send(res, 200, { ok: true }, { 'set-cookie': [`gi_sb_at=${encodeURIComponent(s.accessToken)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${s.expiresIn}`, 'gi_sb_tenant=; Path=/; Max-Age=0'] });
       }
-      if (path === '/api/branding/logout' && req.method === 'POST') return send(res, 200, { ok: true }, { 'set-cookie': ['gi_sb_at=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0', 'gi_sb_tenant=; Path=/; Max-Age=0'] });
+      if (path === '/api/branding/logout' && req.method === 'POST') {
+        // The Auth session ends too, so the token stops working everywhere (and, with gi-core/006 and 007, in the database).
+        const raw = cookie(req, 'gi_sb_at');
+        const ended = raw ? await branding.supabaseSignOut(ctx.cfg, decodeURIComponent(raw)).catch(() => false) : true;
+        // Not ended: the session may still live, so the cookie stays and the logout can be retried.
+        if (!ended) return send(res, 502, { error: 'auth logout failed' });
+        return send(res, 200, { ok: true }, { 'set-cookie': ['gi_sb_at=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0', 'gi_sb_tenant=; Path=/; Max-Age=0'] });
+      }
       const sc = await supabaseContext(ctx, req);
       if (path === '/api/branding/session' && req.method === 'GET') {
         if (!sc) return send(res, 401, { backend: BACKEND, error: 'no session' });

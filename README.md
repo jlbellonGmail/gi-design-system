@@ -52,6 +52,16 @@ node scripts/gates/run.mjs    # G01–G12 con evidencia en acceptance/evidence/
 
 Demo: `npm run demo` y abrir http://127.0.0.1:4173/pilot/. La administración de marca está en `/pilot/branding.html` y usa una API de desarrollo con Postgres en proceso (PGlite) y una sesión simulada.
 
+Demo conjunta de DESIGN-03 (pantalla de Países de GI-COMMON-REFERENCE con el catálogo real y la marca publicada en Supabase gi-dev):
+
+```
+npm run demo:countries -- --web <ruta a gi-common-reference/web>   # inicia en segundo plano y abre en http://127.0.0.1:4180/countries/
+npm run demo:countries:status
+npm run demo:countries:stop                                         # detiene solo lo que inició; conserva los datos
+```
+
+`start` reutiliza la API de Reference (`:55480`) y el servicio de branding (`:4174`) si ya responden, e inicia lo que falte; `stop` detiene en orden inverso solo lo que inició, deja detenido (no borrado) el contenedor de Reference y nunca toca gi-dev. Requiere los checkouts hermanos `gi-common-reference` (con su `.venv`) y `gi-common-reference-prep`, el build de la pantalla (`npm ci && npm run build` en `web/`) y los secretos de `~/.gi/gi-dev/`. Usuarios de prueba ficticios: `~/.gi/gi-dev/test-users.json`.
+
 Controles AI-NATIVE:
 
 ```

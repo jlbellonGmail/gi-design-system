@@ -17,7 +17,7 @@
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
-    "test": "npm run build && node --conditions=gi-source --test \"packages/*/test/*.test.ts\" \"scripts/gates/test/*.test.mjs\"",
+    "test": "npm run build && node --conditions=gi-source --test \"packages/*/test/*.test.ts\" \"apps/*/test/*.test.mjs\" \"scripts/gates/test/*.test.mjs\"",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p apps/pilot",
     "gate:g01": "node scripts/conformance/run.mjs",
     "validate:design": "node scripts/validate-design.mjs",
@@ -30,6 +30,13 @@
     "supabase:seed": "node scripts/supabase/seed.mjs",
     "reference:up": "node scripts/reference/local.mjs up",
     "reference:down": "node scripts/reference/local.mjs down",
+    "reference:stop": "node scripts/reference/local.mjs stop",
+    "gi-core:deploy": "node scripts/gi-core/deploy.mjs",
+    "gi-core:undeploy": "node scripts/gi-core/undeploy.mjs",
+    "pack:consumer": "node scripts/release/pack-consumer.mjs",
+    "demo:countries": "node scripts/demo/countries.mjs start",
+    "demo:countries:stop": "node scripts/demo/countries.mjs stop",
+    "demo:countries:status": "node scripts/demo/countries.mjs status",
     "palette:gi": "node --conditions=gi-source scripts/palette/gi-palette.mjs"
   },
   "devDependencies": {

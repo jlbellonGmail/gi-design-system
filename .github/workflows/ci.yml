@@ -105,7 +105,7 @@ jobs:
         run: node --conditions=gi-source --test packages/branding/test/postgres-real.ci.ts
 
   supabase:
-    name: branding sobre Supabase local (Auth, RLS por membresía y Storage)
+    name: branding sobre Supabase local (Auth, RLS por membresía, Storage y variante GI core)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -117,5 +117,7 @@ jobs:
       - run: npx supabase start
       - name: Sesiones reales de Auth, RLS por membresía con el servicio puenteado y Storage privado
         run: node --conditions=gi-source --test packages/branding/test/supabase.ci.ts
+      - name: Variante GI core en réplica descartable (membresías y roles de core, esquema gi_branding, rol de API restringido)
+        run: node --conditions=gi-source --test packages/branding/test/gi-core.ci.ts
       - if: always()
         run: npx supabase stop --no-backup
