@@ -345,7 +345,9 @@
       "mutationsKilled": [
         "auth_accepts sin coalesce (falla: 200 {})",
         "session_user_id sin SET http.timeout_msec (falla: http.timeout_msec = 1 fijado por quien llama)",
-        "caché sin tolerar solo lectura (falla: transacción de solo lectura)"
+        "caché sin tolerar solo lectura (falla: transacción de solo lectura)",
+        "search_path con pg_temp primero en session_user_id() (falla: dominios en pg_temp)",
+        "search_path con pg_temp primero en auth_accepts() (falla: dominios en pg_temp)"
       ],
       "privateSchemaReachGiDev": [
         {
@@ -391,6 +393,15 @@
           "usage": false
         }
       ]
+    },
+    "securityReview009": {
+      "date": "2026-12-13",
+      "verdict": "APPROVED (lectura de 2966216..cfbf397)",
+      "lowFindings": {
+        "N1 redirects": "libcurl 8.23 de la réplica local, servidor propio y valores ficticios: al cambiar de host se quita Authorization y se reenvía apikey (clave publicable, pública); versión de libcurl de gi-dev no medida (su User-Agent no la muestra); redirectores públicos rechazan destinos externos",
+        "N2 pre-009 cache": "gi-dev: 0 entradas vigentes de 106, las previas a 009 vencidas (TTL 5 min)",
+        "N3 pg_temp": "prueba de dominios extendida a un token sin verificar y a bytea, integer, int4, timestamptz, interval y float8; mutaciones search_path con pg_temp primero en session_user_id() y en auth_accepts() muertas; una prueba con operadores en pg_temp se descartó por no poder fallar (PostgreSQL no busca funciones ni operadores en pg_temp)"
+      }
     }
   }
 }

@@ -118,16 +118,23 @@ test(`[G07][${target}] the runtime role reaches gi_branding only: not core, Auth
   } finally { await c.query('rollback').catch(() => {}); c.release(); }
   // The definer functions cannot be hijacked through the session's temporary schema: with the runtime role, shadow
   // the types they use in pg_temp with domains whose CHECK raises, and call both functions (they must not notice).
+  // A token the database has not verified yet, so the whole path of gi-core/008 and 009 runs under the shadowing:
+  // the Auth request, auth_accepts() and the cache write. (PostgreSQL never looks up functions or operators in
+  // pg_temp, so types are the way in.)
+  const u = users.find((x) => x.key === 'admin.a')!;
+  const signed = (await supabaseSignIn(cfg(), u.email, u.password))!;
+  const unseen = (await supabaseUser(cfg(), signed.accessToken))!;
   const c2 = await pool.connect();
   try {
     await c2.query('begin');
-    await c2.query('select set_config($1, $2, true), set_config($3, $4, true)', ['request.jwt.claims', JSON.stringify(supabaseClaims(a.user)), ACCESS_TOKEN_SETTING, a.token]);
+    await c2.query('select set_config($1, $2, true), set_config($3, $4, true)', ['request.jwt.claims', JSON.stringify(supabaseClaims(unseen)), ACCESS_TOKEN_SETTING, signed.accessToken]);
     await c2.query(`set local role ${RUNTIME}`);
     await c2.query("create function pg_temp.hijacked(v anyelement) returns boolean language plpgsql as 'begin raise exception ''hijacked: definer ran pg_temp code''; end'");
-    for (const [t, base] of [['text', 'text'], ['uuid', 'uuid'], ['bool', 'bool'], ['boolean', 'bool'], ['jsonb', 'jsonb']]) await c2.query(`create domain pg_temp.${t} as pg_catalog.${base} check (pg_temp.hijacked(value))`);
+    for (const [t, base] of [['text', 'text'], ['uuid', 'uuid'], ['bool', 'bool'], ['boolean', 'bool'], ['jsonb', 'jsonb'], ['bytea', 'bytea'], ['integer', 'int4'], ['int4', 'int4'], ['timestamptz', 'timestamptz'], ['interval', 'interval'], ['float8', 'float8']]) await c2.query(`create domain pg_temp.${t} as pg_catalog.${base} check (pg_temp.hijacked(value))`);
     assert.deepEqual((await c2.query(`select tenant_id, role from ${GI_BRANDING_SCHEMA}.my_memberships()`)).rows, [{ tenant_id: A, role: 'branding-admin' }]);
     assert.equal((await c2.query(`select ${GI_BRANDING_SCHEMA}.member_role($1::pg_catalog.text) as r`, [A])).rows[0].r, 'branding-admin');
   } finally { await c2.query('rollback').catch(() => {}); c2.release(); }
+  await supabaseSignOut(cfg(), signed.accessToken);
 
   // authenticated (PostgREST, Storage) keeps only what the logo bucket's policies call: member_role().
   const [{ j }] = await admin.sql(`select json_build_object(
