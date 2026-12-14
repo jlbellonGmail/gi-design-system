@@ -413,6 +413,51 @@ test(`[G07][${target}] draft, preview, publish, contrast rejection, rollback and
   assert.equal(await a.service().active(a.actor(B, [ADMIN_ROLE]), B), undefined, `A's admin sees nothing of B (r${rb.revision})`);
 });
 
+test(`[G04][G07][${target}] a revision written by direct SQL (API password + a real admin token) is not served, activated or rolled back to`, async () => {
+  const a = await login('admin.a');
+  // Everything in one transaction on one connection, rolled back at the end: published rows are immutable, and a
+  // forgery must not stay in a shared database. The repository only issues SQL as the runtime role: no service check.
+  const c = await pool.connect();
+  const on = { async query<T>(sql: string, params?: unknown[]) { const r = await c.query(sql, params); return { rows: r.rows as T[], affectedRows: r.rowCount ?? undefined }; } };
+  const pinned = { ...on, async transaction<T>(fn: (tx: typeof on) => Promise<T>) {
+    await c.query('savepoint t');
+    try { const out = await fn(on); await c.query('release savepoint t'); return out; } catch (e) { await c.query('rollback to savepoint t'); throw e; }
+  } };
+  let n = 0;
+  let broken = false;
+  try {
+    await c.query('begin');
+    const repo = postgresRepository(pinned, { role: RUNTIME, jwtClaims: supabaseClaims(a.user), schema: GI_BRANDING_SCHEMA, accessToken: a.token });
+    const withheld: string[] = [];
+    const svc = createBrandingService({ repository: repo, catalog, blobs: supabaseStorageBlobs(cfg(), a.token, BUCKET), onUnverified: (t, r, why) => withheld.push(`${t}/${r}: ${why}`) });
+    const active = (await svc.history(a.actor(A), A)).pointer?.activeRevision;
+    assert.ok(active, 'a genuine active revision (published by the previous test)');
+    assert.ok(await svc.active(a.actor(A), A), 'the genuine active revision verifies');
+    const passing = await svc.preview(a.actor(A), A, (await svc.saveDraft(a.actor(A), spec(A, { seedSrgb: '#0b62c4', radiusPreset: 'subtle' }))).draftId);
+    n = passing.manifest!.brandRevision;
+    const yellow = { ...spec(A, { seedSrgb: '#ffd54d', primaryOn: { light: { tone: '300', foreground: 'light' } } } as Partial<ThemeSpecV1['brand']>), revision: n };
+    await repo.withTenant(A, async (tx) => {
+      await tx.insertRevision({ tenantId: A, revision: n, spec: yellow, manifest: passing.manifest!, createdBy: a.user.email! }, Object.values(passing.manifest!.artifacts).map((x) => ({ path: x.path, mediaType: x.mediaType, sha256: x.sha256, bytes: x.bytes, content: passing.files[x.path]! })));
+      await tx.setPointer(n, active, a.user.email!);
+    });
+    // The database accepts it (it cannot compile); the service does not serve it.
+    assert.equal((await svc.history(a.actor(A), A)).pointer?.activeRevision, n, 'the forged revision is the active pointer in the database');
+    assert.equal(await svc.active(a.actor(A), A), undefined, 'not served: the consumer falls back to the GI base theme');
+    for (const x of Object.values(passing.manifest!.artifacts)) assert.equal(await svc.artifact(a.actor(A), A, n, x.path), undefined, x.path);
+    assert.equal(await code(svc.rollback(a.actor(A), A, n, n)), 'COMPILE_FAILED', 'no rollback to it');
+    assert.ok(withheld.some((w) => w.startsWith(`${A}/${n}: `) && /CONTRAST_FAILED/.test(w)), withheld.join('; '));
+    // The genuine revision is restored and served again.
+    assert.deepEqual(await svc.rollback(a.actor(A), A, active, n), { activeRevision: active, previousRevision: n });
+    assert.equal((await svc.active(a.actor(A), A))?.revision, active);
+  } finally {
+    await c.query('rollback').catch(() => { broken = true; });
+    c.release(broken);
+  }
+  // Nothing of the forgery stays: the shared database has no revision n and the genuine pointer is unchanged.
+  assert.equal(broken, false, 'the forgery was rolled back');
+  assert.ok(!(await a.service().history(a.actor(A), A)).revisions.some((r) => r.revision === n), `no revision ${n} left`);
+});
+
 test(`[G07][${target}] logos: private bucket, read by members, written by branding:manage, isolated by tenant`, async () => {
   const a = await login('admin.a');
   const viewer = await login('viewer.a');
@@ -433,6 +478,8 @@ test(`[G07][${target}] logos: private bucket, read by members, written by brandi
   assert.equal(entry.sha256, up.assetId);
   const served = await viewer.service().revisionAsset(viewer.actor(A), A, pub.revision, entry.path);
   assert.deepEqual(served && Buffer.from(served.content), Buffer.from(logo));
+  // The revision with its logo verifies (its bytes come from Storage) and is the one served.
+  assert.equal((await viewer.service().active(viewer.actor(A), A))?.revision, pub.revision);
   assert.equal(await code(b.service().saveDraft(b.actor(B), spec(B, { logoLightAssetId: up.assetId }))), 'INVALID_SPEC');
   assert.equal(await code(b.service().revisionAsset(b.actor(B), A, pub.revision, entry.path)), 'FORBIDDEN');
 });

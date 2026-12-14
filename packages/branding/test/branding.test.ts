@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { describe, test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
-import { loadCatalogFromRepo } from '@gi/theme-build';
+import { compileTheme, loadCatalogFromRepo } from '@gi/theme-build';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADMIN_ROLE, BrandingError, applyMigrations, brandDocument, createBrandingService, memoryRepository, paletteFromSeed, postgresRepository, type Actor, type ThemeSpecV1 } from '@gi/branding';
@@ -101,6 +101,87 @@ for (const [name, make] of Object.entries(ADAPTERS)) {
       const fixed = await svc.saveDraft(a, spec('fixture-sun', { seedSrgb: '#ffd54d', primaryOn: { light: { tone: '300', foreground: 'dark' } } }));
       const p = await svc.preview(a, 'fixture-sun', fixed.draftId);
       assert.ok(!p.errors.some((e) => e.detail?.startsWith('light/standard')), JSON.stringify(p.errors));
+    });
+
+    test(`[G04][G12] a revision written behind the service (direct SQL) is not served, activated or rolled back to (${name})`, async () => {
+      const db = name === 'postgres' ? await pglite() : undefined;
+      const repository = db ? postgresRepository(db) : memoryRepository();
+      const withheld: string[] = [];
+      const svc = createBrandingService({ repository, catalog, onUnverified: (t, r, why) => withheld.push(`${t}/${r}: ${why}`) });
+      const T = `forge-${name}`, a = admin(T), v = viewer(T);
+      const r1 = await svc.publish(a, T, (await svc.saveDraft(a, spec(T, { seedSrgb: '#0b62c4' }))).draftId, null);
+      const files = async (n: number) => Object.fromEntries(await Promise.all(Object.values(r1.manifest.artifacts).map(async (x) => [x.path, (await svc.artifact(v, T, n, x.path))?.content])));
+      // Rows written straight into the tables, as a holder of the API password with a real admin token can.
+      const forge = (revision: number, specOf: ThemeSpecV1, manifest: typeof r1.manifest, content: Record<string, string>) => repository.withTenant(T, async (tx) => {
+        await tx.insertRevision({ tenantId: T, revision, spec: specOf, manifest, createdBy: a.userId }, Object.values(manifest.artifacts).map((x) => ({ path: x.path, mediaType: x.mediaType, sha256: x.sha256, bytes: x.bytes, content: content[x.path]! })));
+        await tx.setPointer(revision, (await tx.getPointer())!.activeRevision, a.userId);
+      });
+      const previewOf = async (brand: Partial<ThemeSpecV1['brand']>) => svc.preview(a, T, (await svc.saveDraft(a, spec(T, brand))).draftId);
+      const reason = (n: number) => withheld.filter((w) => w.startsWith(`${T}/${n}: `)).join(' | ');
+      const notServed = async (n: number, paths: string[]) => {
+        assert.equal(await svc.active(v, T), undefined, `revision ${n}: not served as active`);
+        for (const p of paths) assert.equal(await svc.artifact(v, T, n, p), undefined, `revision ${n}: ${p}`);
+        assert.equal(await code(svc.rollback(a, T, n, n)), 'COMPILE_FAILED', `revision ${n}: no rollback to it`);
+      };
+      const restore = async (from: number) => assert.deepEqual(await svc.rollback(a, T, 1, from), { activeRevision: 1, previousRevision: from });
+      // 1. The yellow brand that fails contrast, under the manifest and artifacts of a passing compilation.
+      const p2 = await previewOf({ seedSrgb: '#0b62c4', radiusPreset: 'subtle' });
+      await forge(2, { ...spec(T, { seedSrgb: '#ffd54d', primaryOn: { light: { tone: '300', foreground: 'light' } } } as Partial<ThemeSpecV1['brand']>), revision: 2 }, p2.manifest!, p2.files);
+      await notServed(2, Object.keys(p2.files));
+      assert.match(reason(2), /does not pass the gates: CONTRAST_FAILED/);
+      await restore(2);
+      // 2. Its own genuine manifest, one CSS file edited to a low-contrast colour (the row keeps the manifest digest).
+      const p3 = await previewOf({ seedSrgb: '#0b62c4', fontPreset: 'gi', displayName: 'Sun' });
+      const css = Object.values(p3.manifest!.artifacts).find((x) => x.path.startsWith('color.light.standard.'))!;
+      const edited = p3.files[css.path]!.replace(/#[0-9a-f]{6}/i, '#ffff66');
+      assert.notEqual(edited, p3.files[css.path]);
+      await forge(3, { ...spec(T, { seedSrgb: '#0b62c4', fontPreset: 'gi', displayName: 'Sun' }), revision: 3 }, p3.manifest!, { ...p3.files, [css.path]: edited });
+      await notServed(3, Object.keys(p3.files));
+      assert.match(reason(3), new RegExp(`artifact ${css.path.replace(/\./g, '\\.')} differs`));
+      await restore(3);
+      // 3. Its own genuine artifacts under a manifest with one field changed.
+      const p4 = await previewOf({ seedSrgb: '#2b4fd1' });
+      await forge(4, { ...spec(T, { seedSrgb: '#2b4fd1' }), revision: 4 }, { ...p4.manifest!, engineRange: '>=0.0.0' }, p4.files);
+      await notServed(4, Object.keys(p4.files));
+      assert.match(reason(4), /stored manifest differs/);
+      await restore(4);
+      // 4. A coherent forgery: an active SVG logo inserted without the upload check, and a revision compiled offline
+      //    from it (it passes contrast, its manifest and artifacts are exactly the compiler's).
+      const evil = enc('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><script>alert(1)</script><rect width="10" height="10"/></svg>');
+      const evilId = createHash('sha256').update(evil).digest('hex');
+      await repository.withTenant(T, (tx) => tx.putAsset({ assetId: evilId, mediaType: 'image/svg+xml', bytes: evil.length, content: evil, createdBy: a.userId }));
+      const s5 = { ...spec(T, { seedSrgb: '#0b62c4', logoLightAssetId: evilId }), revision: 5 };
+      const c5 = await compileTheme({ catalog, tenantId: T, revision: 5, brand: brandDocument(s5), status: 'tenant', defaults: s5.defaults, assets: { 'logo/light': { content: evil, mediaType: 'image/svg+xml', alt: `Logo de ${T}` } } });
+      assert.equal(c5.ok, true, 'the offline compilation passes the gates');
+      await forge(5, s5, c5.manifest!, Object.fromEntries(c5.files));
+      await notServed(5, [...c5.files.keys()]);
+      assert.equal(await svc.revisionAsset(v, T, 5, c5.manifest!.assets!['logo/light']!.path), undefined, 'the active logo is not served');
+      assert.match(reason(5), /does not pass the asset check/);
+      await restore(5);
+      // The genuine revision is served again, byte for byte.
+      assert.equal((await svc.active(v, T))!.manifest.contentHash, r1.manifest.contentHash);
+      const f1 = await files(1);
+      for (const x of Object.values(r1.manifest.artifacts)) assert.equal(createHash('sha256').update(f1[x.path]!).digest('hex'), x.sha256, x.path);
+      // 5. A row added later to the verified revision, under a path its manifest does not declare (Postgres only).
+      if (db) {
+        const [first] = Object.values(r1.manifest.artifacts);
+        await db.query('insert into theme_artifact (tenant_id, revision, path, media_type, sha256, bytes, content) values ($1, 1, $2, $3, $4, $5, $6)', [T, 'extra.css', 'text/css', first!.sha256, first!.bytes, f1[first!.path]]);
+        assert.equal(await svc.artifact(v, T, 1, 'extra.css'), undefined, 'undeclared artifact path of a verified revision');
+        assert.ok(await svc.artifact(v, T, 1, first!.path), 'the declared paths are still served');
+      }
+    });
+
+    test(`[G12] a Storage failure while verifying withholds the revision for that request only (${name})`, async () => {
+      const store = new Map<string, Uint8Array>();
+      let failures = 0;
+      const blobs = { async put(t: string, id: string, m: string, b: Uint8Array) { const p = `${t}/${id}.${m === 'image/png' ? 'png' : 'svg'}`; store.set(p, b); return p; }, async get(_t: string, p: string) { if (failures > 0) { failures--; return undefined; } return store.get(p); } };
+      const svc = createBrandingService({ repository: await make(), catalog, blobs });
+      const T = `storage-${name}`, a = admin(T), v = viewer(T);
+      const up = await svc.uploadAsset(a, T, SVG(), 'image/svg+xml');
+      const r = await svc.publish(a, T, (await svc.saveDraft(a, spec(T, { logoLightAssetId: up.assetId, displayName: `Storage ${name}` }))).draftId, null);
+      failures = 1;
+      assert.equal(await svc.active(v, T), undefined, 'Storage failed: withheld for this request');
+      assert.equal((await svc.active(v, T))?.revision, r.revision, 'verified again on the next request');
     });
 
     test(`[G07] tenant A cannot read, preview, publish or activate tenant B (${name})`, async () => {

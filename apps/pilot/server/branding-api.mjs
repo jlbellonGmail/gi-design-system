@@ -46,7 +46,7 @@ async function init() {
   const { PGlite } = await import('@electric-sql/pglite');
   const db = new PGlite();
   await branding.applyMigrations(db);
-  return { branding, catalog, service: branding.createBrandingService({ repository: branding.postgresRepository(db), catalog }) };
+  return { branding, catalog, service: branding.createBrandingService({ repository: branding.postgresRepository(db), catalog, onUnverified }) };
 }
 
 // pglite backend: only fictitious tenants, the two named fixtures plus throwaway fixture-* tenants of the e2e tests.
@@ -54,6 +54,8 @@ const TENANTS = { has: (t) => typeof t === 'string' && /^fixture-[a-z0-9-]{1,48}
 // Explicit content-length: the response leaves as one write, never as a chunked stream (see scripts/dev-server.mjs).
 // An unexpected error: logged here with a reference, answered without its message.
 const fail = (res, e) => { const ref = randomUUID().slice(0, 8); console.error(`[gi-branding-api ${ref}]`, e); return send(res, 500, { error: 'internal error', ref }, { connection: 'close' }); };
+// A published revision that does not verify against its spec and the gates is withheld; the server log says which.
+const onUnverified = (tenantId, revision, reason) => console.error(`[gi-branding-api] revision withheld: ${tenantId}/${revision}: ${reason}`);
 export const SERVICE_HEADER = { 'x-gi-service': 'gi-branding-api; stage=development' };
 const send = (res, status, body, headers = {}) => { const json = JSON.stringify(body); res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', 'content-length': Buffer.byteLength(json), ...SERVICE_HEADER, ...headers }); res.end(json); };
 const readRaw = (req, limit) => new Promise((resolve, reject) => {
@@ -103,7 +105,7 @@ async function supabaseContext(ctx, req) {
   const chosen = decodeURIComponent(cookie(req, 'gi_sb_tenant') ?? '');
   const m = memberships.find((x) => x.tenantId === chosen) ?? memberships[0];
   if (!m) return { user, memberships, actor: null };
-  const service = branding.createBrandingService({ repository: branding.postgresRepository(db, { role, jwtClaims: branding.supabaseClaims(user), schema, accessToken: token }), catalog, blobs: branding.supabaseStorageBlobs(cfg, token, bucket) });
+  const service = branding.createBrandingService({ repository: branding.postgresRepository(db, { role, jwtClaims: branding.supabaseClaims(user), schema, accessToken: token }), catalog, blobs: branding.supabaseStorageBlobs(cfg, token, bucket), onUnverified });
   return { user, memberships, service, actor: { userId: user.email ?? user.id, tenantId: m.tenantId, roles: m.role === 'branding-admin' ? ['branding-admin'] : [] } };
 }
 
