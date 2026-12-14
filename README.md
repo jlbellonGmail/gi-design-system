@@ -25,7 +25,7 @@ AI-NATIVE: plataforma v4.0.2 adoptada con el perfil oficial static-site, verific
 
 ## Desarrollo
 
-Implementación de E1–E5 en revisión (rama `milestone/e1-e5-implementacion`). No hay paquetes publicados ni temas desplegados. La marca `gi` usa la paleta aprobada y las marcas `fixture-*` son ficticias.
+El estado de cada etapa está en [docs/ROADMAP.md](docs/ROADMAP.md). No hay paquetes publicados ni temas desplegados. La marca `gi` usa la paleta aprobada y las marcas `fixture-*` son ficticias.
 
 | Ruta | Contenido |
 |---|---|
