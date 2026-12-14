@@ -423,6 +423,8 @@ test(`[G04][G07][${target}] a revision written by direct SQL (API password + a r
     await c.query('savepoint t');
     try { const out = await fn(on); await c.query('release savepoint t'); return out; } catch (e) { await c.query('rollback to savepoint t'); throw e; }
   } };
+  let n = 0;
+  let broken = false;
   try {
     await c.query('begin');
     const repo = postgresRepository(pinned, { role: RUNTIME, jwtClaims: supabaseClaims(a.user), schema: GI_BRANDING_SCHEMA, accessToken: a.token });
@@ -432,7 +434,7 @@ test(`[G04][G07][${target}] a revision written by direct SQL (API password + a r
     assert.ok(active, 'a genuine active revision (published by the previous test)');
     assert.ok(await svc.active(a.actor(A), A), 'the genuine active revision verifies');
     const passing = await svc.preview(a.actor(A), A, (await svc.saveDraft(a.actor(A), spec(A, { seedSrgb: '#0b62c4', radiusPreset: 'subtle' }))).draftId);
-    const n = passing.manifest!.brandRevision;
+    n = passing.manifest!.brandRevision;
     const yellow = { ...spec(A, { seedSrgb: '#ffd54d', primaryOn: { light: { tone: '300', foreground: 'light' } } } as Partial<ThemeSpecV1['brand']>), revision: n };
     await repo.withTenant(A, async (tx) => {
       await tx.insertRevision({ tenantId: A, revision: n, spec: yellow, manifest: passing.manifest!, createdBy: a.user.email! }, Object.values(passing.manifest!.artifacts).map((x) => ({ path: x.path, mediaType: x.mediaType, sha256: x.sha256, bytes: x.bytes, content: passing.files[x.path]! })));
@@ -447,7 +449,13 @@ test(`[G04][G07][${target}] a revision written by direct SQL (API password + a r
     // The genuine revision is restored and served again.
     assert.deepEqual(await svc.rollback(a.actor(A), A, active, n), { activeRevision: active, previousRevision: n });
     assert.equal((await svc.active(a.actor(A), A))?.revision, active);
-  } finally { await c.query('rollback').catch(() => {}); c.release(); }
+  } finally {
+    await c.query('rollback').catch(() => { broken = true; });
+    c.release(broken);
+  }
+  // Nothing of the forgery stays: the shared database has no revision n and the genuine pointer is unchanged.
+  assert.equal(broken, false, 'the forgery was rolled back');
+  assert.ok(!(await a.service().history(a.actor(A), A)).revisions.some((r) => r.revision === n), `no revision ${n} left`);
 });
 
 test(`[G07][${target}] logos: private bucket, read by members, written by branding:manage, isolated by tenant`, async () => {

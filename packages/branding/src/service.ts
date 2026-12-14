@@ -53,7 +53,9 @@ const LOGO_KEYS = [['logoLightAssetId', 'logo/light'], ['logoDarkAssetId', 'logo
 const sha256 = (b: Uint8Array | string) => createHash('sha256').update(b).digest('hex');
 // Verdicts on stored revisions, per catalog, keyed by the exact stored row (tenant, revision, spec and manifest).
 // Rows are immutable, so a verdict holds for the row; bounded so forged rows cannot grow it without limit.
+// Least recently used verdicts are dropped first. One database per process: the key does not name the repository.
 const verdicts = new WeakMap<object, Map<string, string | true>>();
+const inflight = new Map<string, Promise<{ verdict: true | string; deterministic: boolean }>>();
 const VERDICTS_MAX = 512;
 
 export function createBrandingService({ repository, catalog, blobs, newId = () => crypto.randomUUID(), onUnverified }: BrandingServiceOptions) {
@@ -87,6 +89,9 @@ export function createBrandingService({ repository, catalog, blobs, newId = () =
     if (!a) return undefined;
     const content = a.content ?? (a.storagePath && blobs ? await blobs.get(tenantId, a.storagePath) : undefined);
     if (!content || sha256(content) !== a.assetId) throw new BrandingError('INVALID_ASSET', `asset ${assetId} is unavailable or does not match its hash`);
+    // The upload check again: a row written behind the service (direct SQL) must not bring active content.
+    const c = checkAsset(content, a.mediaType);
+    if (!c.ok || c.assetId !== a.assetId || c.mediaType !== a.mediaType) throw new BrandingError('INVALID_ASSET', `asset ${assetId} does not pass the asset check`);
     return { content, mediaType: a.mediaType };
   };
   /** Logos a spec references must be assets of the same tenant (row level security hides other tenants' assets). */
@@ -111,39 +116,57 @@ export function createBrandingService({ repository, catalog, blobs, newId = () =
    * a revision written there directly (bypassing publish) is withheld here, whoever wrote it. Returns true or the
    * reason it does not verify.
    */
-  const verifyRevision = async (tx: TenantTx, tenantId: string, rev: Revision): Promise<true | string> => {
+  const verifyRevision = async (tx: TenantTx, tenantId: string, rev: Revision): Promise<{ verdict: true | string; fresh: boolean }> => {
     let cache = verdicts.get(catalog);
     if (!cache) verdicts.set(catalog, (cache = new Map()));
-    const key = sha256(stableStringify({ tenantId, revision: rev.revision, spec: rev.spec, manifest: rev.manifest } as unknown as JsonValue));
+    const key = sha256(stableStringify({ tokenVersion: catalog.tokenVersion, tenantId, rowTenant: rev.tenantId, revision: rev.revision, spec: rev.spec, manifest: rev.manifest } as unknown as JsonValue));
     const known = cache.get(key);
-    if (known !== undefined) return known;
-    const verdict = await (async (): Promise<true | string> => {
-      const spec = rev.spec;
-      if (!validateSpec(spec)) return 'stored spec is not a ThemeSpecV1';
-      if (spec.tenantId !== tenantId || rev.tenantId !== tenantId || spec.revision !== rev.revision) return 'spec names another tenant or revision';
-      if (RESERVED_TENANTS.has(spec.tenantId)) return 'reserved tenant';
-      if (spec.baseTokenVersion !== catalog.tokenVersion) return `baseTokenVersion ${spec.baseTokenVersion} ≠ catalog ${catalog.tokenVersion}`;
-      const r = await compile(tx, spec, rev.revision).catch((e: unknown) => (e instanceof BrandingError ? e : Promise.reject(e)));
-      if (r instanceof BrandingError) return r.message;
-      if (!r.ok || !r.manifest) return `does not pass the gates: ${[...new Set(r.errors.map((e) => e.code))].join(', ')}`;
-      if (stableStringify(r.manifest as unknown as JsonValue) !== stableStringify(rev.manifest as unknown as JsonValue)) return 'stored manifest differs from the compiled one';
-      for (const a of Object.values(r.manifest.artifacts)) {
-        const stored = await tx.getArtifact(rev.revision, a.path);
-        if (!stored || stored.content !== r.files.get(a.path) || stored.sha256 !== a.sha256 || stored.mediaType !== a.mediaType) return `artifact ${a.path} differs from the compiled one`;
-      }
-      return true;
-    })();
-    if (cache.size >= VERDICTS_MAX) cache.delete(cache.keys().next().value!);
-    cache.set(key, verdict);
-    return verdict;
+    if (known !== undefined) {
+      cache.delete(key);
+      cache.set(key, known); // least recently used goes first
+      return { verdict: known, fresh: false };
+    }
+    // One verification per row at a time: parallel requests for the same revision share it.
+    let running = inflight.get(key);
+    if (!running) {
+      running = (async (): Promise<{ verdict: true | string; deterministic: boolean }> => {
+        const spec = rev.spec;
+        if (!validateSpec(spec)) return { verdict: 'stored spec is not a ThemeSpecV1', deterministic: true };
+        if (spec.tenantId !== tenantId || rev.tenantId !== tenantId || spec.revision !== rev.revision) return { verdict: 'spec names another tenant or revision', deterministic: true };
+        if (RESERVED_TENANTS.has(spec.tenantId)) return { verdict: 'reserved tenant', deterministic: true };
+        if (spec.baseTokenVersion !== catalog.tokenVersion) return { verdict: `baseTokenVersion ${spec.baseTokenVersion} ≠ catalog ${catalog.tokenVersion}`, deterministic: true };
+        let r: CompileResult;
+        try {
+          r = await compile(tx, spec, rev.revision);
+        } catch (e) {
+          // Assets come from Storage with the caller's token: a failure there may be transient or the caller's, so
+          // the revision is withheld for this request only and verified again on the next one.
+          return { verdict: e instanceof BrandingError ? e.message : 'verification error', deterministic: false };
+        }
+        if (!r.ok || !r.manifest) return { verdict: `does not pass the gates: ${[...new Set(r.errors.map((e) => e.code))].join(', ')}`, deterministic: true };
+        if (stableStringify(r.manifest as unknown as JsonValue) !== stableStringify(rev.manifest as unknown as JsonValue)) return { verdict: 'stored manifest differs from the compiled one', deterministic: true };
+        for (const a of Object.values(r.manifest.artifacts)) {
+          const stored = await tx.getArtifact(rev.revision, a.path);
+          if (!stored || stored.content !== r.files.get(a.path) || stored.sha256 !== a.sha256 || stored.mediaType !== a.mediaType) return { verdict: `artifact ${a.path} differs from the compiled one`, deterministic: true };
+        }
+        return { verdict: true, deterministic: true };
+      })().finally(() => inflight.delete(key));
+      inflight.set(key, running);
+    }
+    const { verdict, deterministic } = await running;
+    if (deterministic) {
+      if (cache.size >= VERDICTS_MAX) cache.delete(cache.keys().next().value!);
+      cache.set(key, verdict);
+    }
+    return { verdict, fresh: true };
   };
-  /** The revision if it verifies; otherwise undefined, and the owner of the service is told why. */
+  /** The revision if it verifies; otherwise undefined, and the owner of the service is told why (once per verdict). */
   const servable = async (tx: TenantTx, tenantId: string, revision: number): Promise<Revision | undefined> => {
     const rev = await tx.getRevision(revision);
     if (!rev) return undefined;
-    const v = await verifyRevision(tx, tenantId, rev);
-    if (v === true) return rev;
-    onUnverified?.(tenantId, revision, v);
+    const { verdict, fresh } = await verifyRevision(tx, tenantId, rev);
+    if (verdict === true) return rev;
+    if (fresh) onUnverified?.(tenantId, revision, verdict);
     return undefined;
   };
 
@@ -243,7 +266,7 @@ export function createBrandingService({ repository, catalog, blobs, newId = () =
         const entry = Object.values(r?.manifest.artifacts ?? {}).find((a) => a.path === path);
         if (!entry) return undefined;
         const stored = await tx.getArtifact(revision, path);
-        return stored && sha256(stored.content) === entry.sha256 ? stored : undefined;
+        return stored && stored.mediaType === entry.mediaType && sha256(stored.content) === entry.sha256 ? stored : undefined;
       });
     },
 
