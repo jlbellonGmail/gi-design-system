@@ -8,7 +8,7 @@ Primera versión con tag del GI Design System: cierre web de DESIGN-03 (E0–E4)
 - **Tokens y resolver (E1).** `@gi/tokens` con la paleta aprobada de DESIGN-02 y `@gi/dtcg`, que cubre la matriz normativa DTCG 2025.10 (Format, Color, Resolver).
 - **Theme Engine y componentes (E2).** `@gi/theme-engine`, `@gi/theme-build` y `@gi/components`, más el piloto web con preferencias por tenant y accesibilidad probada en Chromium, Firefox y WebKit.
 - **Branding sobre Supabase GI (E3).**
-  - Migraciones `gi-core` 001–012 desplegadas en gi-dev.
+  - Migraciones `gi-core` 001–012 desplegadas en gi-dev e integradas (PR #5).
   - Identidad tomada solo de un token que Auth verificó (008, 009).
   - Actor de cada escritura atado a esa identidad (010–012) y logos atados a su tenant.
   - Rol de la API acotado a `gi_branding`.
@@ -17,9 +17,10 @@ Primera versión con tag del GI Design System: cierre web de DESIGN-03 (E0–E4)
 - **Adaptadores nativos (E5, parcial).** Kotlin/Compose y Swift en Linux. iOS/SwiftUI necesita un Mac (DESIGN-13).
 
 ### No incluye
+- iOS/SwiftUI en un Mac (G08 BLOCKED, DESIGN-13).
+- Comparación con una versión previa publicada (G09 PARTIAL, DESIGN-14).
+- El control `product` de AI-NATIVE en GI-COMMON-REFERENCE: sigue en FAIL hasta adoptar ai-native#200, que espera a #190.
 - La publicación de paquetes en un registro. Los paquetes son `private` y se distribuyen como tarballs con SHA256SUMS.
-- Un consumidor de una versión previa (G09, DESIGN-14).
-- iOS/SwiftUI en un Mac (G08, DESIGN-13).
 - Un servicio de branding productivo: el riesgo residual aceptable para desarrollo está en el ROADMAP.
 
 ### Integración
@@ -27,4 +28,5 @@ Merge commits en `develop`:
 - PR #1 (`be56855`);
 - PR #3 (`6dc222d`, incluye PR #2);
 - PR #4 (`e52c51a`);
-- PR #5 (riesgo residual de E3), pendiente de aprobación.
+- PR #5 (`27a3194`, riesgo residual de E3).
+- Pendiente de aprobación: PR #7 (una revisión escrita por SQL sin pasar el contraste no se sirve).

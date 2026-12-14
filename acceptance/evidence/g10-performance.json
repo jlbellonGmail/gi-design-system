@@ -31,9 +31,9 @@
   "switch": {
     "nodes": 1000,
     "iterations": 60,
-    "jsP95Ms": 0.4000000059604645,
-    "nextFrameP95Ms": 32.69999998807907,
-    "nextFrameMedianMs": 22.80000001192093,
+    "jsP95Ms": 0.5,
+    "nextFrameP95Ms": 30.799999982118607,
+    "nextFrameMedianMs": 24.69999998807907,
     "budgetP95Ms": 50,
     "note": "desde setContext hasta el siguiente frame con artefactos precargados; JS = resolución de setContext"
   }
