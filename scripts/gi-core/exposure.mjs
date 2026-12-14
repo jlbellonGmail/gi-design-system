@@ -11,6 +11,21 @@ import { resolve } from 'node:path';
 import { API_ROLE, adminRunner, parseTarget } from './target.mjs';
 
 const LOGINS = ['authenticator', API_ROLE];
+// Who reaches gi_branding_private (the http extension, the Auth endpoint and the verified-token cache, gi-core/008):
+// the roles that face clients and the branding roles. Table privileges count even without USAGE (a latent grant).
+const PRIVATE = 'gi_branding_private';
+const PRIVATE_ROLES = ['anon', 'authenticated', 'service_role', 'authenticator', API_ROLE, 'gi_branding_runtime', 'gi_branding_core_reader'];
+
+export async function privateReach(db) {
+  const [{ j }] = await db.sql(`select coalesce(json_agg(json_build_object('role', r.rolname,
+  'usage', has_schema_privilege(r.oid, n.oid, 'usage'),
+  'tablePrivileges', coalesce((select json_agg(c.relname || ':' || p order by c.relname, p) from pg_class c cross join unnest(array['select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger']) p
+     where c.relnamespace = n.oid and c.relkind in ('r', 'v', 'm', 'p') and has_table_privilege(r.oid, c.oid, p)), '[]'::json),
+  'executableFunctions', (select count(*) from pg_proc f where f.pronamespace = n.oid and has_schema_privilege(r.oid, n.oid, 'usage') and has_function_privilege(r.oid, f.oid, 'execute')))
+  order by r.rolname), '[]'::json) as j
+from pg_roles r cross join pg_namespace n where n.nspname = '${PRIVATE}' and r.rolname in (${PRIVATE_ROLES.map((x) => `'${x}'`).join(', ')})`);
+  return j;
+}
 
 export async function exposure(target) {
   const db = await adminRunner(target);
@@ -45,15 +60,16 @@ select json_agg(json_build_object('login', l.login,
     'tempOnDatabase', has_database_privilege(s.role, current_database(), 'temp'))
     order by s.role) from settable s where s.login = l.login), '[]'::json)) order by l.login) as j
 from logins l`);
-    return j;
+    return { logins: j, privateSchema: await privateReach(db) };
   } finally { await db.end(); }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   const target = parseTarget(process.argv);
-  const result = { target, measuredAt: new Date().toISOString(), method: 'pg_auth_members (SET option, direct) + per settable role: has_schema_privilege(usage) with has_table_privilege(select|insert|update|delete) and has_function_privilege(execute); has_schema_privilege(create); has_database_privilege(temp); read-only', logins: await exposure(target) };
+  const result = { target, measuredAt: new Date().toISOString(), method: 'pg_auth_members (SET option, direct) + per settable role: has_schema_privilege(usage) with has_table_privilege(select|insert|update|delete) and has_function_privilege(execute); has_schema_privilege(create); has_database_privilege(temp); read-only', ...(await exposure(target)) };
   const i = process.argv.indexOf('--out');
   if (i > 0) writeFileSync(process.argv[i + 1], `${JSON.stringify(result, null, 2)}\n`);
+  for (const r of result.privateSchema) console.log(`${PRIVATE} ${r.role}: USAGE ${r.usage ? 'sí' : 'no'}; tablas ${r.tablePrivileges.join(', ') || 'ninguna'}; funciones alcanzables ${r.executableFunctions}`);
   for (const l of result.logins) {
     console.log(`${l.login}${l.canLogin ? '' : ' (sin LOGIN)'}:`);
     for (const r of l.settableRoles) {

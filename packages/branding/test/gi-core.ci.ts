@@ -144,11 +144,12 @@ test(`[G07][${target}] the runtime role reaches gi_branding only: not core, Auth
 test(`[G07][${target}] identity only from a token Auth verified: the API password plus another user's sub and session_id get nothing`, async () => {
   const a = await login('admin.a');
   const b = await login('admin.b');
-  const probe = async (opts: { token?: string; claims?: unknown; legacySub?: string; timeZone?: string } = {}) => {
+  const probe = async (opts: { token?: string; claims?: unknown; legacySub?: string; timeZone?: string; readOnly?: boolean; settings?: Record<string, string> } = {}) => {
     const c = await pool.connect();
     try {
-      await c.query('begin');
+      await c.query(opts.readOnly ? 'begin transaction read only' : 'begin');
       await c.query('select set_config($1, $2, true)', ['app.tenant_id', A]);
+      for (const [k, v] of Object.entries(opts.settings ?? {})) await c.query('select set_config($1, $2, true)', [k, v]);
       if (opts.claims) await c.query('select set_config($1, $2, true)', ['request.jwt.claims', JSON.stringify(opts.claims)]);
       if (opts.legacySub) await c.query('select set_config($1, $2, true)', ['request.jwt.claim.sub', opts.legacySub]);
       if (opts.token !== undefined) await c.query('select set_config($1, $2, true)', [ACCESS_TOKEN_SETTING, opts.token]);
@@ -157,6 +158,7 @@ test(`[G07][${target}] identity only from a token Auth verified: the API passwor
       const memberships = (await c.query(`select tenant_id, role from ${GI_BRANDING_SCHEMA}.my_memberships()`)).rows;
       const role = (await c.query(`select ${GI_BRANDING_SCHEMA}.member_role($1) as r`, [A])).rows[0].r;
       const visible = Number((await c.query(`select count(*) as n from ${GI_BRANDING_SCHEMA}.theme_revision`)).rows[0].n);
+      if (opts.readOnly) return { memberships, role, visible, write: 'read-only' };
       await c.query('savepoint w');
       const write = await c.query(`insert into ${GI_BRANDING_SCHEMA}.theme_draft (id, tenant_id, spec, created_by) values (gen_random_uuid(), $1, '{}', 'forged')`, [A]).then(() => 'written', (e) => (/row-level security/.test(String(e)) ? 'refused' : `UNEXPECTED ${e}`));
       return { memberships, role, visible, write };
@@ -233,7 +235,35 @@ test(`[G07][${target}] identity only from a token Auth verified: the API passwor
     assert.equal((await probe(as(fresh))).role, 'branding-admin', 'the same token once Auth answers again');
     await supabaseSignOut(cfg(), fresh.token);
   }
-  for (const t of [stale.token, capped.token, renewedToken]) assert.equal(await supabaseSignOut(cfg(), t), true);
+  // Hardening of gi-core/009, with tokens the database has not verified yet. The caller cannot loosen or tighten the
+  // request: http.timeout_msec (user-settable, it beats CURLOPT_TIMEOUT_MS) is pinned on the function. A read-only
+  // transaction still gets the identity (the cache write is best effort).
+  const unseen = async () => {
+    const u = users.find((x) => x.key === 'admin.a')!;
+    const signed = (await supabaseSignIn(cfg(), u.email, u.password))!;
+    return { user: (await supabaseUser(cfg(), signed.accessToken))!, token: signed.accessToken };
+  };
+  const pinned = await unseen();
+  assert.equal((await probe({ ...as(pinned), settings: { 'http.timeout_msec': '1' } })).role, 'branding-admin', 'http.timeout_msec = 1 set by the caller does not reach the request');
+  const readOnly = await unseen();
+  const ro = await probe({ ...as(readOnly), readOnly: true });
+  assert.deepEqual({ role: ro.role, memberships: ro.memberships }, { role: 'branding-admin', memberships: [{ tenant_id: A, role: 'branding-admin' }] }, 'a read-only transaction, token not cached yet');
+  // The decision on Auth's answer: true only for a 200 with the token's own user id, for a first-party user session
+  // token; anything else is false, never NULL (008 let a 200 without "id" through as NULL).
+  const pay = { sub: a.user.id, session_id: a.user.sessionId, role: 'authenticated', aud: 'authenticated', exp: 1 };
+  const accepts = async (status: number | null, content: string | null, payload: unknown) =>
+    (await admin.sql(`select gi_branding_private.auth_accepts(${status === null ? 'null' : status}, ${content === null ? 'null' : `'${content.replace(/'/g, "''")}'`}, ${payload === null ? 'null' : `'${JSON.stringify(payload).replace(/'/g, "''")}'::jsonb`}) as ok`, { write: true }))[0].ok; // as the deployer: on gi-dev a read-only query runs as a role that cannot execute it
+  const body = JSON.stringify({ id: a.user.id, aud: 'authenticated' });
+  assert.equal(await accepts(200, body, pay), true, 'Auth 200 with the token\'s user');
+  for (const [label, st, content, p] of [
+    ['200 {}', 200, '{}', pay], ['200 null', 200, 'null', pay], ['200 []', 200, '[]', pay], ['200 no body', 200, null, pay], ['200 not JSON', 200, '<html>', pay],
+    ['200 id null', 200, '{"id":null}', pay], ['200 another user', 200, JSON.stringify({ id: b.user.id }), pay], ['401 with the right id', 401, body, pay],
+    ['no status', null, body, pay], ['no payload', 200, body, null], ['payload without role', 200, body, { ...pay, role: undefined }],
+    ['service_role payload', 200, body, { ...pay, role: 'service_role' }], ['another audience', 200, body, { ...pay, aud: 'other' }],
+    ['an OAuth client token', 200, body, { ...pay, client_id: 'third-party-app' }],
+  ] as const) assert.equal(await accepts(st, content, p), false, `Auth's answer is not enough: ${label}`);
+  assert.equal(await accepts(200, body, { ...pay, aud: ['authenticated'] }), true, 'aud as an array that holds authenticated');
+  for (const t of [stale.token, capped.token, renewedToken, pinned.token, readOnly.token]) assert.equal(await supabaseSignOut(cfg(), t), true);
   // Only core_reader runs the session reader (EXECUTE, no grant option); nobody else, PUBLIC included.
   const acl = await admin.sql(`select a.grantee::regrole::text as grantee, a.privilege_type as privilege, a.is_grantable as grantable from pg_catalog.pg_proc p, pg_catalog.aclexplode(coalesce(p.proacl, pg_catalog.acldefault('f', p.proowner))) a where p.oid = '${GI_BRANDING_SCHEMA}.session_user_id()'::regprocedure and a.grantee <> p.proowner`);
   assert.deepEqual(acl, [{ grantee: 'gi_branding_core_reader', privilege: 'EXECUTE', grantable: false }]);
@@ -244,7 +274,7 @@ test(`[G07][${target}] identity only from a token Auth verified: the API passwor
     try {
       await c.query('begin');
       if (asRuntime) await c.query(`set local role ${RUNTIME}`);
-      for (const sql of ['select 1 from auth.sessions limit 1', `select ${GI_BRANDING_SCHEMA}.session_user_id()`, "select gi_branding_private.http_get('http://127.0.0.1:9')",
+      for (const sql of ['select 1 from auth.sessions limit 1', `select ${GI_BRANDING_SCHEMA}.session_user_id()`, "select gi_branding_private.http_get('http://127.0.0.1:9')", "select gi_branding_private.auth_accepts(200, '{}', '{}')",
         'select 1 from gi_branding_private.verified_token limit 1', 'select 1 from gi_branding_private.auth_endpoint limit 1',
         "insert into gi_branding_private.verified_token values ('\\x00', gen_random_uuid(), gen_random_uuid(), now() + interval '1 hour')"]) {
         await c.query('savepoint probe');

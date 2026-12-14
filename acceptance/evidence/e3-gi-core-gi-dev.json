@@ -30,7 +30,8 @@
       "gi-core/005_definer_hardening.sql",
       "gi-core/006_session_bound_identity.sql",
       "gi-core/007_session_token_window.sql",
-      "gi-core/008_verified_token_identity.sql"
+      "gi-core/008_verified_token_identity.sql",
+      "gi-core/009_verified_token_hardening.sql"
     ],
     "objects": [
       "esquema gi_branding (no expuesto por PostgREST)",
@@ -137,8 +138,10 @@
     "las sesiones de los usuarios ficticios que abren las pruebas no se cierran en finally: si una aserción falla antes, quedan en auth.sessions de gi-dev, fuera de la ventana (inocuo, se acumulan)",
     "riesgo residual: quien tenga la contraseña de la API puede cambiarla o fijar sus propios valores de sesión (DoS de la API, sin identidad ni datos); no puede subir su límite de 30 conexiones ni fijar un token por defecto (medido en local, transacción revertida)",
     "riesgo residual: un administrador real con la contraseña escribe por SQL en su tenant sin la validación del servicio y con created_by libre",
-    "riesgo residual: cada token nuevo cuesta una llamada de la base a Auth (una por token y transacción, solo para sesiones vivas dentro de la ventana)",
-    "la API de desarrollo devuelve mensajes de error de la base sin filtrar"
+    "riesgo residual: con la contraseña y el sub y session_id de una sesión viva ajena, cada token falsificado cuesta una llamada de la base a Auth (hasta 4 s), acotado por las 30 conexiones del rol; sin identidad",
+    "la API de desarrollo devuelve mensajes de error de la base sin filtrar",
+    "redirecciones de Auth: pgsql-http 1.6 las sigue y no permite desactivarlo (medido); solo quien controle Auth de gi-dev podría usarlas",
+    "undeploy --all con 008/009 probado solo en la réplica local (drop del esquema privado con la extensión y redeploy 001..009); no se ejecutó sobre gi-dev"
   ],
   "deploymentSession": "migraciones 001..006 aplicadas con la sesión autorizada del CLI de Supabase del operador, canal decidido el 13/12/2026",
   "caVerification": {
@@ -243,7 +246,7 @@
   ],
   "demoCycle": {
     "date": "2026-12-13",
-    "result": "con 008 en gi-dev: e2e:real 4/4 en una corrida; en otras cuatro fallaron 1 o 2 casos, siempre en la carga del catálogo de Reference (incluido CA-1, sin sesión): peticiones a /v1/regions y /v1/subregions trabadas ~10,1 s en el loopback local y una 502 del proxy (medido con registro de red); por la pantalla login 200, sesión 200 con 1 membresía, logout 200, el mismo token después 401; demo detenida, puertos libres"
+    "result": "con 008 en gi-dev: e2e:real 4/4 en una corrida; en otras cuatro fallaron 1 o 2 casos, siempre en la carga del catálogo de Reference (incluido CA-1, sin sesión): no atribuible a 008 (CA-1 no inicia sesión); causa no demostrada: el registro de red midió peticiones a /v1/regions y /v1/subregions de ~10,1 s y una 502 del proxy, sin sonda de control en esa ventana; por la pantalla login 200, sesión 200 con 1 membresía, logout 200, el mismo token después 401; demo detenida, puertos libres"
   },
   "sessionBinding": {
     "date": "2026-12-13",
@@ -317,6 +320,77 @@
       "setTokenDefault": "denegado"
     },
     "eventTriggerAudit": "public.rls_auto_enable (gi-dev, SECURITY DEFINER de postgres): actúa solo sobre tablas nuevas de public, descarta pg_temp%, usa object_identity entrecomillado; runtime sin CREATE en ningún esquema: sin camino explotable",
-    "securityReview": "revisión independiente de 006 y 007 (13/12/2026): CHANGES_REQUESTED; HIGH: sub + session_id alcanzaban (cerrado por 008); recomendó http hacia Auth con sesión viva antes de llamar, https y auditoría del event trigger (aplicados)"
+    "securityReview": "revisión independiente de 006 y 007 (13/12/2026): CHANGES_REQUESTED; HIGH: sub + session_id alcanzaban (cerrado por 008); recomendó http hacia Auth con sesión viva antes de llamar, https y auditoría del event trigger (aplicados)",
+    "securityReview008": {
+      "date": "2026-12-13",
+      "verdict": "CHANGES_REQUESTED",
+      "findings": {
+        "1 MEDIUM null fail-open": "con 008, Auth 200 sin id dejaba verified en NULL y el rechazo no se ejecutaba (comprobado en SQL); corregido en 009 con gi_branding_private.auth_accepts(), que devuelve true/false",
+        "2 MEDIUM curl options": "pgsql-http 1.6 expone solo http.timeout_msec y http.keepalive como GUC de usuario (medido local y gi-dev); http.timeout_msec le gana a CURLOPT_TIMEOUT_MS (medido); 009 los fija con SET en la función. TLS: gi-dev rechaza wrong.host y self-signed (medido); 009 fija VERIFYPEER=1 y VERIFYHOST=2. Redirecciones: se siguen; CURLOPT_FOLLOWLOCATION no es configurable en 1.6 (medido)",
+        "3 MEDIUM latent grants": "anon, authenticated y service_role sin privilegios en tablas y funciones del esquema privado (medido local y gi-dev); 009 revoca explícito y verifica todas las ACL propias; exposure.mjs lo mide por rol",
+        "4 LOW regex": "separador [.]",
+        "5 LOW read-only": "escritura de la caché tolerante; probado con transacción de solo lectura",
+        "6 LOW Auth calls per forged token": "documentado como riesgo residual",
+        "7 LOW token in logs": "gi-dev: log_statement ddl, log_min_duration_statement -1, log_parameter_max_length_on_error 0 (medido); documentado",
+        "8 LOW audience": "009 exige role y aud authenticated y rechaza client_id (falla cerrada)",
+        "9 docs": "atribución de e2e:real reescrita (no atribuible a 008, causa no demostrada); intersección claims/token precisada; undeploy en gi-dev declarado no ejecutado"
+      }
+    },
+    "hardening009": {
+      "migration": "gi-core/009_verified_token_hardening.sql",
+      "results": {
+        "local": "9/9 desde cero 001..009 (undeploy --all y redeploy) y 9/9 en la actualización 008 → 009",
+        "giDev": "9/9 tras aplicar 009 (--plan mostró solo 009 pendiente)"
+      },
+      "mutationsKilled": [
+        "auth_accepts sin coalesce (falla: 200 {})",
+        "session_user_id sin SET http.timeout_msec (falla: http.timeout_msec = 1 fijado por quien llama)",
+        "caché sin tolerar solo lectura (falla: transacción de solo lectura)"
+      ],
+      "privateSchemaReachGiDev": [
+        {
+          "executableFunctions": 0,
+          "role": "anon",
+          "tablePrivileges": [],
+          "usage": false
+        },
+        {
+          "executableFunctions": 0,
+          "role": "authenticated",
+          "tablePrivileges": [],
+          "usage": false
+        },
+        {
+          "executableFunctions": 0,
+          "role": "authenticator",
+          "tablePrivileges": [],
+          "usage": false
+        },
+        {
+          "executableFunctions": 0,
+          "role": "gi_branding_api",
+          "tablePrivileges": [],
+          "usage": false
+        },
+        {
+          "executableFunctions": 0,
+          "role": "gi_branding_core_reader",
+          "tablePrivileges": [],
+          "usage": false
+        },
+        {
+          "executableFunctions": 0,
+          "role": "gi_branding_runtime",
+          "tablePrivileges": [],
+          "usage": false
+        },
+        {
+          "executableFunctions": 0,
+          "role": "service_role",
+          "tablePrivileges": [],
+          "usage": false
+        }
+      ]
+    }
   }
 }

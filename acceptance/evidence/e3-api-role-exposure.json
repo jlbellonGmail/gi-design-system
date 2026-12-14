@@ -405,5 +405,49 @@
     },
     "summary": "gi_branding_runtime: sigue en 6 relaciones de gi_branding; ejecuta las mismas tres funciones SECURITY DEFINER (dos de membresía y un trigger de eventos no invocable). gi_branding.session_user_id() no es ejecutable por gi_branding_runtime ni por authenticated: solo por gi_branding_core_reader, desde las funciones de membresía. 007 no cambia la exposición: solo restringe qué sesiones cuentan (ventana del token) y verifica el ACL completo de session_user_id() (dueño y core_reader)."
   },
-  "afterVerifiedToken": "008 en gi-dev (13/12/2026): la exposición de gi_branding_runtime no cambia (6 relaciones en gi_branding); la extensión http queda en gi_branding_private sin USAGE para la API ni runtime."
+  "afterVerifiedToken": "008 y 009 en gi-dev (13/12/2026): la exposición de gi_branding_runtime no cambia (6 relaciones en gi_branding); gi_branding_private: sin USAGE, sin privilegios de tabla y 0 funciones alcanzables para anon, authenticated, service_role, authenticator, gi_branding_api, gi_branding_runtime y gi_branding_core_reader.",
+  "privateSchema": [
+    {
+      "executableFunctions": 0,
+      "role": "anon",
+      "tablePrivileges": [],
+      "usage": false
+    },
+    {
+      "executableFunctions": 0,
+      "role": "authenticated",
+      "tablePrivileges": [],
+      "usage": false
+    },
+    {
+      "executableFunctions": 0,
+      "role": "authenticator",
+      "tablePrivileges": [],
+      "usage": false
+    },
+    {
+      "executableFunctions": 0,
+      "role": "gi_branding_api",
+      "tablePrivileges": [],
+      "usage": false
+    },
+    {
+      "executableFunctions": 0,
+      "role": "gi_branding_core_reader",
+      "tablePrivileges": [],
+      "usage": false
+    },
+    {
+      "executableFunctions": 0,
+      "role": "gi_branding_runtime",
+      "tablePrivileges": [],
+      "usage": false
+    },
+    {
+      "executableFunctions": 0,
+      "role": "service_role",
+      "tablePrivileges": [],
+      "usage": false
+    }
+  ]
 }
