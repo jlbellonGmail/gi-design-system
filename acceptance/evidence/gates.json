@@ -1,20 +1,20 @@
 {
-  "generatedAt": "2026-12-11T17:48:38.131Z",
-  "durationSeconds": 1351,
-  "commit": "1e2babb19a847cd4b72b5b9b1abec9d1013c4865",
+  "generatedAt": "2026-12-14T10:42:04.496Z",
+  "durationSeconds": 15973,
+  "commit": "03c24a212e7f6767705453b3ca20cf7c03fa5079",
   "workingTreeClean": true,
   "node": "v26.12.1",
   "platform": "win32 x64",
   "nodeTests": {
-    "total": 372,
+    "total": 378,
     "fail": 0,
     "exit": 0
   },
   "browserTests": {
     "total": 126,
-    "pass": 117,
+    "pass": 119,
     "skip": 7,
-    "fail": 2
+    "fail": 0
   },
   "gates": {
     "G01": {
@@ -58,13 +58,10 @@
       "browser": 3
     },
     "G05": {
-      "status": "FAIL",
-      "failures": [
-        "webkit: pilot consumer › [G05] preferences persist per tenant and survive reload"
-      ],
+      "status": "PASS",
       "tests": 55,
-      "pass": 54,
-      "fail": 1,
+      "pass": 55,
+      "fail": 0,
       "skip": 0,
       "node": 7,
       "browser": 48
@@ -79,15 +76,12 @@
       "browser": 39
     },
     "G07": {
-      "status": "FAIL",
-      "failures": [
-        "webkit: pilot consumer › [G07] two brands at once: independent scopes, no variable leaks between them"
-      ],
-      "tests": 40,
-      "pass": 39,
-      "fail": 1,
+      "status": "PASS",
+      "tests": 43,
+      "pass": 43,
+      "fail": 0,
       "skip": 0,
-      "node": 10,
+      "node": 13,
       "browser": 30
     },
     "G08": {
@@ -133,7 +127,7 @@
       "status": "PASS",
       "engineGzipBytes": 4635,
       "budgetGzipBytes": 8192,
-      "switchP95Ms": 38.40000009536743,
+      "switchP95Ms": 32.69999998807907,
       "budgetP95Ms": 50,
       "environment": {
         "browser": "chromium 159.0.8154.6",
@@ -165,7 +159,7 @@
         "status": "PASS",
         "files": 45
       },
-      "commit": "1e2babb19a847cd4b72b5b9b1abec9d1013c4865",
+      "commit": "03c24a212e7f6767705453b3ca20cf7c03fa5079",
       "workingTreeClean": true,
       "blockedBy": [
         "aprobación humana final pendiente (no se fabrica)"

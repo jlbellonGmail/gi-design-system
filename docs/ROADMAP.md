@@ -146,6 +146,22 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
 
 Modo que no modifica la evidencia: `node scripts/gates/isolated.mjs <comando>` ejecuta cualquier paso (por ejemplo `node scripts/gates/isolated.mjs node scripts/native/run.mjs`) con `GI_EVIDENCE_DIR` en un directorio temporal. Sirve para verificar sin cambiar la revisión que `sdd review validate` evalúa.
 
+### Candidata v0.1.0 (`release/v0.1.0`, 14/12/2026)
+
+Medido sobre `03c24a2`: `develop` `e52c51a` más las notas de la release y el disparador de CI en `release/**`. Los gates locales se corrieron con el árbol limpio, en Windows 11 con Node 26.12.1 ([gates.json](../acceptance/evidence/gates.json)). El CI Linux es el run de push 49225612690 ([ci-acceptance](../acceptance/evidence/ci-acceptance-49225612690.json)).
+
+| Gate | Local | CI Linux |
+| --- | --- | --- |
+| G01–G04, G10, G11 | PASS | — |
+| G05 | PASS (55/55) | PASS (55/55) |
+| G06 | PASS (39/41, 2 omisiones: forced colors fuera de Chromium) | PASS (39/41, las mismas) |
+| G07 | PASS (43/43) | PASS (46/46) |
+| G08 | BLOCKED: solo iOS/SwiftUI (DESIGN-13) | — |
+| G09 | PARTIAL: sin versión previa publicada (DESIGN-14) | — |
+| G12 | BLOCKED: solo por la aprobación humana; la parte técnica pasa 15/15 y el árbol estaba limpio | — |
+
+El CI tiene cinco jobs en verde y Playwright da 119 PASS, 7 omitidas, 0 fallas y 0 inestables. La candidata no incluye el PR #5 (migraciones gi-core 010–012), que espera aprobación. Si se integra, la candidata se actualiza desde `develop` y se vuelve a medir.
+
 ### Entorno de aceptación de las pruebas web (decisión humana del 12/12/2026)
 
 José Luis autorizó usar el CI Linux como entorno de aceptación de las pruebas web de este candidato (G05, G06 y G07), en lugar de exigir una corrida verde en la estación Windows con pausas de loopback. La decisión no aprueba el PR, la release, iOS ni los escenarios omitidos, y no cambia otros criterios. Detalle y alcance: spec 002, «Decisión humana sobre el entorno de las pruebas web».

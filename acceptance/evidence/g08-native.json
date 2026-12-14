@@ -1,6 +1,6 @@
 {
   "gate": "G08",
-  "generatedAt": "2026-12-11",
+  "generatedAt": "2026-12-14",
   "oracle": "resolved DTCG values + unit rules of contracts/capabilities.json, reimplemented (independent of the emitter code, not of the unit rules or of @gi/dtcg color conversion)",
   "tolerance": {
     "color": "exact ARGB8888",
