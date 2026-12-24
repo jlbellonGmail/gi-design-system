@@ -1,5 +1,10 @@
 # Changelog
 
+## Sin publicar
+
+- **GI Shell web (DESIGN-04):** `@gi/shell` (contratos de módulos, rutas y extensiones), portal `apps/shell` con sesión en servidor, selector de tenant, marca, idioma y accesibilidad, y el módulo de Países. Detalle en [DESIGN-04](docs/design/DESIGN-04.md).
+- La preparación de fuentes de los bundles web pasa a `scripts/web/fonts.mjs`; G11 y el CI incluyen el Shell.
+
 ## v0.1.0 — 24/12/2026 (solo desarrollo)
 
 Primera versión con tag del GI Design System, aprobada por José Luis exclusivamente para desarrollo (no para producción): cierre web de DESIGN-03 (E0–E4). El estado de cada etapa, los gates y los pendientes están en [docs/ROADMAP.md](docs/ROADMAP.md); esta nota no los repite.

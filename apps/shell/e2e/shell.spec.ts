@@ -1,0 +1,260 @@
+// GI Shell in real browsers, with example users, tenants and reference data (fixtures).
+import AxeBuilder from '@axe-core/playwright';
+import { expect as baseExpect, test, type Page } from '@playwright/test';
+
+// Same margins as the other browser suites (no retries).
+const expect = baseExpect.configure({ timeout: 15_000 });
+test.describe.configure({ timeout: 90_000 });
+test.use({ baseURL: 'http://127.0.0.1:4175', locale: 'es-AR', colorScheme: 'light' });
+
+// The password the Playwright web server gives its fictitious users; it opens nothing else.
+const PASSWORD = 'e2e-fixture-only';
+const rows = (page: Page) => page.locator('#c-body tr');
+const theme = (page: Page) => page.locator('#app');
+
+async function signIn(page: Page, path = '/', email = 'admin@gi.example') {
+  await page.goto(path);
+  await page.getByLabel('Correo').fill(email);
+  await page.getByLabel('Contraseña').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await expect(page.locator('#sign-out')).toBeVisible();
+}
+async function openPrefs(page: Page) { if (!(await page.locator('#prefs-form').isVisible())) await page.locator('#prefs summary').click(); }
+async function prefer(page: Page, id: string, value: string) { await openPrefs(page); await page.locator(`#pref-${id}`).selectOption(value); }
+
+test('sign in, home with shortcuts, tenant brand and sign out', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Correo').fill('admin@gi.example');
+  await page.getByLabel('Contraseña').fill('wrong');
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await expect(page.getByRole('alert')).toContainText('No se pudo iniciar sesión');
+  await signIn(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible();
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'fixture-teal');
+  await expect(page.locator('#brand-status')).toContainText('revisión publicada 1');
+  await expect(page.locator('#examples')).toContainText('de ejemplo');
+  // The session is a cookie the page cannot read, and nothing about it is stored.
+  expect(await page.evaluate(() => document.cookie)).toBe('');
+  expect(await page.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))).not.toContain('@');
+  await page.getByRole('link', { name: 'Todos los países' }).click();
+  await expect(rows(page)).toHaveCount(7);
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'gi');
+  await expect(rows(page)).toHaveCount(0);
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+  await expect(rows(page)).toHaveCount(0);
+});
+
+test('a protected route opened directly asks to sign in and then returns to it', async ({ page }) => {
+  await page.goto('/m/countries?status=all');
+  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+  await expect(page.locator('#c-table')).toHaveCount(0);
+  expect((await page.request.get('/api/modules/countries/v1/countries')).status()).toBe(401);
+  await signIn(page, '/m/countries?status=all');
+  await expect(page).toHaveURL(/\/m\/countries\?status=all$/);
+  await expect(rows(page)).toHaveCount(7);
+});
+
+test('Countries: search, filters, read only, language kept after reload', async ({ page }) => {
+  await signIn(page, '/m/countries');
+  await expect(rows(page)).toHaveCount(6);
+  await page.getByLabel('Buscar').fill('peru');
+  await expect(rows(page)).toHaveCount(1);
+  await expect(page).toHaveURL(/q=peru/);
+  await page.getByLabel('Buscar').fill('');
+  await page.getByLabel('Región', { exact: true }).selectOption({ label: 'Europa' });
+  await expect(rows(page)).toHaveCount(2);
+  await page.getByRole('button', { name: 'Limpiar filtros' }).click();
+  await expect(rows(page)).toHaveCount(6);
+  await expect(page.locator('#view').getByRole('button')).toHaveText(['Limpiar filtros']);
+  await prefer(page, 'locale', 'en');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByRole('heading', { level: 1, name: 'Countries' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Federative Republic of Brazil' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Countries' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+});
+
+test('changing tenant leaves nothing of the previous one and applies the new brand', async ({ page }) => {
+  await signIn(page, '/m/countries');
+  await expect(rows(page)).toHaveCount(6);
+  const oldContext = (await (await page.request.get('/api/shell/context')).json()).contextId;
+  const teal = await page.locator('#c-retry').evaluate((e) => getComputedStyle(e).backgroundColor);
+  // Hold the change on the wire: the page must already be empty of the previous tenant.
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/api/shell/tenant', async (route) => { await held; await route.continue(); });
+  await page.getByLabel('Organización').selectOption('fixture-sun');
+  await expect(rows(page)).toHaveCount(0);
+  await expect(page.locator('#brand-name')).toHaveText('GI');
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'gi');
+  release();
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'fixture-sun');
+  await expect(page.locator('#brand-name')).toHaveText('Sun (ejemplo)');
+  await expect(rows(page)).toHaveCount(6);
+  expect(await page.locator('#c-retry').evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe(teal);
+  const stale = await page.request.get('/api/modules/countries/v1/countries', { headers: { 'x-gi-context': oldContext } });
+  expect(stale.status()).toBe(409);
+  expect((await page.request.get('/api/shell/themes/fixture-teal/active')).status()).toBe(403);
+});
+
+test('a tenant without modules: no navigation to them, direct route refused', async ({ page }) => {
+  await signIn(page, '/m/countries');
+  await expect(rows(page)).toHaveCount(6);
+  await page.getByLabel('Organización').selectOption('fixture-empty');
+  await expect(page.getByRole('heading', { name: 'Módulo no disponible' })).toBeVisible();
+  await expect(page.locator('#c-table')).toHaveCount(0);
+  await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Inicio']);
+  await expect(page.locator('#brand-status')).toContainText('no tiene una marca publicada');
+  await page.getByRole('navigation').getByRole('link', { name: 'Inicio' }).click();
+  await expect(page.getByRole('heading', { name: 'No hay módulos disponibles' })).toBeVisible();
+  await page.goto('/nothing/here');
+  await expect(page.getByRole('heading', { name: 'Página no encontrada' })).toBeVisible();
+});
+
+test('an ended session clears the data and says it expired; another tab follows a sign-out', async ({ page, context }) => {
+  await signIn(page, '/m/countries');
+  await expect(rows(page)).toHaveCount(6);
+  await context.clearCookies();
+  await page.getByLabel('Estado').selectOption('all');
+  await expect(page.getByRole('alert')).toContainText('Tu sesión venció');
+  await expect(page.locator('#c-table')).toHaveCount(0);
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'gi');
+
+  await signIn(page, '/m/countries');
+  const other = await context.newPage();
+  await other.goto('/');
+  await other.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+  await expect(rows(page)).toHaveCount(0);
+});
+
+test('a module still loading neither delays the tenant brand nor overrides a newer one', async ({ page }) => {
+  await signIn(page);
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/assets/countries-*.js', async (route) => { await held; await route.continue(); });
+  await page.getByRole('navigation').getByRole('link', { name: 'Países' }).click();
+  await expect(page.locator('#view')).toContainText('Cargando');
+  // Two changes while the module code is on the wire: each brand applies without waiting for it.
+  await page.getByLabel('Organización').selectOption('fixture-sun');
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'fixture-sun');
+  await page.getByLabel('Organización').selectOption('fixture-teal');
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'fixture-teal');
+  release();
+  await expect(rows(page)).toHaveCount(6);
+  // What must not happen has no event to wait for: give a late brand change the time to show.
+  await page.waitForTimeout(1500);
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'fixture-teal');
+});
+
+test('failing services: the Shell stays usable and shows no partial data', async ({ page }) => {
+  await signIn(page);
+  // Reference down.
+  await page.route('**/api/modules/countries/**', (r) => r.fulfill({ status: 502, contentType: 'application/json', body: '{}' }));
+  await page.getByRole('navigation').getByRole('link', { name: 'Países' }).click();
+  await expect(page.getByRole('alert')).toContainText('No se pudo consultar el catálogo');
+  await expect(rows(page)).toHaveCount(0);
+  await page.unroute('**/api/modules/countries/**');
+  await page.getByRole('button', { name: 'Reintentar' }).click();
+  await expect(rows(page)).toHaveCount(6);
+  // Theme service down: GI theme, and it says so.
+  await page.route('**/api/shell/themes/**', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
+  await page.getByLabel('Organización').selectOption('fixture-sun');
+  await expect(page.locator('#brand-status')).toContainText('No se pudo cargar la marca');
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'gi');
+  await expect(rows(page)).toHaveCount(6);
+});
+
+test('a module that cannot load does not stop the Shell', async ({ page }) => {
+  await page.route('**/assets/countries-*.js', (r) => r.abort());
+  await signIn(page, '/m/countries');
+  await expect(page.getByRole('heading', { name: 'No se pudo cargar el módulo' })).toBeVisible();
+  await page.getByRole('navigation').getByRole('link', { name: 'Inicio' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+});
+
+test('the session check failing shows an error with retry, without data', async ({ page }) => {
+  await signIn(page);
+  await page.route('**/api/shell/context', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'El portal no responde' })).toBeVisible();
+  await page.unroute('**/api/shell/context');
+  await page.getByRole('button', { name: 'Reintentar' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible();
+});
+
+test('keyboard: skip link, visible focus, navigation and preferences', async ({ page, browserName }) => {
+  await signIn(page);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible();
+  // WebKit tabs through links only with Alt, as Safari does.
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  const skip = page.getByRole('link', { name: 'Saltar al contenido' });
+  // Playwright's WebKit on Windows never tabs to links (also on a plain HTML page): there the link is focused by
+  // script after a key press; every other engine and platform must reach it with the key.
+  const noLinkTabbing = browserName === 'webkit' && process.platform === 'win32';
+  if (noLinkTabbing) test.info().annotations.push({ type: 'note', description: 'WebKit on Windows: links focused by script, not by Tab' });
+  await page.keyboard.press(tab);
+  if (noLinkTabbing) await skip.focus();
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  expect(await skip.evaluate((e) => getComputedStyle(e).outlineStyle)).not.toBe('none');
+  await page.getByRole('navigation').getByRole('link', { name: 'Países' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Países' })).toBeFocused();
+  await page.locator('#prefs summary').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#prefs-form')).toBeVisible();
+  await page.keyboard.press(tab);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#prefs-form')).toBeHidden();
+  await expect(page.locator('#prefs summary')).toBeFocused();
+});
+
+for (const scheme of ['light', 'dark'] as const) {
+  for (const contrast of ['standard', 'high'] as const) {
+    test(`accessibility WCAG 2.2 AA: ${scheme}, ${contrast} contrast`, async ({ page }) => {
+      const scan = async () => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+      // Colors must be final when they are measured.
+      await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: scheme });
+      await page.goto('/');
+      await prefer(page, 'scheme', scheme);
+      await prefer(page, 'contrast', contrast);
+      await page.locator('#prefs summary').click();
+      await expect(theme(page)).toHaveAttribute('data-gi-scheme', scheme);
+      await expect(theme(page)).toHaveAttribute('data-gi-contrast', contrast);
+      expect(await scan(), 'login').toEqual([]);
+      await signIn(page);
+      await expect(theme(page)).toHaveAttribute('data-gi-theme', 'fixture-teal');
+      expect(await scan(), 'home').toEqual([]);
+      await page.getByRole('navigation').getByRole('link', { name: 'Países' }).click();
+      await expect(rows(page)).toHaveCount(6);
+      expect(await scan(), 'countries').toEqual([]);
+      await openPrefs(page);
+      expect(await scan(), 'preferences').toEqual([]);
+    });
+  }
+}
+
+test('small screen: reflow at 320 px without horizontal page scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+  expect(await overflow(), 'login').toBeLessThanOrEqual(0);
+  await signIn(page);
+  expect(await overflow(), 'home').toBeLessThanOrEqual(0);
+  await page.getByRole('navigation').getByRole('link', { name: 'Países' }).click();
+  await expect(rows(page)).toHaveCount(6);
+  expect(await overflow(), 'countries').toBeLessThanOrEqual(0);
+  await openPrefs(page);
+  const box = (await page.locator('#prefs-form').boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+});

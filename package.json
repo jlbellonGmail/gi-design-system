@@ -13,12 +13,13 @@
     "packages/tokens",
     "packages/theme-engine",
     "packages/branding",
-    "packages/components"
+    "packages/components",
+    "packages/shell"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
     "test": "npm run build && node --conditions=gi-source --test \"packages/*/test/*.test.ts\" \"apps/*/test/*.test.mjs\" \"scripts/gates/test/*.test.mjs\"",
-    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p apps/pilot",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p apps/pilot && tsc -p apps/shell",
     "gate:g01": "node scripts/conformance/run.mjs",
     "validate:design": "node scripts/validate-design.mjs",
     "test:e2e": "playwright test",
@@ -37,7 +38,12 @@
     "demo:countries": "node scripts/demo/countries.mjs start",
     "demo:countries:stop": "node scripts/demo/countries.mjs stop",
     "demo:countries:status": "node scripts/demo/countries.mjs status",
-    "palette:gi": "node --conditions=gi-source scripts/palette/gi-palette.mjs"
+    "palette:gi": "node --conditions=gi-source scripts/palette/gi-palette.mjs",
+    "build:shell": "node apps/shell/scripts/build.mjs",
+    "vendor:countries": "node apps/shell/scripts/vendor-countries.mjs",
+    "demo:shell": "npm run build && npm run build:shell && node scripts/demo/shell.mjs start",
+    "demo:shell:stop": "node scripts/demo/shell.mjs stop",
+    "demo:shell:status": "node scripts/demo/shell.mjs status"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

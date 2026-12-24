@@ -1,0 +1,14 @@
+{
+  "repository": "jlbellonGmail/gi-common-reference",
+  "commit": "ebdfd1916156765f3d0448532e985063817e0862",
+  "path": "web/src",
+  "note": "Copia sin cambios de los módulos de dominio de la pantalla de Países. No editar aquí: actualizar con npm run vendor:countries.",
+  "files": {
+    "countries/contract.ts": "27293da2f0a9754eaf10137bd4afebe940ba9b5ae59e7374497cff02169a1456",
+    "countries/source.ts": "adcf0b20cb53a7de63cdb4dfae561be8c9b11ebd6bb4bf1dd00e831200713b4a",
+    "countries/columns.ts": "259b8deb9595b795895ae5edee5f1c520a5b32198f16a9fe2b0a5cf652b4eff2",
+    "countries/search.ts": "ccdb00193237d68c29dd8e29d9041792276b4213dc2a94447c0812087349d9c8",
+    "countries/table.ts": "b69d1046cf6d918560310fcae978fee3ef5302dbf53ac60f59e21aa42e649d5d",
+    "i18n.ts": "b8b5f39884bcdb1b5694436130ff732a4de92853fa8e91ea5d139eefec0b20ff"
+  }
+}

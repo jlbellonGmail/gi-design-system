@@ -36,6 +36,8 @@ El estado de cada etapa está en [docs/ROADMAP.md](docs/ROADMAP.md). No hay paqu
 | `packages/branding` | Borrador, preview, publicación, rollback y auditoría por tenant (Postgres con RLS). |
 | `packages/components` | Botón, campo, tabla y diálogo de referencia. |
 | `apps/pilot` | Consumidor piloto sobre los paquetes empaquetados con `npm pack`. |
+| `packages/shell` | Contratos del GI Shell: módulos, rutas, navegación y extensiones ([DESIGN-04](docs/design/DESIGN-04.md)). |
+| `apps/shell` | GI Shell web: portal con sesión, tenants, marca y el módulo de Países. |
 | `scripts/gates`, `scripts/native`, `scripts/conformance` | Gates G01–G12 ejecutables. |
 
 Requisitos: Node 26.12.1 y npm. Para G08: JDK 17 y, en Windows, WSL Ubuntu (ver `scripts/native/setup-swift-linux.sh`).
@@ -44,13 +46,24 @@ Requisitos: Node 26.12.1 y npm. Para G08: JDK 17 y, en Windows, WSL Ubuntu (ver 
 npm ci
 npm test                      # build + pruebas Node
 npm run build:pilot           # empaqueta e instala los paquetes en el piloto
+npm run build:shell           # empaqueta e instala los paquetes en el GI Shell
 npx playwright install chromium firefox webkit
-npx playwright test           # Theme Engine y piloto en tres navegadores
+npx playwright test           # Theme Engine, piloto y Shell en tres navegadores
 node scripts/native/run.mjs   # G08 Kotlin y Swift
 node scripts/gates/run.mjs    # G01–G12 con evidencia en acceptance/evidence/
 ```
 
 Demo: `npm run demo` y abrir http://127.0.0.1:4173/pilot/. La administración de marca está en `/pilot/branding.html` y usa una API de desarrollo con Postgres en proceso (PGlite) y una sesión simulada.
+
+GI Shell (requiere `npm ci`):
+
+```
+npm run demo:shell          # construye, inicia en segundo plano: http://127.0.0.1:4200/
+npm run demo:shell:status
+npm run demo:shell:stop     # detiene solo lo que inició
+```
+
+Por defecto usa usuarios, tenants y países de ejemplo, sin Docker ni red; el comando imprime dónde quedan el usuario y la contraseña de ejemplo. Con datos reales: `npm run demo:shell -- --reference real` (Docker y los checkouts hermanos de Reference) y `-- --identity branding` (stack Supabase local con `npx supabase start`, `npm run gi-core:deploy -- --target local` y `node scripts/gi-core/test-tenants.mjs --target local`; `--target gi-dev` solo si se nombra). Fuentes y límites: [DESIGN-04](docs/design/DESIGN-04.md).
 
 Demo conjunta de DESIGN-03 (pantalla de Países de GI-COMMON-REFERENCE con el catálogo real y la marca publicada en Supabase gi-dev):
 

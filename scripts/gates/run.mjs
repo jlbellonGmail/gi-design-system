@@ -40,6 +40,7 @@ const nodeTests = readFileSync(jsonl, 'utf8').trim().split('\n').filter(Boolean)
 // 2. Conformance (G01), API diff (G09), licenses (G11).
 const g01 = step('G01 DTCG conformance', process.execPath, ['scripts/conformance/run.mjs']);
 const pilot = step('pilot build (installed packages)', process.execPath, ['apps/pilot/scripts/build.mjs']);
+const shell = step('shell build (installed packages)', process.execPath, ['apps/shell/scripts/build.mjs']);
 const apiDiff = step('G09 API diff', process.execPath, ['scripts/gates/api-diff.mjs']);
 const lic = step('G11 licenses', process.execPath, ['scripts/gates/licenses.mjs']);
 
@@ -47,7 +48,7 @@ const lic = step('G11 licenses', process.execPath, ['scripts/gates/licenses.mjs'
 let e2eTests = [];
 let e2eRan = false;
 let e2eProblem;
-if (!flag('--skip-e2e') && pilot.status === 0) {
+if (!flag('--skip-e2e') && pilot.status === 0 && shell.status === 0) {
   const pwRun = step('playwright (chromium, firefox, webkit)', 'npx', ['playwright', 'test']);
   const pw = json(join(ev, 'playwright-results.json'));
   if (!pw) e2eProblem = `Playwright produced no results (exit ${pwRun.status})`;

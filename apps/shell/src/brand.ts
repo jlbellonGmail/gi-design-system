@@ -1,0 +1,74 @@
+// White label: the active tenant's published revision through the installed @gi/theme-engine (every artifact is
+// verified against the manifest); the GI theme of @gi/tokens when there is none. One engine per tenant: changing it
+// disposes the engine, so no stylesheet, logo or cached revision of the previous tenant stays in the page.
+import { createThemeEngine, loadAsset, readSystem, watchSystem, type ThemeEngine, type ThemeManifestV1, type UserPreferences } from '@gi/theme-engine';
+
+export type BrandState = { kind: 'gi' } | { kind: 'tenant'; revision: number } | { kind: 'no-revision' } | { kind: 'unavailable' };
+
+const giBase = (m: ThemeManifestV1) => `/themes/gi/r${m.brandRevision}/`;
+const tenantBase = (m: ThemeManifestV1) => `/api/shell/themes/${m.tenantId}/r${m.brandRevision}/`;
+
+export async function createBrand(scope: HTMLElement, logo: HTMLImageElement, initial: UserPreferences) {
+  const res = await fetch('/themes/gi/manifest.json');
+  if (!res.ok) throw new Error(`GI theme manifest: HTTP ${res.status}`);
+  const gi = (await res.json()) as ThemeManifestV1;
+  let prefs = initial;
+  let engine: ThemeEngine | undefined;
+  let stop = () => {};
+  let logoUrl: string | undefined;
+  let generation = 0;
+
+  const watch = () => { stop(); stop = watchSystem(window, prefs, (s) => { void engine?.setPreferences(prefs, s); }); };
+  const clearLogo = () => {
+    if (logoUrl) URL.revokeObjectURL(logoUrl);
+    logoUrl = undefined;
+    logo.hidden = true;
+    logo.removeAttribute('src');
+    logo.alt = '';
+  };
+  const create = (tenant: string) => {
+    engine?.dispose();
+    engine = createThemeEngine({
+      scope, authorize: (t) => t === 'gi' || t === tenant, artifactBase: (m) => (m.tenantId === 'gi' ? giBase(m) : tenantBase(m)),
+      fallback: gi, preferences: prefs, system: readSystem(window),
+    });
+    watch();
+    return engine;
+  };
+
+  /** Back to the GI theme with nothing of any tenant. */
+  async function reset() {
+    generation++;
+    clearLogo();
+    await create('gi').load(gi).catch(() => undefined);
+  }
+
+  async function apply(tenantId: string): Promise<BrandState> {
+    const mine = ++generation;
+    clearLogo();
+    const current = create(tenantId);
+    const fallback = async (state: BrandState) => { if (mine === generation) await current.load(gi).catch(() => undefined); return state; };
+    const r = await fetch(`/api/shell/themes/${tenantId}/active`, { headers: { accept: 'application/json' } }).catch(() => undefined);
+    if (r?.status === 404) return fallback({ kind: 'no-revision' });
+    const manifest = r?.ok ? ((await r.json().catch(() => undefined)) as ThemeManifestV1 | undefined) : undefined;
+    if (mine !== generation) return { kind: 'gi' };
+    if (manifest?.tenantId !== tenantId) return fallback({ kind: 'unavailable' });
+    try { await current.load(manifest); } catch { return fallback({ kind: 'unavailable' }); }
+    if (current.manifest?.tenantId !== tenantId) return fallback({ kind: 'unavailable' });
+    // The logo is re-hashed against the manifest before it is shown; a mismatch shows none.
+    const asset = await loadAsset(manifest, 'logo/light', tenantBase(manifest)).catch(() => undefined);
+    if (asset && mine === generation) { logoUrl = asset.url; logo.src = asset.url; logo.alt = asset.alt ?? ''; logo.hidden = false; }
+    else if (asset) URL.revokeObjectURL(asset.url);
+    return { kind: 'tenant', revision: manifest.brandRevision };
+  }
+
+  async function setPreferences(next: UserPreferences) {
+    prefs = next;
+    watch();
+    await engine?.setPreferences(prefs, readSystem(window)).catch(() => undefined);
+  }
+
+  await reset();
+  return { apply, reset, setPreferences };
+}
+export type Brand = Awaited<ReturnType<typeof createBrand>>;

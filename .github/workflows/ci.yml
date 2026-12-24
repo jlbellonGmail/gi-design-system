@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
       - run: npm ci
-      - run: npm run build && npm run build:pilot   # tipos de dist/ y dependencias del piloto
+      - run: npm run build && npm run build:pilot && npm run build:shell   # tipos de dist/ y dependencias del piloto y del Shell
       - run: npm run typecheck
       - run: npm test
       - name: G01 conformidad DTCG 2025.10
@@ -38,7 +38,7 @@ jobs:
         with: { name: evidence-node, path: acceptance/evidence/, retention-days: 14 }
 
   browsers:
-    name: Theme Engine y piloto (Chromium, Firefox, WebKit)
+    name: Theme Engine, piloto y Shell (Chromium, Firefox, WebKit)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
       - run: npm ci
-      - run: npm run build && npm run build:pilot
+      - run: npm run build && npm run build:pilot && npm run build:shell
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npx playwright test
       - uses: actions/upload-artifact@v4
