@@ -12,6 +12,7 @@ Primera versión con tag del GI Design System: cierre web de DESIGN-03 (E0–E4)
   - Identidad tomada solo de un token que Auth verificó (008, 009).
   - Actor de cada escritura atado a esa identidad (010–012) y logos atados a su tenant.
   - Rol de la API acotado a `gi_branding`.
+  - Logos SVG validados con un parser XML estricto y listas blancas (`saxes`, ISC); uso admitido solo como imagen, no incrustados en línea.
   - La API de branding es un **servicio de desarrollo** (`x-gi-service: gi-branding-api; stage=development`) hasta DESIGN-04 a 06.
 - **Primer consumidor (E4).** La pantalla de Países de GI-COMMON-REFERENCE consume los tarballs empaquetados (`pack:consumer`). Sobre `d2cf6f6` se comprobó que son idénticos byte a byte al vendor integrado en el consumidor (`acceptance/evidence/design-03-integration.json`). Las fuentes de esos paquetes no cambiaron desde entonces hasta la candidata: el `git diff` está vacío.
 - **Adaptadores nativos (E5, parcial).** Kotlin/Compose y Swift en Linux. iOS/SwiftUI necesita un Mac (DESIGN-13).
@@ -29,4 +30,4 @@ Merge commits en `develop`:
 - PR #3 (`6dc222d`, incluye PR #2);
 - PR #4 (`e52c51a`);
 - PR #5 (`27a3194`, riesgo residual de E3).
-- Pendiente de aprobación: PR #7 (una revisión escrita por SQL sin pasar el contraste no se sirve).
+- PR #7 (`d119dea`, una revisión escrita por SQL sin pasar el contraste no se sirve), traído a la candidata con el PR #8 (`579e7bf`).

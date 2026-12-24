@@ -29,7 +29,7 @@ Restricciones del mandato:
 ### E3 — branding
 - RF-7. THE SYSTEM SHALL ofrecer borrador, vista previa sin publicar, publicación atómica de revisiones inmutables, rollback por puntero y auditoría append-only (G12 técnico).
 - RF-8. WHILE el backend sea Supabase, THE SYSTEM SHALL autenticar con sesiones reales de Supabase Auth verificadas por Auth en cada solicitud, y la base SHALL decidir el acceso por tenant de sesión y membresía del usuario aunque el servicio reciba un actor falsificado.
-- RF-9. THE SYSTEM SHALL aceptar logos por tenant solo como SVG o PNG inertes de hasta 256 KiB, direccionados por sha256, legibles y utilizables únicamente por su tenant; en Supabase SHALL guardarse en un bucket privado con políticas por membresía.
+- RF-9. THE SYSTEM SHALL aceptar logos por tenant solo como SVG o PNG de hasta 256 KiB, validados con un parser XML estricto y listas blancas (el SVG es inerte únicamente como imagen: su incrustación en línea no está admitida), direccionados por sha256, legibles y utilizables únicamente por su tenant; en Supabase SHALL guardarse en un bucket privado con políticas por membresía.
 - RF-10. WHEN un consumidor carga un logo publicado, THE SYSTEM SHALL re-calcular su sha256 contra el manifiesto antes de mostrarlo y servirlo con su tipo, `nosniff` y una CSP que lo aísle.
 
 ### E4 — consumidor piloto
