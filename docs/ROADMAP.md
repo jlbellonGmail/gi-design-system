@@ -161,21 +161,24 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
 
 Modo que no modifica la evidencia: `node scripts/gates/isolated.mjs <comando>` ejecuta cualquier paso (por ejemplo `node scripts/gates/isolated.mjs node scripts/native/run.mjs`) con `GI_EVIDENCE_DIR` en un directorio temporal. Sirve para verificar sin cambiar la revisión que `sdd review validate` evalúa.
 
-### Candidata v0.1.0 (`release/v0.1.0`, 14/12/2026)
+### Candidata v0.1.0 (`release/v0.1.0`, actualizada el 24/12/2026)
 
-Medido sobre `7a5216f`: `develop` `27a3194` (con el PR #5: gi-core 010–012) más las notas de la release y el disparador de CI en `release/**`. Los gates locales se corrieron con el árbol limpio, en Windows 11 con Node 26.12.1 ([gates.json](../acceptance/evidence/gates.json)). El CI Linux es el run de push 49277473855, que pasó en el intento 2 ([ci-acceptance](../acceptance/evidence/ci-acceptance-49277473855.json)). En el intento 1, el job de adaptadores se canceló al vencer sus 30 minutos mientras instalaba y verificaba la toolchain de Swift ([job](https://github.com/jlbellonGmail/gi-design-system/actions/runs/49277473855/job/151611297753)); los demás jobs estaban en verde. Es una inestabilidad conocida de esa instalación y `ci.yml` no la corrige. La cabeza `12019aa` pasó al primer intento (run 49285457813).
+Mediciones locales sobre `4b5e042` (árbol limpio; Windows 11, Node 26.12.1; [gates.json](../acceptance/evidence/gates.json)): ese commit agrega el validador SVG con `saxes` y los registros documentales a la cabeza `b504259`, que ya incluía el PR #7. Reemplazan las de `7a5216f`, anteriores al PR #7. Se repitió la corrida completa porque el código cambió en `@gi/branding`; de la evidencia de CI se reutilizan solo los runs de commits cuyo código es el vigente (ver abajo).
 
-| Gate | Local | CI Linux |
+- **Toolchains locales (G08).** La primera corrida dio G08 FAIL: el cache local de toolchains estaba incompleto (`kotlinc/bin` y `lib` vacíos, `jvm.cfg` ausente en el JDK y Gradle sin `lib`). Se restauraron desde sus releases oficiales con el sha256 publicado (Kotlin 2.4.21, Temurin 21.0.13.1+2, Gradle 8.11.1); la causa de la pérdida no está identificada. Con eso, G08 repite Kotlin, Swift, control negativo, classpath Android y Compose en el emulador (3 pruebas instrumentadas) en PASS, y queda **BLOCKED solo por iOS/SwiftUI**.
+- **Navegadores locales.** La primera corrida de `4b5e042` falló en una prueba de G06 por timeout (forced colors, Chromium); la segunda, en tres pruebas por timeout (Firefox y WebKit) y distintas de la primera. Las tres de la segunda pasan en los tres navegadores al correrlas solas (12/12). No se corrió una sonda de control durante esas ventanas: la causa ambiental (pausas del loopback de Windows, ver «Pendientes reales») es consistente con lo ya medido, pero **no está demostrada para estas corridas**. `gates.json` conserva la corrida con fallas: G06 38/41 y G07 45/47 locales son FAIL registrados; la aceptación de G05–G07 es la del CI Linux, por decisión humana del 12/12/2026.
+
+| Gate | Local (`4b5e042`) | CI Linux |
 | --- | --- | --- |
-| G01–G04, G10, G11 | PASS | — |
-| G05 | PASS (55/55) | PASS (55/55) |
-| G06 | PASS (39/41, 2 omisiones: forced colors fuera de Chromium) | PASS (39/41, las mismas) |
-| G07 | PASS (43/43) | PASS (46/46) |
+| G01–G04, G10 (41,9 ms de p95, presupuesto 50), G11 | PASS | — |
+| G05 | PASS (55/55) | ver «CI de la candidata» |
+| G06 | **FAIL 38/41**: 1 timeout; 2 omisiones de forced colors fuera de Chromium | ver «CI de la candidata» |
+| G07 | **FAIL 45/47**: 2 timeouts (47 pruebas: 4 nuevas del validador de logos) | ver «CI de la candidata» |
 | G08 | **BLOCKED: falta iOS/SwiftUI en un Mac** (DESIGN-13). Kotlin, Compose y Swift en Linux pasan. | — |
 | G09 | **PARTIAL: no hay versión previa publicada para comparar** (DESIGN-14). Esta release será esa base. | — |
-| G12 | BLOCKED: solo por la aprobación humana; la parte técnica pasa 15/15 y el árbol estaba limpio | — |
+| G12 | BLOCKED: solo por la aprobación humana; la parte técnica pasa 19/19 y el árbol estaba limpio | — |
 
-El CI tiene cinco jobs en verde y Playwright da 119 PASS, 7 omitidas, 0 fallas y 0 inestables.
+**CI de la candidata:** pendiente de registrar sobre el commit final (se completa tras el run de push).
 
 Fuera de este repositorio sigue pendiente **el control `product` de AI-NATIVE en GI-COMMON-REFERENCE, que sigue en FAIL**. Depende de ai-native#200, que espera a #190 (v4.1.0). La release no lo declara cumplido.
 
