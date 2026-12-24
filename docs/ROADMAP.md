@@ -250,6 +250,7 @@ Dos corridas anteriores sobre el mismo commit, con más carga (stack Supabase y 
 | AI-NATIVE v4.1.0 | — | Solo como release estable verificada. |
 | Release con tag desde `main` | G12 | Aprobación humana. Candidata: `release/v0.1.0` (PR #6, en borrador, sin fusionar); `main` solo recibe la versión liberada. |
 | Revisión independiente formal de la candidata | G12 | Reviewer 64b6c6c9 sobre `b504259`: CHANGES_REQUESTED (cuatro hallazgos), registrado como revisión `self` porque esa corrida no tuvo recibo de runtime. Hallazgos 1 (PR #7 documentado como pendiente), 2 (mediciones locales sobre `7a5216f`) y 3 (validador SVG) atendidos en este PR; el 4 (las revisiones de seguridad de 008–012, #5 y #7 no son formales) lo cubre la nueva revisión formal. Estado de la nueva revisión: ver `reviews.jsonl`. |
+| Aceptación del riesgo residual de E3 | Decisión humana | Pendiente, sin respuesta registrada: los cinco puntos de «Riesgo residual tras 010–012» (contraseña de la API, costo de llamadas a Auth, redirecciones de pgsql-http, falla cerrada sin Auth, cookie sin `Secure`) para la etapa de desarrollo y `gi-dev`. Ningún agente la acepta por José Luis. |
 | Control `product` de AI-NATIVE en GI-COMMON-REFERENCE | Externo | FAIL. Depende de ai-native#200, que espera a #190 (decisiones 9 y 10). |
 
 ## Cierre activo de DESIGN-03
