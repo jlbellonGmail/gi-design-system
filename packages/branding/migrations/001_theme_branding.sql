@@ -2,7 +2,7 @@
 -- Tenant isolation is enforced by Postgres row level security on every table (FORCE: applies to the owner too).
 -- The application connects as a non-privileged role and sets app.tenant_id per transaction from the authorized
 -- session (set_config(..., true) = transaction-local). On Supabase, replace current_setting('app.tenant_id') by the
--- tenant claim of auth.jwt(); that variant is pending integration with the real backend.
+-- tenant claim of auth.jwt(); the Supabase variants are in migrations/supabase (Auth, Storage) and migrations/gi-core (GI core).
 
 create table theme_draft (
   id           uuid primary key,

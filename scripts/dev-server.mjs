@@ -31,7 +31,9 @@ function resolveFile(urlPath) {
   for (const [prefix, dir] of Object.entries(MOUNTS)) {
     if (!urlPath.startsWith(prefix)) continue;
     const base = join(root, dir);
-    const file = normalize(join(base, decodeURIComponent(urlPath.slice(prefix.length))));
+    let rel;
+    try { rel = decodeURIComponent(urlPath.slice(prefix.length)); } catch { return null; } // malformed %-escape: not a file (404), not a 500
+    const file = normalize(join(base, rel));
     if (!file.startsWith(base.endsWith(sep) ? base : base + sep)) return null;
     if (existsSync(file) && statSync(file).isDirectory()) return existsSync(join(file, 'index.html')) ? join(file, 'index.html') : null;
     return existsSync(file) ? file : null;
