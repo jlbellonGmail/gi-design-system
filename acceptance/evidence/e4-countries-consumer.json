@@ -1,0 +1,91 @@
+{
+  "schema": "gi-evidence/v1",
+  "stage": "E4",
+  "title": "Primer consumidor real: pantalla de Países de GI-COMMON-REFERENCE",
+  "executedAt": "2026-12-12",
+  "environment": "Windows 11, Node 26.12.1, Playwright 1.65.2 (Chromium, Firefox 1572, WebKit)",
+  "consumer": {
+    "repository": "jlbellonGmail/gi-common-reference",
+    "branch": "feature/008-countries-web",
+    "commit": "27bb986",
+    "spec": "specs/008-countries-web"
+  },
+  "designSystemArtifact": {
+    "packages": {
+      "@gi/tokens": "0.1.0",
+      "@gi/theme-engine": "0.1.0",
+      "@gi/components": "0.1.0"
+    },
+    "packedFrom": "97e354320210 (árbol limpio)",
+    "sha256": {
+      "gi-components-0.1.0.tgz": "f0cd279de9b319de3ee093db8338bed321d6dedd97c473c5478e80a812b5eb01",
+      "gi-theme-engine-0.1.0.tgz": "413b0effe2627b7235afc799232fa44d324788a5e164015721a3b87d6881606f",
+      "gi-tokens-0.1.0.tgz": "ddbeb220f179c1501f5066df858c99a115c0b307d322e43ed1d48039a153b32d"
+    },
+    "tool": "npm run pack:consumer"
+  },
+  "results": [
+    {
+      "check": "npm test (contrato OpenAPI, fuente, búsqueda, proxy, artefacto)",
+      "data": "SIMULADO + contratos reales",
+      "result": "PASS",
+      "tests": 27,
+      "failed": 0,
+      "ci": {
+        "run": "49062172434",
+        "commit": "27bb986"
+      }
+    },
+    {
+      "check": "npx playwright test — Chromium, Firefox, WebKit",
+      "data": "SIMULADO",
+      "result": "PASS",
+      "tests": 42,
+      "passed": 41,
+      "skipped": 1,
+      "failed": 0,
+      "ci": {
+        "run": "49062172434",
+        "commit": "27bb986"
+      },
+      "skipNote": "axe en el estado de error en Firefox: Firefox 1572 cierra el proceso de la página bajo seis reglas ARIA de axe (reproducido en Windows y Linux); el mismo marcado pasa axe en Chromium y WebKit"
+    },
+    {
+      "check": "npm run e2e:real — CA-1..CA-3 + sin membresía",
+      "data": "REAL: API Reference con release PREP v1.0.0 (249 países, INTEGRO) y branding en gi-dev",
+      "result": "PASS",
+      "tests": 4,
+      "failed": 0,
+      "commit": "c7c6706 (local, Windows)"
+    },
+    {
+      "check": "npm run demo:countries / demo:countries:stop (inicio y cierre ordenados)",
+      "result": "PASS",
+      "date": "2026-12-13",
+      "platform": "Windows 11",
+      "cycles": [
+        {
+          "case": "la demo inicia Reference, branding y pantalla",
+          "start": "82 s, devuelve http://127.0.0.1:4180/countries/; Reference reutilizó los datos del contenedor (release NO-OP, INTEGRO)",
+          "during": "[REAL] 4/4 contra los servicios de la demo",
+          "stop": "Países, branding y Reference en orden inverso; Reference se detiene en orden y su contenedor queda detenido (exit 0), no borrado; puertos 4180, 4174, 55480 y 55432 libres; sin procesos huérfanos"
+        },
+        {
+          "case": "Reference ya activa fuera de la demo",
+          "start": "reutiliza Reference; un segundo start informa que ya está iniciada",
+          "stop": "detiene solo branding y pantalla; Reference sigue respondiendo (200)"
+        },
+        {
+          "case": "stop sin demo iniciada",
+          "stop": "no detiene nada y sale con 0"
+        }
+      ]
+    }
+  ],
+  "ca3": "admin.b ve la revisión activa de B; se publica una nueva y la pantalla la muestra al recargar; viewer.a conserva la marca de A y recibe 403 al tema de B; rollback a la revisión previa y la pantalla vuelve a ella; el catálogo no cambia",
+  "notCovered": [
+    "consumidor de una versión previa publicada (G09): diferido a DESIGN-14",
+    "GET /v1/countries/{country_id}: la pantalla usa el formulario de filtros; el detalle no forma parte de esta entrega",
+    "aceptación REAL en CI: requiere servicios y usuarios de prueba"
+  ]
+}

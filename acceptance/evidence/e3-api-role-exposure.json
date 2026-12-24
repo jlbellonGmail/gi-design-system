@@ -1,0 +1,453 @@
+{
+  "title": "DESIGN-03 E3 — exposición de la contraseña del rol de la API de marca frente a PostgREST (gi-dev)",
+  "target": "gi-dev",
+  "command": "node scripts/gi-core/exposure.mjs --target gi-dev --out <archivo>",
+  "method": "pg_auth_members (SET option, direct) + per settable role: has_schema_privilege(usage) with has_table_privilege(select|insert|update|delete) and has_function_privilege(execute); has_schema_privilege(create); has_database_privilege(temp); read-only",
+  "what": "Lo máximo que da la contraseña de cada rol de login: los roles a los que puede hacer SET ROLE (directo) y, por cada uno, si saltea RLS, cada relación (tablas y vistas) que puede leer o escribir (USAGE del esquema y un privilegio de tabla), las funciones no del sistema que puede ejecutar (y cuáles son SECURITY DEFINER), CREATE sobre esquemas y TEMP. No cubre privilegios por columna ni roles alcanzados solo por herencia (los logins medidos no heredan). Las políticas RLS filtran además las filas; service_role las saltea.",
+  "before": {
+    "measuredAt": "2026-12-13T08:59:23.679Z",
+    "migrations": "001, 002, gi-core/001..003 (gi_branding_api con SET ROLE authenticated)",
+    "logins": [
+      {
+        "canLogin": true,
+        "login": "authenticator",
+        "settableRoles": [
+          {
+            "bypassrls": false,
+            "relationsBySchema": {
+              "core": 9,
+              "extensions": 2,
+              "realtime": 2,
+              "storage": 7
+            },
+            "role": "anon"
+          },
+          {
+            "bypassrls": false,
+            "relationsBySchema": {
+              "core": 9,
+              "crm": 7,
+              "extensions": 2,
+              "gi_branding": 6,
+              "persons": 5,
+              "realtime": 2,
+              "storage": 7,
+              "tenants": 10
+            },
+            "role": "authenticated"
+          },
+          {
+            "bypassrls": true,
+            "relationsBySchema": {
+              "core": 10,
+              "extensions": 2,
+              "realtime": 2,
+              "storage": 9,
+              "tenants": 12,
+              "vault": 2
+            },
+            "role": "service_role"
+          }
+        ]
+      },
+      {
+        "canLogin": true,
+        "login": "gi_branding_api",
+        "settableRoles": [
+          {
+            "bypassrls": false,
+            "relationsBySchema": {
+              "core": 9,
+              "crm": 7,
+              "extensions": 2,
+              "gi_branding": 6,
+              "persons": 5,
+              "realtime": 2,
+              "storage": 7,
+              "tenants": 10
+            },
+            "role": "authenticated"
+          }
+        ]
+      }
+    ]
+  },
+  "after": {
+    "measuredAt": "2026-12-13T09:06:51.163Z",
+    "migrations": "001, 002, gi-core/001..004 (relaciones; medición sin funciones)",
+    "logins": [
+      {
+        "canLogin": true,
+        "login": "authenticator",
+        "settableRoles": [
+          {
+            "bypassrls": false,
+            "relationsBySchema": {
+              "core": 9,
+              "extensions": 2,
+              "realtime": 2,
+              "storage": 7
+            },
+            "role": "anon"
+          },
+          {
+            "bypassrls": false,
+            "relationsBySchema": {
+              "core": 9,
+              "crm": 7,
+              "extensions": 2,
+              "persons": 5,
+              "realtime": 2,
+              "storage": 7,
+              "tenants": 10
+            },
+            "role": "authenticated"
+          },
+          {
+            "bypassrls": true,
+            "relationsBySchema": {
+              "core": 10,
+              "extensions": 2,
+              "realtime": 2,
+              "storage": 9,
+              "tenants": 12,
+              "vault": 2
+            },
+            "role": "service_role"
+          }
+        ]
+      },
+      {
+        "canLogin": true,
+        "login": "gi_branding_api",
+        "settableRoles": [
+          {
+            "bypassrls": false,
+            "relationsBySchema": {
+              "gi_branding": 6
+            },
+            "role": "gi_branding_runtime"
+          }
+        ]
+      }
+    ]
+  },
+  "comparison": [
+    "Antes de 004: gi_branding_api alcanzaba lo mismo que authenticated (48 relaciones en 8 esquemas: core, crm, extensions, gi_branding, persons, realtime, storage, tenants), un subconjunto de authenticator (PostgREST), que además puede SET ROLE anon y service_role (BYPASSRLS).",
+    "Después de 004 y 005: gi_branding_api alcanza solo gi_branding_runtime: 6 relaciones, todas en gi_branding; ejecuta solo las 2 funciones de membresía con privilegios de otro rol (devuelven la membresía del usuario de los claims) y funciones INVOKER de btree_gist; sin CREATE. authenticated perdió las 6 relaciones de gi_branding (48 -> 42) y conserva solo EXECUTE de member_role() para las políticas de Storage.",
+    "La afirmación previa «misma superficie que PostgREST» era inexacta: la contraseña de la API daba la superficie de authenticated, menor que la de authenticator, que incluye service_role."
+  ],
+  "tests": "packages/branding/test/gi-core.ci.ts 8/8 en gi-dev y en la réplica local, incluido el caso «with forged claims the runtime role reaches gi_branding only» (core, auth, storage y SET ROLE authenticated rechazados; toda relación alcanzable está en gi_branding).",
+  "residualRisk": "Hasta 005: con la contraseña de la API se podía actuar como cualquier usuario dentro de branding. Con 006 y 007 hacía falta además el sub y el session_id de una sesión viva ajena (confirmado: alcanzaban, en local y en gi-dev). Desde 008 hace falta un token de la víctima que Auth acepte: la contraseña más identificadores no alcanzan ningún tenant (medido en local y gi-dev).",
+  "afterHardening": {
+    "measuredAt": "2026-12-13T10:03:02.920Z",
+    "migrations": "001, 002, gi-core/001..005 (search_path de las funciones SECURITY DEFINER = pg_catalog, pg_temp)",
+    "logins": [
+      {
+        "canLogin": true,
+        "login": "authenticator",
+        "settableRoles": [
+          {
+            "bypassrls": false,
+            "createOnSchemas": [],
+            "definerFunctions": [
+              "public.rls_auto_enable (owner postgres)"
+            ],
+            "functionsBySchema": {
+              "auth": 4,
+              "extensions": 54,
+              "graphql_public": 1,
+              "public": 189,
+              "realtime": 19,
+              "storage": 20
+            },
+            "relationsBySchema": {
+              "core": 9,
+              "extensions": 2,
+              "realtime": 2,
+              "storage": 7
+            },
+            "role": "anon",
+            "tempOnDatabase": true
+          },
+          {
+            "bypassrls": false,
+            "createOnSchemas": [],
+            "definerFunctions": [
+              "gi_branding.member_role (owner gi_branding_core_reader)",
+              "public.rls_auto_enable (owner postgres)"
+            ],
+            "functionsBySchema": {
+              "auth": 4,
+              "crm": 2,
+              "extensions": 54,
+              "gi_branding": 1,
+              "graphql_public": 1,
+              "persons": 2,
+              "public": 189,
+              "realtime": 19,
+              "storage": 20,
+              "tenants": 1
+            },
+            "relationsBySchema": {
+              "core": 9,
+              "crm": 7,
+              "extensions": 2,
+              "persons": 5,
+              "realtime": 2,
+              "storage": 7,
+              "tenants": 10
+            },
+            "role": "authenticated",
+            "tempOnDatabase": true
+          },
+          {
+            "bypassrls": true,
+            "createOnSchemas": [],
+            "definerFunctions": [
+              "core.link_identity (owner postgres)",
+              "core.unlink_identity (owner postgres)",
+              "public.rls_auto_enable (owner postgres)",
+              "storage.reconcile_lifecycle_state (owner supabase_storage_admin)",
+              "vault.create_secret (owner supabase_admin)",
+              "vault.update_secret (owner supabase_admin)"
+            ],
+            "functionsBySchema": {
+              "auth": 4,
+              "core": 2,
+              "extensions": 54,
+              "graphql_public": 1,
+              "public": 189,
+              "realtime": 19,
+              "storage": 22,
+              "tenants": 1,
+              "vault": 3
+            },
+            "relationsBySchema": {
+              "core": 10,
+              "extensions": 2,
+              "realtime": 2,
+              "storage": 9,
+              "tenants": 12,
+              "vault": 2
+            },
+            "role": "service_role",
+            "tempOnDatabase": true
+          }
+        ]
+      },
+      {
+        "canLogin": true,
+        "login": "gi_branding_api",
+        "settableRoles": [
+          {
+            "bypassrls": false,
+            "createOnSchemas": [],
+            "definerFunctions": [
+              "gi_branding.member_role (owner gi_branding_core_reader)",
+              "gi_branding.my_memberships (owner gi_branding_core_reader)",
+              "public.rls_auto_enable (owner postgres)"
+            ],
+            "functionsBySchema": {
+              "gi_branding": 2,
+              "public": 189
+            },
+            "relationsBySchema": {
+              "gi_branding": 6
+            },
+            "role": "gi_branding_runtime",
+            "tempOnDatabase": true
+          }
+        ]
+      }
+    ],
+    "functionsAnalysis": [
+      "gi_branding_runtime ejecuta 191 funciones: las 2 de membresía de gi_branding y 189 de public.",
+      "De public: 188 son de la extensión btree_gist (soporte de operadores, SECURITY INVOKER: corren con los privilegios de gi_branding_runtime) y 1 es public.rls_auto_enable (SECURITY DEFINER de postgres) que devuelve event_trigger: solo la invoca el event trigger ensure_rls, no se puede llamar directamente.",
+      "Sin CREATE en ningún esquema. TEMP en la base: sí (concedido a PUBLIC por defecto); lo que abusaba de él (tipos sombreados en pg_temp dentro de las funciones definer) queda cerrado por 005 y probado."
+    ]
+  },
+  "hijackFinding": {
+    "date": "2026-12-13",
+    "source": "revisión independiente del PR #3 (HIGH)",
+    "issue": "con search_path = '' PostgreSQL busca primero en pg_temp los nombres de tipo: gi_branding_runtime podía crear pg_temp.text (dominio con CHECK arbitrario) y hacer que my_memberships()/member_role(), SECURITY DEFINER de gi_branding_core_reader, ejecutaran su código con los privilegios de authenticated",
+    "red": "prueba nueva en gi-core.ci.ts (tipos text, uuid, bool, boolean y jsonb sombreados en pg_temp con CHECK que lanza excepción) contra la réplica local con 004: FAIL «hijacked: definer ran pg_temp code»",
+    "fix": "005_definer_hardening.sql: search_path = pg_catalog, pg_temp en ambas funciones, más verificación en la misma transacción (search_path, dueño, atributos de los roles, membresías y privilegios de tabla exactos de gi_branding_runtime sobre las relaciones de gi_branding; el alcance fuera de gi_branding, de columnas y de funciones lo miden exposure.mjs y la prueba de alcance de gi-core.ci.ts)",
+    "green": "8/8 en la réplica local y 8/8 en gi-dev después de aplicar 005",
+    "exposureWindow": "gi-dev tuvo 004 sin 005 durante aproximadamente una hora del 13/12/2026; explotarlo requería la contraseña de gi_branding_api, que solo existe en ~/.gi/gi-dev/ de la máquina del operador"
+  },
+  "afterSessionBinding": {
+    "date": "2026-12-13",
+    "migration": "gi-core/006_session_bound_identity.sql",
+    "measured": {
+      "target": "gi-dev",
+      "measuredAt": "2026-12-13T15:14:37.403Z",
+      "method": "pg_auth_members (SET option, direct) + per settable role: has_schema_privilege(usage) with has_table_privilege(select|insert|update|delete) and has_function_privilege(execute); has_schema_privilege(create); has_database_privilege(temp); read-only",
+      "logins": [
+        {
+          "canLogin": true,
+          "login": "authenticator",
+          "settableRoles": [
+            {
+              "bypassrls": false,
+              "createOnSchemas": [],
+              "definerFunctions": [
+                "public.rls_auto_enable (owner postgres)"
+              ],
+              "functionsBySchema": {
+                "auth": 4,
+                "extensions": 54,
+                "graphql_public": 1,
+                "public": 189,
+                "realtime": 19,
+                "storage": 20
+              },
+              "relationsBySchema": {
+                "core": 9,
+                "extensions": 2,
+                "realtime": 2,
+                "storage": 7
+              },
+              "role": "anon",
+              "tempOnDatabase": true
+            },
+            {
+              "bypassrls": false,
+              "createOnSchemas": [],
+              "definerFunctions": [
+                "gi_branding.member_role (owner gi_branding_core_reader)",
+                "public.rls_auto_enable (owner postgres)"
+              ],
+              "functionsBySchema": {
+                "auth": 4,
+                "crm": 2,
+                "extensions": 54,
+                "gi_branding": 1,
+                "graphql_public": 1,
+                "persons": 2,
+                "public": 189,
+                "realtime": 19,
+                "storage": 20,
+                "tenants": 1
+              },
+              "relationsBySchema": {
+                "core": 9,
+                "crm": 7,
+                "extensions": 2,
+                "persons": 5,
+                "realtime": 2,
+                "storage": 7,
+                "tenants": 10
+              },
+              "role": "authenticated",
+              "tempOnDatabase": true
+            },
+            {
+              "bypassrls": true,
+              "createOnSchemas": [],
+              "definerFunctions": [
+                "core.link_identity (owner postgres)",
+                "core.unlink_identity (owner postgres)",
+                "public.rls_auto_enable (owner postgres)",
+                "storage.reconcile_lifecycle_state (owner supabase_storage_admin)",
+                "vault.create_secret (owner supabase_admin)",
+                "vault.update_secret (owner supabase_admin)"
+              ],
+              "functionsBySchema": {
+                "auth": 4,
+                "core": 2,
+                "extensions": 54,
+                "graphql_public": 1,
+                "public": 189,
+                "realtime": 19,
+                "storage": 22,
+                "tenants": 1,
+                "vault": 3
+              },
+              "relationsBySchema": {
+                "core": 10,
+                "extensions": 2,
+                "realtime": 2,
+                "storage": 9,
+                "tenants": 12,
+                "vault": 2
+              },
+              "role": "service_role",
+              "tempOnDatabase": true
+            }
+          ]
+        },
+        {
+          "canLogin": true,
+          "login": "gi_branding_api",
+          "settableRoles": [
+            {
+              "bypassrls": false,
+              "createOnSchemas": [],
+              "definerFunctions": [
+                "gi_branding.member_role (owner gi_branding_core_reader)",
+                "gi_branding.my_memberships (owner gi_branding_core_reader)",
+                "public.rls_auto_enable (owner postgres)"
+              ],
+              "functionsBySchema": {
+                "gi_branding": 2,
+                "public": 189
+              },
+              "relationsBySchema": {
+                "gi_branding": 6
+              },
+              "role": "gi_branding_runtime",
+              "tempOnDatabase": true
+            }
+          ]
+        }
+      ]
+    },
+    "summary": "gi_branding_runtime: sigue en 6 relaciones de gi_branding; ejecuta las mismas tres funciones SECURITY DEFINER (dos de membresía y un trigger de eventos no invocable). gi_branding.session_user_id() no es ejecutable por gi_branding_runtime ni por authenticated: solo por gi_branding_core_reader, desde las funciones de membresía. 007 no cambia la exposición: solo restringe qué sesiones cuentan (ventana del token) y verifica el ACL completo de session_user_id() (dueño y core_reader)."
+  },
+  "afterVerifiedToken": "008 y 009 en gi-dev (13/12/2026): la exposición de gi_branding_runtime no cambia (6 relaciones en gi_branding); gi_branding_private: sin USAGE, sin privilegios de tabla y 0 funciones alcanzables para anon, authenticated, service_role, authenticator, gi_branding_api, gi_branding_runtime y gi_branding_core_reader.",
+  "privateSchema": [
+    {
+      "executableFunctions": 0,
+      "role": "anon",
+      "tablePrivileges": [],
+      "usage": false
+    },
+    {
+      "executableFunctions": 0,
+      "role": "authenticated",
+      "tablePrivileges": [],
+      "usage": false
+    },
+    {
+      "executableFunctions": 0,
+      "role": "authenticator",
+      "tablePrivileges": [],
+      "usage": false
+    },
+    {
+      "executableFunctions": 0,
+      "role": "gi_branding_api",
+      "tablePrivileges": [],
+      "usage": false
+    },
+    {
+      "executableFunctions": 0,
+      "role": "gi_branding_core_reader",
+      "tablePrivileges": [],
+      "usage": false
+    },
+    {
+      "executableFunctions": 0,
+      "role": "gi_branding_runtime",
+      "tablePrivileges": [],
+      "usage": false
+    },
+    {
+      "executableFunctions": 0,
+      "role": "service_role",
+      "tablePrivileges": [],
+      "usage": false
+    }
+  ]
+}

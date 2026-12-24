@@ -1,0 +1,176 @@
+{
+  "generatedAt": "2026-12-24T01:58:34.822Z",
+  "durationSeconds": 1918,
+  "commit": "4b5e04217d0ca68b7b4f8b027163b1945adf0324",
+  "workingTreeClean": true,
+  "node": "v26.12.1",
+  "platform": "win32 x64",
+  "nodeTests": {
+    "total": 386,
+    "fail": 0,
+    "exit": 0
+  },
+  "browserTests": {
+    "total": 126,
+    "pass": 116,
+    "skip": 7,
+    "fail": 3
+  },
+  "gates": {
+    "G01": {
+      "status": "PASS",
+      "summary": {
+        "statements": 173,
+        "PASS": 153,
+        "FAIL": 0,
+        "NOT_SUPPORTED": 3,
+        "NOT_APPLICABLE": 4,
+        "INFORMATIVE": 13,
+        "testsExecuted": 345,
+        "testsFailed": 0
+      }
+    },
+    "G02": {
+      "status": "PASS",
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "skip": 0,
+      "node": 7,
+      "browser": 0
+    },
+    "G03": {
+      "status": "PASS",
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "skip": 0,
+      "node": 5,
+      "browser": 0
+    },
+    "G04": {
+      "status": "PASS",
+      "tests": 13,
+      "pass": 13,
+      "fail": 0,
+      "skip": 0,
+      "node": 10,
+      "browser": 3
+    },
+    "G05": {
+      "status": "PASS",
+      "tests": 55,
+      "pass": 55,
+      "fail": 0,
+      "skip": 0,
+      "node": 7,
+      "browser": 48
+    },
+    "G06": {
+      "status": "FAIL",
+      "failures": [
+        "firefox: pilot consumer › [G06] axe WCAG 2.2 AA: zero violations in the four color contexts (fixture-sun)"
+      ],
+      "tests": 41,
+      "pass": 38,
+      "fail": 1,
+      "skip": 2,
+      "node": 2,
+      "browser": 39
+    },
+    "G07": {
+      "status": "FAIL",
+      "failures": [
+        "firefox: pilot consumer › [G07] reference catalog proxy is read-only and allow-listed; the page degrades when the catalog is down",
+        "webkit: pilot consumer › [G07] two brands at once: independent scopes, no variable leaks between them"
+      ],
+      "tests": 47,
+      "pass": 45,
+      "fail": 2,
+      "skip": 0,
+      "node": 17,
+      "browser": 30
+    },
+    "G08": {
+      "status": "BLOCKED",
+      "verified": {
+        "web": "G06 (Playwright)",
+        "kotlinJvm": "PASS",
+        "androidClasspath": "PASS",
+        "androidCompose": "PASS (3 pruebas instrumentadas · sdk_gphone64_x86_64 · API 31 · x86_64 · emulator AVD gi-api31)",
+        "swiftLinux": "PASS",
+        "swiftuiBindingMappingLinux": "PASS",
+        "negativeControl": [
+          "PASS (7 altered values of 7 kinds → exactly 7 failures)",
+          "PASS (7 altered values of 7 kinds → exactly 7 failures)"
+        ]
+      },
+      "checksPerLanguage": 1278,
+      "blocked": [
+        "iOS/SwiftUI: requiere un Mac autorizado (SDK de iOS solo en macOS)"
+      ]
+    },
+    "G09": {
+      "status": "PARTIAL",
+      "notCovered": [
+        "consumidor de la versión previa: no existe una versión publicada anterior a 0.1.0; la línea base del diff es el propio build"
+      ],
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "skip": 0,
+      "node": 5,
+      "browser": 3,
+      "apiDiff": {
+        "removedTokens": 0,
+        "addedTokens": 1,
+        "typeChanged": 0,
+        "valueChanges": 48,
+        "removedExports": 0,
+        "addedExports": 1
+      }
+    },
+    "G10": {
+      "status": "PASS",
+      "engineGzipBytes": 4635,
+      "budgetGzipBytes": 8192,
+      "switchP95Ms": 41.89999997615814,
+      "budgetP95Ms": 50,
+      "environment": {
+        "browser": "chromium 159.0.8154.6",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36",
+        "logicalCores": 12,
+        "platform": "win32",
+        "node": "v26.12.1"
+      }
+    },
+    "G11": {
+      "status": "PASS",
+      "evidence": "acceptance/evidence/g11-licenses.json",
+      "attention": [
+        "Oracle JDK 17.0.18: G08 local, preinstalado; no apto como dependencia de producción ni de CI"
+      ]
+    },
+    "G12": {
+      "status": "BLOCKED",
+      "tests": {
+        "status": "PASS",
+        "tests": 19,
+        "pass": 19,
+        "fail": 0,
+        "skip": 0,
+        "node": 13,
+        "browser": 6
+      },
+      "checksums": {
+        "status": "PASS",
+        "files": 45
+      },
+      "commit": "4b5e04217d0ca68b7b4f8b027163b1945adf0324",
+      "workingTreeClean": true,
+      "blockedBy": [
+        "aprobación humana final pendiente (no se fabrica)"
+      ]
+    }
+  }
+}

@@ -1,0 +1,358 @@
+{
+  "status": "PASS",
+  "baseline": "0.1.0",
+  "current": "0.1.0",
+  "summary": {
+    "removedTokens": 0,
+    "addedTokens": 1,
+    "typeChanged": 0,
+    "valueChanges": 48,
+    "removedExports": 0,
+    "addedExports": 1
+  },
+  "breaking": [],
+  "addedTokens": [
+    "sys.color.action.primary.border"
+  ],
+  "addedExports": [
+    "@gi/theme-engine:loadAsset"
+  ],
+  "cssChanged": [
+    {
+      "file": "fixture-sun:color/dark/high",
+      "selector": "[data-gi-theme=\"fixture-sun\"][data-gi-scheme=\"dark\"][data-gi-contrast=\"high\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#ffe58a"
+    },
+    {
+      "file": "fixture-sun:color/dark/high",
+      "selector": "@media (prefers-color-scheme: dark) [data-gi-theme=\"fixture-sun\"][data-gi-scheme=\"system\"][data-gi-contrast=\"high\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#ffe58a"
+    },
+    {
+      "file": "fixture-sun:color/dark/high",
+      "selector": "@media (prefers-contrast: more) [data-gi-theme=\"fixture-sun\"][data-gi-scheme=\"dark\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#ffe58a"
+    },
+    {
+      "file": "fixture-sun:color/dark/high",
+      "selector": "@media (prefers-color-scheme: dark) and (prefers-contrast: more) [data-gi-theme=\"fixture-sun\"][data-gi-scheme=\"system\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#ffe58a"
+    },
+    {
+      "file": "fixture-sun:color/dark/standard",
+      "selector": "[data-gi-theme=\"fixture-sun\"][data-gi-scheme=\"dark\"][data-gi-contrast=\"standard\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#ffc61a"
+    },
+    {
+      "file": "fixture-sun:color/dark/standard",
+      "selector": "@media (prefers-color-scheme: dark) [data-gi-theme=\"fixture-sun\"][data-gi-scheme=\"system\"][data-gi-contrast=\"standard\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#ffc61a"
+    },
+    {
+      "file": "fixture-sun:color/dark/standard",
+      "selector": "@media (not (prefers-contrast: more)) [data-gi-theme=\"fixture-sun\"][data-gi-scheme=\"dark\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#ffc61a"
+    },
+    {
+      "file": "fixture-sun:color/dark/standard",
+      "selector": "@media (prefers-color-scheme: dark) and (not (prefers-contrast: more)) [data-gi-theme=\"fixture-sun\"][data-gi-scheme=\"system\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#ffc61a"
+    },
+    {
+      "file": "fixture-sun:color/light/high",
+      "selector": "[data-gi-theme=\"fixture-sun\"][data-gi-scheme=\"light\"][data-gi-contrast=\"high\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#7a5400"
+    },
+    {
+      "file": "fixture-sun:color/light/high",
+      "selector": "@media (not (prefers-color-scheme: dark)) [data-gi-theme=\"fixture-sun\"][data-gi-scheme=\"system\"][data-gi-contrast=\"high\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#7a5400"
+    },
+    {
+      "file": "fixture-sun:color/light/high",
+      "selector": "@media (prefers-contrast: more) [data-gi-theme=\"fixture-sun\"][data-gi-scheme=\"light\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#7a5400"
+    },
+    {
+      "file": "fixture-sun:color/light/high",
+      "selector": "@media (not (prefers-color-scheme: dark)) and (prefers-contrast: more) [data-gi-theme=\"fixture-sun\"][data-gi-scheme=\"system\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#7a5400"
+    },
+    {
+      "file": "fixture-sun:color/light/standard",
+      "selector": "[data-gi-theme=\"fixture-sun\"][data-gi-scheme=\"light\"][data-gi-contrast=\"standard\"], [data-gi-theme=\"fixture-sun\"]:not([data-gi-scheme])",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#a37200"
+    },
+    {
+      "file": "fixture-sun:color/light/standard",
+      "selector": "@media (not (prefers-color-scheme: dark)) [data-gi-theme=\"fixture-sun\"][data-gi-scheme=\"system\"][data-gi-contrast=\"standard\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#a37200"
+    },
+    {
+      "file": "fixture-sun:color/light/standard",
+      "selector": "@media (not (prefers-contrast: more)) [data-gi-theme=\"fixture-sun\"][data-gi-scheme=\"light\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#a37200"
+    },
+    {
+      "file": "fixture-sun:color/light/standard",
+      "selector": "@media (not (prefers-color-scheme: dark)) and (not (prefers-contrast: more)) [data-gi-theme=\"fixture-sun\"][data-gi-scheme=\"system\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#a37200"
+    },
+    {
+      "file": "fixture-teal:color/dark/high",
+      "selector": "[data-gi-theme=\"fixture-teal\"][data-gi-scheme=\"dark\"][data-gi-contrast=\"high\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#a5e9de"
+    },
+    {
+      "file": "fixture-teal:color/dark/high",
+      "selector": "@media (prefers-color-scheme: dark) [data-gi-theme=\"fixture-teal\"][data-gi-scheme=\"system\"][data-gi-contrast=\"high\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#a5e9de"
+    },
+    {
+      "file": "fixture-teal:color/dark/high",
+      "selector": "@media (prefers-contrast: more) [data-gi-theme=\"fixture-teal\"][data-gi-scheme=\"dark\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#a5e9de"
+    },
+    {
+      "file": "fixture-teal:color/dark/high",
+      "selector": "@media (prefers-color-scheme: dark) and (prefers-contrast: more) [data-gi-theme=\"fixture-teal\"][data-gi-scheme=\"system\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#a5e9de"
+    },
+    {
+      "file": "fixture-teal:color/dark/standard",
+      "selector": "[data-gi-theme=\"fixture-teal\"][data-gi-scheme=\"dark\"][data-gi-contrast=\"standard\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#38b4a8"
+    },
+    {
+      "file": "fixture-teal:color/dark/standard",
+      "selector": "@media (prefers-color-scheme: dark) [data-gi-theme=\"fixture-teal\"][data-gi-scheme=\"system\"][data-gi-contrast=\"standard\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#38b4a8"
+    },
+    {
+      "file": "fixture-teal:color/dark/standard",
+      "selector": "@media (not (prefers-contrast: more)) [data-gi-theme=\"fixture-teal\"][data-gi-scheme=\"dark\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#38b4a8"
+    },
+    {
+      "file": "fixture-teal:color/dark/standard",
+      "selector": "@media (prefers-color-scheme: dark) and (not (prefers-contrast: more)) [data-gi-theme=\"fixture-teal\"][data-gi-scheme=\"system\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#38b4a8"
+    },
+    {
+      "file": "fixture-teal:color/light/high",
+      "selector": "[data-gi-theme=\"fixture-teal\"][data-gi-scheme=\"light\"][data-gi-contrast=\"high\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#0a4d49"
+    },
+    {
+      "file": "fixture-teal:color/light/high",
+      "selector": "@media (not (prefers-color-scheme: dark)) [data-gi-theme=\"fixture-teal\"][data-gi-scheme=\"system\"][data-gi-contrast=\"high\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#0a4d49"
+    },
+    {
+      "file": "fixture-teal:color/light/high",
+      "selector": "@media (prefers-contrast: more) [data-gi-theme=\"fixture-teal\"][data-gi-scheme=\"light\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#0a4d49"
+    },
+    {
+      "file": "fixture-teal:color/light/high",
+      "selector": "@media (not (prefers-color-scheme: dark)) and (prefers-contrast: more) [data-gi-theme=\"fixture-teal\"][data-gi-scheme=\"system\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#0a4d49"
+    },
+    {
+      "file": "fixture-teal:color/light/standard",
+      "selector": "[data-gi-theme=\"fixture-teal\"][data-gi-scheme=\"light\"][data-gi-contrast=\"standard\"], [data-gi-theme=\"fixture-teal\"]:not([data-gi-scheme])",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#0d7a72"
+    },
+    {
+      "file": "fixture-teal:color/light/standard",
+      "selector": "@media (not (prefers-color-scheme: dark)) [data-gi-theme=\"fixture-teal\"][data-gi-scheme=\"system\"][data-gi-contrast=\"standard\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#0d7a72"
+    },
+    {
+      "file": "fixture-teal:color/light/standard",
+      "selector": "@media (not (prefers-contrast: more)) [data-gi-theme=\"fixture-teal\"][data-gi-scheme=\"light\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#0d7a72"
+    },
+    {
+      "file": "fixture-teal:color/light/standard",
+      "selector": "@media (not (prefers-color-scheme: dark)) and (not (prefers-contrast: more)) [data-gi-theme=\"fixture-teal\"][data-gi-scheme=\"system\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#0d7a72"
+    },
+    {
+      "file": "gi:color/dark/high",
+      "selector": "[data-gi-theme=\"gi\"][data-gi-scheme=\"dark\"][data-gi-contrast=\"high\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#ffc6c3"
+    },
+    {
+      "file": "gi:color/dark/high",
+      "selector": "@media (prefers-color-scheme: dark) [data-gi-theme=\"gi\"][data-gi-scheme=\"system\"][data-gi-contrast=\"high\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#ffc6c3"
+    },
+    {
+      "file": "gi:color/dark/high",
+      "selector": "@media (prefers-contrast: more) [data-gi-theme=\"gi\"][data-gi-scheme=\"dark\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#ffc6c3"
+    },
+    {
+      "file": "gi:color/dark/high",
+      "selector": "@media (prefers-color-scheme: dark) and (prefers-contrast: more) [data-gi-theme=\"gi\"][data-gi-scheme=\"system\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#ffc6c3"
+    },
+    {
+      "file": "gi:color/dark/standard",
+      "selector": "[data-gi-theme=\"gi\"][data-gi-scheme=\"dark\"][data-gi-contrast=\"standard\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#ff6f70"
+    },
+    {
+      "file": "gi:color/dark/standard",
+      "selector": "@media (prefers-color-scheme: dark) [data-gi-theme=\"gi\"][data-gi-scheme=\"system\"][data-gi-contrast=\"standard\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#ff6f70"
+    },
+    {
+      "file": "gi:color/dark/standard",
+      "selector": "@media (not (prefers-contrast: more)) [data-gi-theme=\"gi\"][data-gi-scheme=\"dark\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#ff6f70"
+    },
+    {
+      "file": "gi:color/dark/standard",
+      "selector": "@media (prefers-color-scheme: dark) and (not (prefers-contrast: more)) [data-gi-theme=\"gi\"][data-gi-scheme=\"system\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#ff6f70"
+    },
+    {
+      "file": "gi:color/light/high",
+      "selector": "[data-gi-theme=\"gi\"][data-gi-scheme=\"light\"][data-gi-contrast=\"high\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#8d001a"
+    },
+    {
+      "file": "gi:color/light/high",
+      "selector": "@media (not (prefers-color-scheme: dark)) [data-gi-theme=\"gi\"][data-gi-scheme=\"system\"][data-gi-contrast=\"high\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#8d001a"
+    },
+    {
+      "file": "gi:color/light/high",
+      "selector": "@media (prefers-contrast: more) [data-gi-theme=\"gi\"][data-gi-scheme=\"light\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#8d001a"
+    },
+    {
+      "file": "gi:color/light/high",
+      "selector": "@media (not (prefers-color-scheme: dark)) and (prefers-contrast: more) [data-gi-theme=\"gi\"][data-gi-scheme=\"system\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#8d001a"
+    },
+    {
+      "file": "gi:color/light/standard",
+      "selector": "[data-gi-theme=\"gi\"][data-gi-scheme=\"light\"][data-gi-contrast=\"standard\"], [data-gi-theme=\"gi\"]:not([data-gi-scheme])",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#c8102e"
+    },
+    {
+      "file": "gi:color/light/standard",
+      "selector": "@media (not (prefers-color-scheme: dark)) [data-gi-theme=\"gi\"][data-gi-scheme=\"system\"][data-gi-contrast=\"standard\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#c8102e"
+    },
+    {
+      "file": "gi:color/light/standard",
+      "selector": "@media (not (prefers-contrast: more)) [data-gi-theme=\"gi\"][data-gi-scheme=\"light\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#c8102e"
+    },
+    {
+      "file": "gi:color/light/standard",
+      "selector": "@media (not (prefers-color-scheme: dark)) and (not (prefers-contrast: more)) [data-gi-theme=\"gi\"][data-gi-scheme=\"system\"][data-gi-contrast=\"system\"]",
+      "property": "--gi-sys-color-action-primary-border",
+      "from": null,
+      "to": "#c8102e"
+    }
+  ]
+}

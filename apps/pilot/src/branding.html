@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piloto GI — Administrar marca (datos ficticios)</title>
+<link rel="stylesheet" href="/pilot/fonts/fonts.css">
+<link rel="stylesheet" href="/pilot/assets/components.css">
+<link rel="stylesheet" href="/pilot/assets/app.css">
+<script type="module" src="/pilot/assets/branding.js"></script>
+</head>
+<body>
+<div id="admin" class="gi-root app" data-gi-theme-host>
+  <header class="app__bar">
+    <p class="app__brand">Administrar marca</p>
+    <nav aria-label="Secciones"><a href="/pilot/">Volver al piloto</a></nav>
+  </header>
+  <p class="app__notice" role="note" id="backend-notice">Conectando con la API de branding…</p>
+  <main class="app__main">
+    <h1>Marca del tenant</h1>
+    <form class="app__controls" id="login-form" aria-label="Iniciar sesión (Supabase)" hidden>
+      <div class="app__control"><label for="login-email">Correo</label><input class="gi-input" id="login-email" type="email" autocomplete="username"></div>
+      <div class="app__control"><label for="login-password">Contraseña</label><input class="gi-input" id="login-password" type="password" autocomplete="current-password"></div>
+      <div class="app__actions app__actions--end"><button class="gi-button" type="submit">Ingresar</button></div>
+    </form>
+    <form class="app__controls" id="account-form" aria-label="Sesión" hidden>
+      <div class="app__control"><label for="account-tenant">Tenant</label><select id="account-tenant"></select></div>
+      <div class="app__actions app__actions--end"><button class="gi-button gi-button--secondary" type="button" id="logout">Cerrar sesión</button></div>
+    </form>
+    <form class="app__controls" id="session-form" aria-label="Sesión simulada" hidden>
+      <label>Tenant (sesión) <select id="session-tenant"><option value="fixture-teal">fixture-teal</option><option value="fixture-sun">fixture-sun</option></select></label>
+      <label>Rol <select id="session-role"><option value="admin">Administrador de marca</option><option value="viewer">Lector</option></select></label>
+    </form>
+    <div class="admin">
+      <section class="app__card" aria-labelledby="edit-title">
+        <h2 id="edit-title">Borrador</h2>
+        <form id="spec" novalidate>
+          <div class="gi-field"><label class="gi-field__label" for="seed">Color semilla</label><input class="gi-input" id="seed" value="#0d7a72" pattern="#[0-9a-fA-F]{6}" aria-describedby="seed-hint"><p class="gi-field__hint" id="seed-hint">Hexadecimal #RRGGBB. Genera una propuesta; la accesibilidad se valida al previsualizar.</p></div>
+          <div class="gi-field"><label class="gi-field__label" for="radius">Radios</label><select class="gi-input" id="radius"><option value="subtle">Sutiles</option><option value="rounded">Redondeados</option></select></div>
+          <div class="gi-field"><label class="gi-field__label" for="on-primary">Texto sobre la acción principal (claro)</label><select class="gi-input" id="on-primary"><option value="">Por defecto (blanco sobre 600)</option><option value="700:light">Blanco sobre 700</option><option value="300:light">Blanco sobre 300</option><option value="300:dark">Oscuro sobre 300</option></select></div>
+          <div class="gi-field"><label class="gi-field__label" for="logo">Logo (opcional)</label><input class="gi-input" id="logo" type="file" accept="image/svg+xml,image/png" aria-describedby="logo-hint"><p class="gi-field__hint" id="logo-hint">SVG o PNG de hasta 256 KB. Solo se aceptan imágenes inertes (sin scripts, enlaces externos ni contenido embebido).</p><p class="admin__logo" id="logo-draft" hidden></p></div>
+          <div class="app__actions">
+            <button class="gi-button" type="submit">Guardar y previsualizar</button>
+            <button class="gi-button gi-button--secondary" type="button" id="publish" disabled>Publicar</button>
+          </div>
+        </form>
+        <div id="result" role="status" aria-live="polite"></div>
+      </section>
+      <section class="app__card" aria-labelledby="preview-title">
+        <h2 id="preview-title">Vista previa (no publicada)</h2>
+        <div id="preview" class="gi-root app__preview"><p>Sin vista previa.</p><button class="gi-button" type="button">Acción principal</button> <button class="gi-button gi-button--secondary" type="button">Secundaria</button></div>
+        <h2>Revisión activa</h2>
+        <div id="live" class="gi-root app__preview"><p class="admin__logo" id="live-logo" hidden></p><p id="live-label">Sin revisión publicada.</p><button class="gi-button" type="button">Acción principal</button></div>
+      </section>
+      <section class="app__card" aria-labelledby="history-title">
+        <h2 id="history-title">Historial</h2>
+        <ul id="history"></ul>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

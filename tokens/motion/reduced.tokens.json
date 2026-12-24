@@ -1,0 +1,27 @@
+{
+  "$extensions": {
+    "org.gi.design": {
+      "layer": "motion",
+      "motion": "reduced"
+    }
+  },
+  "sys": {
+    "motion": {
+      "duration": {
+        "$type": "duration",
+        "short": {
+          "$value": "{ref.duration.0}"
+        },
+        "medium": {
+          "$value": "{ref.duration.0}"
+        },
+        "long": {
+          "$value": "{ref.duration.0}"
+        },
+        "functional": {
+          "$value": "{ref.duration.100}"
+        }
+      }
+    }
+  }
+}

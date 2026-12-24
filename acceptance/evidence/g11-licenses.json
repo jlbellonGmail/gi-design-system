@@ -1,0 +1,140 @@
+{
+  "gate": "G11",
+  "status": "PASS",
+  "allowed": [
+    "MIT",
+    "ISC",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "0BSD",
+    "CC0-1.0",
+    "BlueOak-1.0.0",
+    "OFL-1.1",
+    "MPL-2.0",
+    "Python-2.0",
+    "CC-BY-4.0",
+    "Unlicense"
+  ],
+  "distributedThirdParty": {
+    "@gi/dtcg": [
+      "colorjs.io@0.7.1 MIT"
+    ],
+    "@gi/theme-build": [
+      "colorjs.io@0.7.1 MIT"
+    ],
+    "@gi/tokens": [],
+    "@gi/theme-engine": [],
+    "@gi/components": [],
+    "@gi/branding": [
+      "colorjs.io@0.7.1 MIT",
+      "ajv@8.20.0 MIT",
+      "fast-deep-equal@3.1.3 MIT",
+      "fast-uri@3.1.9 BSD-3-Clause",
+      "json-schema-traverse@1.0.0 MIT",
+      "require-from-string@2.0.2 MIT",
+      "saxes@6.0.0 ISC",
+      "xmlchars@2.2.0 MIT"
+    ],
+    "apps/pilot (bundle)": [
+      "@fontsource-variable/geist@5.3.0 OFL-1.1",
+      "@fontsource-variable/inter@5.3.0 OFL-1.1",
+      "@fontsource/noto-sans-arabic@5.3.0 OFL-1.1",
+      "@fontsource/noto-sans-hebrew@5.3.0 OFL-1.1",
+      "@fontsource/noto-sans-jp@5.3.0 OFL-1.1",
+      "lucide-static@1.78.0 ISC"
+    ]
+  },
+  "problems": [],
+  "tooling": [
+    {
+      "name": "@axe-core/playwright",
+      "version": "4.14.1",
+      "license": "MPL-2.0"
+    },
+    {
+      "name": "@electric-sql/pglite",
+      "version": "0.6.0",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "@playwright/test",
+      "version": "1.65.2",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "@types/node",
+      "version": "24.19.4",
+      "license": "MIT"
+    },
+    {
+      "name": "ajv",
+      "version": "8.20.0",
+      "license": "MIT"
+    },
+    {
+      "name": "esbuild",
+      "version": "0.28.2",
+      "license": "MIT"
+    },
+    {
+      "name": "pg",
+      "version": "8.23.1",
+      "license": "MIT"
+    },
+    {
+      "name": "supabase",
+      "version": "3.5.0",
+      "license": "MIT"
+    },
+    {
+      "name": "typescript",
+      "version": "7.0.2",
+      "license": "Apache-2.0"
+    }
+  ],
+  "toolingFlags": [],
+  "toolchains": [
+    {
+      "name": "Kotlin compiler",
+      "version": "2.4.21",
+      "license": "Apache-2.0",
+      "use": "G08 (local y CI)"
+    },
+    {
+      "name": "Swift toolchain (Linux)",
+      "version": "6.4.3",
+      "license": "Apache-2.0",
+      "use": "G08 (local y CI)"
+    },
+    {
+      "name": "Eclipse Temurin JDK",
+      "version": "17",
+      "license": "GPL-2.0-with-classpath-exception",
+      "use": "G08 en CI"
+    },
+    {
+      "name": "Oracle JDK",
+      "version": "17.0.18",
+      "license": "Oracle Technology Network License (sin costo solo para desarrollo y pruebas)",
+      "use": "G08 local, preinstalado; no apto como dependencia de producción ni de CI",
+      "attention": true
+    },
+    {
+      "name": "Android SDK platform",
+      "version": "android-31",
+      "license": "Android Software Development Kit License",
+      "use": "compilación del consumidor Android (local)"
+    },
+    {
+      "name": "Playwright browsers",
+      "version": "chromium-1255, firefox-1572, webkit-2388",
+      "license": "BSD-3-Clause / MPL-2.0 / BSD-2-Clause (navegadores de prueba)",
+      "use": "G06/G07/G10"
+    }
+  ],
+  "paidServices": {
+    "declared": "ninguno",
+    "verification": "declaración del inventario: no hay una comprobación automática de servicios contratados"
+  }
+}

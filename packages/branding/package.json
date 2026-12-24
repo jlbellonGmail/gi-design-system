@@ -1,0 +1,38 @@
+{
+  "name": "@gi/branding",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Branding por tenant: borrador, validación, preview, publicación de revisiones inmutables y rollback por puntero.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "gi-source": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./migrations/*": "./migrations/*"
+  },
+  "files": [
+    "dist",
+    "migrations"
+  ],
+  "scripts": {
+    "build": "tsc -p .",
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "@gi/dtcg": "0.1.0",
+    "@gi/theme-build": "0.1.0",
+    "ajv": "8.20.0",
+    "colorjs.io": "0.7.1",
+    "saxes": "6.0.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.0",
+    "pg": "8.23.1"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

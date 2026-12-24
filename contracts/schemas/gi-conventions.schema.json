@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "extensionNamespace", "tiers", "segmentPattern", "dependencies", "public", "forbiddenSegments", "output"],
+  "properties": {
+    "$schema": { "type": "string" }, "version": { "const": 1 }, "description": { "type": "string" },
+    "extensionNamespace": { "const": "org.gi.design" },
+    "tiers": { "const": ["ref", "sys", "comp"] },
+    "segmentPattern": { "type": "string" },
+    "dependencies": { "type": "object", "additionalProperties": false, "required": ["ref", "sys", "comp"], "patternProperties": { "^(ref|sys|comp)$": { "type": "array", "items": { "enum": ["ref", "sys", "comp"] } } } },
+    "public": { "type": "array", "items": { "enum": ["ref", "sys", "comp"] } },
+    "forbiddenSegments": { "type": "object", "additionalProperties": false, "required": ["tiers", "segments", "patterns"], "properties": { "tiers": { "type": "array" }, "description": { "type": "string" }, "segments": { "type": "array", "items": { "type": "string" } }, "patterns": { "type": "array", "items": { "type": "string" } } } },
+    "output": {
+      "type": "object", "additionalProperties": false, "required": ["cssPrefix", "cssScopeAttribute", "contextAttributes", "colorAxes", "layerAxes"],
+      "properties": {
+        "cssPrefix": { "const": "--gi-" }, "cssScopeAttribute": { "const": "data-gi-theme" },
+        "contextAttributes": { "type": "object", "additionalProperties": { "type": "string", "pattern": "^data-gi-[a-z]+$" } },
+        "colorAxes": { "type": "array", "items": { "type": "string" } }, "layerAxes": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

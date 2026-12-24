@@ -8,7 +8,7 @@ Etapa, pendientes y próximo paso: [Roadmap](docs/ROADMAP.md), única fuente del
 
 Decisiones recuperadas de DESIGN-02: GI Crimson; Inter Variable para operación y datos; Geist Sans para párrafos; Noto como respaldo internacional; Lucide; temas claro, oscuro y de alto contraste; objetivo WCAG 2.2 AA. Licenciamiento adicional: cero.
 
-La tabla exacta de valores de GI Crimson debe verificarse en las fuentes originales de DESIGN-01/DESIGN-02 antes de publicar la primera paleta estable. Ningún valor ilustrativo de DESIGN-03 sustituye esa decisión.
+Paleta GI aprobada (10/12/2026): Crimson #C8102E, Graphite #18212B, Slate #526071, Cloud #F7F8FA, White #FFFFFF y Silver #E0E5EB. Ver [DESIGN-02-APROBACION](docs/design/DESIGN-02-APROBACION.md). Los valores ilustrativos de DESIGN-03 no forman parte de ella.
 
 Correcciones obligatorias: DTCG 2025.10 completo (Format, Color y Resolver); repositorio definitivo en D:\Proyectos\gi-design-system; fuente estratégica DESIGN-01.
 
@@ -25,9 +25,44 @@ AI-NATIVE: plataforma v4.0.2 adoptada con el perfil oficial static-site, verific
 
 ## Desarrollo
 
-Repositorio inicial de documentación. La arquitectura describe paquetes futuros; aún no se publicaron paquetes ni se desplegaron temas.
+El estado de cada etapa está en [docs/ROADMAP.md](docs/ROADMAP.md). No hay paquetes publicados ni temas desplegados. La marca `gi` usa la paleta aprobada y las marcas `fixture-*` son ficticias.
 
-Controles de esta etapa:
+| Ruta | Contenido |
+|---|---|
+| `packages/dtcg` | Procesador DTCG 2025.10 (Format, Color, Resolver). |
+| `packages/theme-build` | Catálogo, gobierno de capas, compilador de temas, emisores CSS/JSON/Kotlin/Swift. |
+| `packages/tokens` | Artefactos generados por marca y manifiestos. |
+| `packages/theme-engine` | Runtime web: scopes, preferencias, cache, integridad, SSR. |
+| `packages/branding` | Borrador, preview, publicación, rollback y auditoría por tenant (Postgres con RLS). |
+| `packages/components` | Botón, campo, tabla y diálogo de referencia. |
+| `apps/pilot` | Consumidor piloto sobre los paquetes empaquetados con `npm pack`. |
+| `scripts/gates`, `scripts/native`, `scripts/conformance` | Gates G01–G12 ejecutables. |
+
+Requisitos: Node 26.12.1 y npm. Para G08: JDK 17 y, en Windows, WSL Ubuntu (ver `scripts/native/setup-swift-linux.sh`).
+
+```
+npm ci
+npm test                      # build + pruebas Node
+npm run build:pilot           # empaqueta e instala los paquetes en el piloto
+npx playwright install chromium firefox webkit
+npx playwright test           # Theme Engine y piloto en tres navegadores
+node scripts/native/run.mjs   # G08 Kotlin y Swift
+node scripts/gates/run.mjs    # G01–G12 con evidencia en acceptance/evidence/
+```
+
+Demo: `npm run demo` y abrir http://127.0.0.1:4173/pilot/. La administración de marca está en `/pilot/branding.html` y usa una API de desarrollo con Postgres en proceso (PGlite) y una sesión simulada.
+
+Demo conjunta de DESIGN-03 (pantalla de Países de GI-COMMON-REFERENCE con el catálogo real y la marca publicada en Supabase gi-dev):
+
+```
+npm run demo:countries -- --web <ruta a gi-common-reference/web>   # inicia en segundo plano y abre en http://127.0.0.1:4180/countries/
+npm run demo:countries:status
+npm run demo:countries:stop                                         # detiene solo lo que inició; conserva los datos
+```
+
+`start` reutiliza la API de Reference (`:55480`) y el servicio de branding (`:4174`) si ya responden, e inicia lo que falte; `stop` detiene en orden inverso solo lo que inició, deja detenido (no borrado) el contenedor de Reference y nunca toca gi-dev. Requiere los checkouts hermanos `gi-common-reference` (con su `.venv`) y `gi-common-reference-prep`, el build de la pantalla (`npm ci && npm run build` en `web/`) y los secretos de `~/.gi/gi-dev/`. Usuarios de prueba ficticios: `~/.gi/gi-dev/test-users.json`.
+
+Controles AI-NATIVE:
 
 ```
 node scripts/validate-design.mjs

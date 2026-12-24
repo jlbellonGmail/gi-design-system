@@ -1,0 +1,17 @@
+{
+  "name": "@gi/components",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Componentes GI de referencia (botón, campo, tabla y diálogo) sobre variables públicas de tokens.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "gi-source": "./src/index.ts", "default": "./dist/index.js" },
+    "./components.css": "./dist/components.css"
+  },
+  "files": ["dist"],
+  "sideEffects": ["*.css"],
+  "scripts": { "build": "tsc -p . && node -e \"require('fs').copyFileSync('src/components.css','dist/components.css')\"", "typecheck": "tsc -p . --noEmit" },
+  "peerDependencies": { "@gi/tokens": "0.1.0" },
+  "engines": { "node": ">=22.18" }
+}

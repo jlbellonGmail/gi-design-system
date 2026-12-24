@@ -1,0 +1,62 @@
+{
+  "$schema": "./schemas/capabilities.schema.json",
+  "version": 1,
+  "description": "Capacidades por adaptador y fallbacks declarados. Un adaptador sólo declara 'supported' lo que su prueba ejecutada verifica; la fuente canónica no se degrada.",
+  "adapters": {
+    "web-css": {
+      "status": "implemented",
+      "types": {
+        "color": "supported",
+        "dimension": "supported",
+        "fontFamily": "supported",
+        "fontWeight": "supported",
+        "duration": "supported",
+        "cubicBezier": "supported",
+        "number": "supported",
+        "strokeStyle": "fallback",
+        "border": "supported",
+        "transition": "supported",
+        "shadow": "supported",
+        "gradient": "supported",
+        "typography": "supported"
+      },
+      "fallbacks": {
+        "color": "Gamut mapping CSS Color 4 a sRGB; #rrggbb si es opaco, rgb(r g b / a) si no.",
+        "strokeStyle": "Objeto {dashArray, lineCap} → 'dashed' (aproximación; CSS no admite patrones arbitrarios en border-style).",
+        "fontFamily": "Se agrega sans-serif si la lista no incluye una familia genérica.",
+        "gradient": "Lista de stops 'color pos%' para usar dentro de linear-gradient(<ángulo>, var(--…))."
+      }
+    },
+    "android-kotlin": {
+      "status": "implemented",
+      "units": {
+        "px": "1px = 1dp",
+        "rem": "1rem = 16dp; tamaños de fuente 1rem = 16sp (escala con preferencia del sistema)"
+      },
+      "fallbacks": {
+        "color": "Gamut mapping a sRGB (ARGB 8 bits).",
+        "shadow": "Sólo la primera capa se expone como elevación aproximada; el resto se informa como pérdida."
+      },
+      "note": "Constantes Kotlin (GiTypes.kt + un archivo por marca). G08: 1266 valores dorados verificados en JVM con control negativo y compilación contra android.jar (android-31). Ejecución en dispositivo o emulador: BLOCKED (sin imagen de sistema). Las variantes por escritura (arab, hebr, jpan) no se emiten: el consumidor usa la tipografía del sistema."
+    },
+    "android-compose": {
+      "status": "planned",
+      "note": "Binding a MaterialTheme/CompositionLocal no implementado; requiere decidir el uso de Jetpack Compose en los módulos GI."
+    },
+    "swift": {
+      "status": "implemented",
+      "units": {
+        "px": "1px = 1pt",
+        "rem": "1rem = 16pt; tamaños de fuente escalados con Dynamic Type en el consumidor"
+      },
+      "fallbacks": {
+        "color": "Gamut mapping a sRGB."
+      },
+      "note": "Constantes Swift (GiTypes.swift + un archivo por marca). G08: 1266 valores dorados verificados con Swift 6.4.3 en Linux, con control negativo. Las variantes por escritura no se emiten."
+    },
+    "ios-swiftui": {
+      "status": "planned",
+      "note": "SwiftUI y el SDK de iOS requieren macOS: G08 BLOCKED hasta disponer de un runner macOS. No se declara soporte iOS."
+    }
+  }
+}

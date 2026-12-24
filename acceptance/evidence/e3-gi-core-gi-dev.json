@@ -1,0 +1,481 @@
+{
+  "schema": "gi-evidence/v1",
+  "stage": "E3",
+  "title": "Branding sobre el backend GI existente (Supabase gi-dev, variante GI core)",
+  "executedAt": "2026-12-13",
+  "environment": "Windows 11, Node 26.12.1, supabase CLI 3.5.0 (MIT)",
+  "codeCommit": "c67a650",
+  "codeCommitNote": "Las 9 pruebas se ejecutaron contra gi-dev y la réplica local sobre el árbol de trabajo que quedó sin cambios en c67a650; el CI Linux corrió sobre ese commit (ciRuns).",
+  "target": {
+    "project": "gi-dev",
+    "ref": "gletzbwuvmwjkmoufmyj",
+    "region": "sa-east-1",
+    "postgres": 17,
+    "tls": {
+      "verification": "estricta (rejectUnauthorized, servername del pooler)",
+      "pinnedRootCa": "CN=Supabase Root 2021 CA, O=Supabase Inc",
+      "sha256": "80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA",
+      "validTo": "2031-04-26",
+      "pinning": "TOFU (deploy.mjs --pin-ca); comparable con el certificado que ofrece el panel de Supabase"
+    }
+  },
+  "deployed": {
+    "migrations": [
+      "001_theme_branding.sql",
+      "002_theme_asset.sql",
+      "gi-core/001_core_membership.sql",
+      "gi-core/002_storage.sql",
+      "gi-core/003_api_role.sql",
+      "gi-core/004_runtime_scope.sql",
+      "gi-core/005_definer_hardening.sql",
+      "gi-core/006_session_bound_identity.sql",
+      "gi-core/007_session_token_window.sql",
+      "gi-core/008_verified_token_identity.sql",
+      "gi-core/009_verified_token_hardening.sql",
+      "gi-core/010_actor_binding.sql",
+      "gi-core/011_actor_binding_hardening.sql",
+      "gi-core/012_actor_empty_email.sql"
+    ],
+    "objects": [
+      "esquema gi_branding (no expuesto por PostgREST)",
+      "rol gi_branding_app (NOLOGIN)",
+      "rol gi_branding_api (LOGIN, sin privilegios propios; solo SET ROLE gi_branding_runtime, sin herencia)",
+      "rol gi_branding_runtime (NOLOGIN, NOINHERIT): privilegios solo sobre las seis tablas de gi_branding y las dos funciones de membresía",
+      "rol gi_branding_core_reader (NOLOGIN; nadie puede hacer SET): hereda authenticated y es dueño de member_role() y my_memberships() SECURITY DEFINER",
+      "bucket privado gi-branding-assets (256 KiB, svg/png)",
+      "políticas gi_branding_assets_read y gi_branding_assets_insert sobre storage.objects (tabla compartida de gi-dev)",
+      "permiso core branding:manage",
+      "función gi_branding.session_user_id() (SECURITY DEFINER del deployer, BYPASSRLS para leer auth.sessions; search_path fijo; solo la ejecuta gi_branding_core_reader): devuelve el dueño de la sesión declarada solo si está viva y coincide con el sub"
+    ],
+    "coreTablesModified": "solo filas: permiso branding:manage y los datos de prueba; ninguna tabla, política ni grant de core cambió",
+    "testData": "dos tenants ficticios (0e300000-…-0a/0b), cuatro usuarios @e3-prueba.gi.example, roles y membresías de prueba; contraseñas aleatorias fuera del repositorio",
+    "pendingPlan": "deploy.mjs --target gi-dev --plan → nada pendiente",
+    "reversible": "node scripts/gi-core/undeploy.mjs --target gi-dev --test-data | --all (sin flags solo simula)",
+    "apiRolePassword": "solo un verificador SCRAM-SHA-256 cruza al servidor; el secreto vive en ~/.gi/gi-dev/ con ACL del propietario",
+    "authenticatedAfter004": "solo USAGE del esquema gi_branding y EXECUTE de member_role() (políticas de Storage); sin tablas ni my_memberships()",
+    "definerSearchPath": "member_role() y my_memberships(): search_path = pg_catalog, pg_temp (005)"
+  },
+  "results": [
+    {
+      "check": "packages/branding/test/gi-core.ci.ts (réplica local, despliegue completo 001..007 desde cero)",
+      "result": "PASS",
+      "tests": 9,
+      "failed": 0
+    },
+    {
+      "check": "actualización incremental en la réplica local: 003 → 004 → 005 (8/8), 005 → 006 (9/9) y 006 → 007 (9/9)",
+      "result": "PASS",
+      "tests": 9,
+      "failed": 0
+    },
+    {
+      "check": "prueba de secuestro por pg_temp contra 004 sin 005 (RED esperado)",
+      "result": "FAIL (esperado, confirma el hallazgo)",
+      "detail": "«hijacked: definer ran pg_temp code»"
+    },
+    {
+      "check": "prueba de identidad atada a la sesión contra 005 sin 006 (RED esperado)",
+      "result": "FAIL (esperado, confirma la brecha)",
+      "detail": "un sub falsificado sin sesión: memberships [A admin], member_role branding-admin, 6 revisiones visibles, escritura aceptada"
+    },
+    {
+      "check": "ventana del token contra 006 sin 007 (RED esperado)",
+      "result": "FAIL (esperado, confirma el hallazgo de la revisión)",
+      "detail": "una sesión cuyo último token había vencido (created_at y updated_at 2 h atrás, sin refresco) seguía dando acceso"
+    },
+    {
+      "check": "deploy.mjs --target gi-dev (sesión del CLI del operador): 004, 005, 006 y 007, cada una con --plan antes",
+      "result": "PASS",
+      "detail": "cada migración verifica su estado final en la misma transacción y aborta ante cualquier diferencia"
+    },
+    {
+      "check": "packages/branding/test/gi-core.ci.ts (GI_CORE_TARGET=gi-dev, después de 007 y de la rotación)",
+      "result": "PASS",
+      "tests": 9,
+      "failed": 0
+    },
+    {
+      "check": "scripts/gi-core/exposure.mjs --target gi-dev antes de 004, después de 004 y después de 005 (solo lectura)",
+      "result": "PASS",
+      "detail": "gi_branding_api: 48 relaciones en 8 esquemas → 6, todas en gi_branding; funciones SECURITY DEFINER ejecutables: las dos de membresía y public.rls_auto_enable, un trigger de eventos que no se puede invocar directamente (acceptance/evidence/e3-api-role-exposure.json)"
+    },
+    {
+      "check": "packages/branding/test/supabase.ci.ts (variante pública previa, Supabase local)",
+      "result": "PASS",
+      "tests": 3,
+      "failed": 0
+    },
+    {
+      "check": "scripts/gi-core/contract-check.mjs (réplica = gi-dev, solo lectura)",
+      "result": "PASS",
+      "detail": "34 columnas, 6 políticas, 6 permisos de authenticated en las seis tablas de core"
+    },
+    {
+      "check": "HTTP con scripts/gi-core/serve.mjs --target gi-dev (comprobación manual con curl, sin script versionado)",
+      "result": "PASS",
+      "detail": "admin.a: membresía A (branding-admin) con nombre, tema activo 200, tema de B 403; admin.b: B, 403 a A; outsider: sin membresías, 403"
+    },
+    {
+      "check": "undeploy --all y redeploy completos en la réplica local",
+      "result": "PASS",
+      "detail": "logos, bucket, esquema, roles (api, runtime, core_reader) y permiso eliminados; redeploy 001..005 y 8/8 (13/12/2026)"
+    }
+  ],
+  "covered": [
+    "membresías y roles desde core (branding:manage)",
+    "borrador, vista previa, publicación, rechazo por contraste, REVISION_CONFLICT, rollback y auditoría",
+    "RLS contra actores falsificados y entre tenants",
+    "logo en Storage privado: aislamiento, URL pública rechazada, escritura cruzada o de viewer rechazada",
+    "membresía inactiva pierde y recupera acceso",
+    "rol de API sin privilegios propios (pg_auth_members: solo gi_branding_runtime, SET sí, INHERIT no, ADMIN no; SET ROLE authenticated/service_role/gi_branding_core_reader rechazado)",
+    "tenant, perfil o rol inactivos en core revocan al instante y se restauran",
+    "escritura cruzada directa en la base rechazada por RLS",
+    "alcance de la contraseña de la API con claims falsificados: solo gi_branding (core, auth, storage y SET ROLE authenticated rechazados); authenticated sin tablas de gi_branding",
+    "las funciones SECURITY DEFINER no ejecutan código de pg_temp (tipos sombreados con CHECK)",
+    "identidad solo de un token que Auth verificó (008), con dos tenants: contraseña de la API + sub y session_id de una sesión viva ajena, token propio con claims ajenos, payload ajeno con firma propia, payload inventado y tokens malformados no obtienen nada; logout inmediato también con caché; 006 y 007 sobre la sesión verificada (ventana 55/61 min, UTC, not_after, refresh real); Auth inalcanzable = nada (local); ni la API ni runtime alcanzan auth.sessions, session_user_id(), la extensión http, la caché ni el endpoint"
+  ],
+  "notCovered": [
+    "despliegue productivo de la API de branding: corre como servidor de desarrollo hacia gi-dev; decidido mantenerlo así hasta el Shell (DESIGN-04 a 06)",
+    "rotación programada de la contraseña del rol de API (manual: deploy.mjs --rotate-api-password; última rotación 13/12/2026)",
+    "corte de la conexión con el upstream a mitad del cuerpo en el proxy de la pantalla del consumidor: manejado, sin prueba propia",
+    "las sesiones de los usuarios ficticios que abren las pruebas no se cierran en finally: si una aserción falla antes, quedan en auth.sessions de gi-dev, fuera de la ventana (inocuo, se acumulan)",
+    "riesgo residual: quien tenga la contraseña de la API puede cambiarla o fijar sus propios valores de sesión (DoS de la API, sin identidad ni datos); no puede subir su límite de 30 conexiones ni fijar un token por defecto (medido en local, transacción revertida)",
+    "riesgo residual: con la contraseña y el sub y session_id de una sesión viva ajena, cada token falsificado cuesta una llamada de la base a Auth (hasta 4 s), acotado por las 30 conexiones del rol; sin identidad",
+    "redirecciones de Auth: pgsql-http 1.6 las sigue y no permite desactivarlo (medido); solo quien controle Auth de gi-dev podría usarlas",
+    "undeploy --all con 008/009 probado solo en la réplica local (drop del esquema privado con la extensión y redeploy 001..009); no se ejecutó sobre gi-dev"
+  ],
+  "deploymentSession": "migraciones 001..006 aplicadas con la sesión autorizada del CLI de Supabase del operador, canal decidido el 13/12/2026",
+  "caVerification": {
+    "date": "2026-12-13",
+    "method": "segundo canal, independiente del handshake TLS con el que se fijó (TOFU): descarga pública de Supabase",
+    "source": "https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt",
+    "subject": "C=US, ST=Delware, L=New Castle, O=Supabase Inc, CN=Supabase Root 2021 CA",
+    "notAfter": "2031-04-26T10:56:53Z",
+    "sha256Fingerprint": "80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA",
+    "result": "PASS: la CA fijada en ~/.gi/gi-dev/supabase-root-ca.pem y la descargada tienen la misma huella SHA-256"
+  },
+  "deployRoleAnalysis": {
+    "date": "2026-12-13",
+    "observed": "réplica local de Supabase (misma imagen que el alojado): storage.objects pertenece a supabase_storage_admin; postgres no es superusuario ni miembro de supabase_storage_admin; core pertenece a postgres",
+    "requires": [
+      "CREATE ROLE y GRANT de membresías (003_api_role.sql, 004_runtime_scope.sql)",
+      "CREATE POLICY sobre storage.objects e INSERT en storage.buckets (002_storage.sql), reservado al dueño supabase_storage_admin",
+      "CREATE SCHEMA, funciones y políticas sobre tablas de core (001_core_membership.sql)"
+    ],
+    "conclusion": "un rol de base de datos acotado no puede aplicar estas migraciones en Supabase alojado; solo las aplica la API de administración (supabase db query --remote). Decidido el 13/12/2026: la sesión del CLI del operador (con --plan, contract-check y undeploy)."
+  },
+  "previousResults": {
+    "date": "2026-12-12",
+    "detail": "antes de 004: 7/7 local, 7/7 gi-dev y 7/7 en el job supabase del CI (run 49060887641, commit 33ed6d6)"
+  },
+  "decisions": {
+    "date": "2026-12-13",
+    "by": "José Luis (humano)",
+    "deployChannel": "sesión existente del CLI de Supabase del operador para gi-dev",
+    "apiHosting": "servidor de desarrollo hasta DESIGN-04 a 06"
+  },
+  "tokenVerificationInDb": {
+    "date": "2026-12-13",
+    "jwks": "https://gletzbwuvmwjkmoufmyj.supabase.co/auth/v1/.well-known/jwks.json → ES256 / EC P-256",
+    "extensions": "pgjwt disponible sin instalar (solo HS256/384/512), pgcrypto 1.3 instalado (sin ECDSA)",
+    "conclusion": "la firma no se verifica en la base; en su lugar la base exige una sesión viva de Auth del mismo usuario (gi-core/006). Alternativas evaluadas: función con dueño supabase_auth_admin (no viable: postgres no es miembro de ese rol); extensión http para llamar a Auth desde la base (gratuita, pero una llamada de red por consulta y una extensión nueva en gi-dev); exponer branding por PostgREST (contradice el esquema no expuesto); identidad inyectada por el Shell (no basta: la base seguiría confiando en quien fija los claims)"
+  },
+  "ciRuns": [
+    {
+      "run": 49136403262,
+      "event": "pull_request",
+      "commit": "c67a650",
+      "job": "branding sobre Supabase local (Auth, RLS por membresía, Storage y variante GI core)",
+      "result": "success",
+      "detail": "gi-core.ci.ts 9/9 desde cero con 001..007 (ventana con bordes, UTC, refresh real, not_after, ACL y acceso directo denegado); supabase.ci.ts 3/3; npm test 378/378; demás jobs en verde"
+    },
+    {
+      "run": 49136400278,
+      "event": "push",
+      "commit": "c67a650",
+      "result": "success"
+    },
+    {
+      "run": 49133341701,
+      "event": "pull_request",
+      "commit": "344fb88",
+      "job": "branding sobre Supabase local (Auth, RLS por membresía, Storage y variante GI core)",
+      "result": "success",
+      "detail": "gi-core.ci.ts 9/9 desde cero con 001..007 (incluidas la ventana del token, not_after y el acceso directo denegado); supabase.ci.ts 3/3; demás jobs en verde"
+    },
+    {
+      "run": 49133335194,
+      "event": "push",
+      "commit": "344fb88",
+      "result": "success"
+    },
+    {
+      "run": 49127596579,
+      "event": "pull_request",
+      "commit": "550830d",
+      "job": "branding sobre Supabase local (Auth, RLS por membresía, Storage y variante GI core)",
+      "result": "success",
+      "detail": "gi-core.ci.ts 9/9 en la réplica local desplegada desde cero con 001..006, incluida «identity is bound to a live Auth session»; supabase.ci.ts 3/3; los demás jobs en verde"
+    },
+    {
+      "run": 49127592581,
+      "event": "push",
+      "commit": "550830d",
+      "result": "success"
+    },
+    {
+      "run": 49096489119,
+      "event": "pull_request",
+      "commit": "1f88502",
+      "job": "branding sobre Supabase local (Auth, RLS por membresía, Storage y variante GI core)",
+      "result": "success",
+      "detail": "gi-core.ci.ts 8/8 en la réplica local desplegada desde cero con 001..005, incluida «with forged claims the runtime role reaches gi_branding only» (secuestro por pg_temp); supabase.ci.ts 3/3. Los demás jobs (estáticos, Theme Engine en tres navegadores, PostgreSQL 16 real, Kotlin/Swift) también en verde."
+    },
+    {
+      "run": 49096485243,
+      "event": "push",
+      "commit": "1f88502",
+      "result": "success"
+    },
+    {
+      "run": 49094304512,
+      "event": "pull_request",
+      "commit": "3ac94d2",
+      "result": "success",
+      "detail": "con 004 sin 005: la prueba de pg_temp todavía no existía"
+    }
+  ],
+  "demoCycle": {
+    "date": "2026-12-13",
+    "result": "con 008 en gi-dev: e2e:real 4/4 en una corrida; en otras cuatro fallaron 1 o 2 casos, siempre en la carga del catálogo de Reference (incluido CA-1, sin sesión): no atribuible a 008 (CA-1 no inicia sesión); causa no demostrada: el registro de red midió peticiones a /v1/regions y /v1/subregions de ~10,1 s y una 502 del proxy, sin sonda de control en esa ventana; por la pantalla login 200, sesión 200 con 1 membresía, logout 200, el mismo token después 401; demo detenida, puertos libres"
+  },
+  "sessionBinding": {
+    "date": "2026-12-13",
+    "migration": "gi-core/006_session_bound_identity.sql y gi-core/007_session_token_window.sql",
+    "facts": [
+      "auth.sessions es de supabase_auth_admin, tiene RLS activado y ninguna política: solo la lee un rol BYPASSRLS (postgres lo es en gi-dev y en local)",
+      "postgres tiene USAGE sobre auth sin opción de otorgarla, así que un rol dedicado no podría leerla sin heredar authenticated",
+      "gi_branding_runtime, gi_branding_api, authenticated y anon no pueden ejecutar session_user_id() ni leer auth.sessions (verificado por 006 en la misma transacción y por exposure.mjs)",
+      "postgres no es miembro de supabase_auth_admin en gi-dev (medido): una función con dueño supabase_auth_admin no es viable",
+      "logout de Auth medido: 204 al cerrar, 403 al repetirlo sobre la sesión ya cerrada"
+    ],
+    "api": "supabaseUser toma session_id del token ya aceptado por Auth; supabaseClaims lo incluye; el logout llama a Auth /logout?scope=local",
+    "endToEnd": "demo en marcha con 007, a través de la pantalla (4180): login 200, sesión 200, logout 200, el mismo token después del logout 401",
+    "window": "007: la sesión vale solo si greatest(created_at, updated_at, timezone(UTC, refreshed_at)) es posterior a now() - 3600 s; 3600 s = exp - iat de un token real, exigido por la prueba en local y en gi-dev",
+    "logout": "supabaseSignOut: terminada solo con 2xx o 403 (observado al repetir un logout; otras causas de 403 no medidas); 401, 404, 5xx o sin respuesta = falla: la API responde 502 y conserva la cookie para reintentar (apps/pilot/test/branding-api.test.mjs) y la pantalla lo informa. Un token vencido no queda colgado: la cookie del piloto vive lo mismo que el token",
+    "mutations": "007 sin timezone(UTC) y 007 sin refreshed_at aplicadas en la réplica local: la prueba falla en ambas; restaurada, 9/9"
+  },
+  "apiPasswordRotation": {
+    "date": "2026-12-13",
+    "command": "node scripts/gi-core/deploy.mjs --target gi-dev --rotate-api-password",
+    "result": "la contraseña anterior recibe 28P01 (password authentication failed) inmediatamente y 60 s después; la nueva conecta y hace SET ROLE gi_branding_runtime; el archivo ~/.gi/gi-dev/branding-api.json conserva ACL solo del propietario. Ninguna contraseña se imprimió"
+  },
+  "verifiedTokenIdentity": {
+    "migration": "gi-core/008_verified_token_identity.sql",
+    "date": "2026-12-13",
+    "design": "la API entrega el token en gi_branding.access_token (set_config local a la transacción, antes del SET ROLE); session_user_id() lo verifica con Auth (GET /auth/v1/user) por la extensión http en el esquema privado gi_branding_private, guarda el resultado 5 min por SHA-256 del token, recuerda un rechazo en la transacción y aplica 006/007 sobre la sesión verificada; Storage (session_user supabase_storage_admin) conserva los claims que él mismo verificó",
+    "redBefore008": {
+      "date": "2026-12-13",
+      "probe": "administrador de B con la contraseña de la API y solo sub + session_id de una sesión viva del administrador de A, sin token, transacción revertida",
+      "local": {
+        "role": "branding-admin",
+        "visibleRevisions": 9,
+        "write": "written"
+      },
+      "giDev": {
+        "role": "branding-admin",
+        "visibleRevisions": 33,
+        "write": "written"
+      }
+    },
+    "after008": {
+      "local": {
+        "role": null,
+        "visibleRevisions": 0,
+        "write": "refused"
+      },
+      "giDev": {
+        "role": null,
+        "visibleRevisions": 0,
+        "write": "refused"
+      }
+    },
+    "mutationsKilled": [
+      "camino por claims abierto a cualquier rol de sesión (falla: claims exactos de A sin token)",
+      "verificación con Auth omitida (falla: payload de A con firma de B)"
+    ],
+    "httpExtension": {
+      "availableOn": [
+        "gi-dev 1.6",
+        "local 1.6"
+      ],
+      "installedBy": "supabase_admin",
+      "publicExecute": "concedido por supabase_admin, no revocable por el deployer",
+      "containment": "esquema gi_branding_private sin USAGE para nadie más que el deployer; verificado en la migración (ACL del esquema y roles api, runtime, core_reader, anon, authenticated, service_role, authenticator) y en la prueba (permission denied para la API y runtime)"
+    },
+    "exposureAfter008": "gi_branding_runtime: 6 relaciones, todas en gi_branding; definers ejecutables member_role, my_memberships y public.rls_auto_enable (event trigger); CREATE en ningún esquema; nada de gi_branding_private (exposure.mjs sobre gi-dev, 13/12/2026)",
+    "apiRoleSelfChange": {
+      "alterOwnSessionDefault": "permitido (PostgreSQL)",
+      "alterOwnPassword": "permitido (PostgreSQL)",
+      "raiseConnectionLimit": "denegado (límite 30, 008)",
+      "setTokenDefault": "denegado"
+    },
+    "eventTriggerAudit": "public.rls_auto_enable (gi-dev, SECURITY DEFINER de postgres): actúa solo sobre tablas nuevas de public, descarta pg_temp%, usa object_identity entrecomillado; runtime sin CREATE en ningún esquema: sin camino explotable",
+    "securityReview": "revisión independiente de 006 y 007 (13/12/2026): CHANGES_REQUESTED; HIGH: sub + session_id alcanzaban (cerrado por 008); recomendó http hacia Auth con sesión viva antes de llamar, https y auditoría del event trigger (aplicados)",
+    "securityReview008": {
+      "date": "2026-12-13",
+      "verdict": "CHANGES_REQUESTED",
+      "findings": {
+        "1 MEDIUM null fail-open": "con 008, Auth 200 sin id dejaba verified en NULL y el rechazo no se ejecutaba (comprobado en SQL); corregido en 009 con gi_branding_private.auth_accepts(), que devuelve true/false",
+        "2 MEDIUM curl options": "pgsql-http 1.6 expone solo http.timeout_msec y http.keepalive como GUC de usuario (medido local y gi-dev); http.timeout_msec le gana a CURLOPT_TIMEOUT_MS (medido); 009 los fija con SET en la función. TLS: gi-dev rechaza wrong.host y self-signed (medido); 009 fija VERIFYPEER=1 y VERIFYHOST=2. Redirecciones: se siguen; CURLOPT_FOLLOWLOCATION no es configurable en 1.6 (medido)",
+        "3 MEDIUM latent grants": "anon, authenticated y service_role sin privilegios en tablas y funciones del esquema privado (medido local y gi-dev); 009 revoca explícito y verifica todas las ACL propias; exposure.mjs lo mide por rol",
+        "4 LOW regex": "separador [.]",
+        "5 LOW read-only": "escritura de la caché tolerante; probado con transacción de solo lectura",
+        "6 LOW Auth calls per forged token": "documentado como riesgo residual",
+        "7 LOW token in logs": "gi-dev: log_statement ddl, log_min_duration_statement -1, log_parameter_max_length_on_error 0 (medido); documentado",
+        "8 LOW audience": "009 exige role y aud authenticated y rechaza client_id (falla cerrada)",
+        "9 docs": "atribución de e2e:real reescrita (no atribuible a 008, causa no demostrada); intersección claims/token precisada; undeploy en gi-dev declarado no ejecutado"
+      }
+    },
+    "hardening009": {
+      "migration": "gi-core/009_verified_token_hardening.sql",
+      "results": {
+        "local": "9/9 desde cero 001..009 (undeploy --all y redeploy) y 9/9 en la actualización 008 → 009",
+        "giDev": "9/9 tras aplicar 009 (--plan mostró solo 009 pendiente)"
+      },
+      "mutationsKilled": [
+        "auth_accepts sin coalesce (falla: 200 {})",
+        "session_user_id sin SET http.timeout_msec (falla: http.timeout_msec = 1 fijado por quien llama)",
+        "caché sin tolerar solo lectura (falla: transacción de solo lectura)",
+        "search_path con pg_temp primero en session_user_id() (falla: dominios en pg_temp)",
+        "search_path con pg_temp primero en auth_accepts() (falla: dominios en pg_temp)"
+      ],
+      "privateSchemaReachGiDev": [
+        {
+          "executableFunctions": 0,
+          "role": "anon",
+          "tablePrivileges": [],
+          "usage": false
+        },
+        {
+          "executableFunctions": 0,
+          "role": "authenticated",
+          "tablePrivileges": [],
+          "usage": false
+        },
+        {
+          "executableFunctions": 0,
+          "role": "authenticator",
+          "tablePrivileges": [],
+          "usage": false
+        },
+        {
+          "executableFunctions": 0,
+          "role": "gi_branding_api",
+          "tablePrivileges": [],
+          "usage": false
+        },
+        {
+          "executableFunctions": 0,
+          "role": "gi_branding_core_reader",
+          "tablePrivileges": [],
+          "usage": false
+        },
+        {
+          "executableFunctions": 0,
+          "role": "gi_branding_runtime",
+          "tablePrivileges": [],
+          "usage": false
+        },
+        {
+          "executableFunctions": 0,
+          "role": "service_role",
+          "tablePrivileges": [],
+          "usage": false
+        }
+      ]
+    },
+    "securityReview009": {
+      "date": "2026-12-13",
+      "verdict": "APPROVED (lectura de 2966216..cfbf397)",
+      "lowFindings": {
+        "N1 redirects": "libcurl 8.23 de la réplica local, servidor propio y valores ficticios: al cambiar de host se quita Authorization y se reenvía apikey (clave publicable, pública); versión de libcurl de gi-dev no medida (su User-Agent no la muestra); redirectores públicos rechazan destinos externos",
+        "N2 pre-009 cache": "gi-dev: 0 entradas vigentes de 106, las previas a 009 vencidas (TTL 5 min)",
+        "N3 pg_temp": "prueba de dominios extendida a un token sin verificar y a bytea, integer, int4, timestamptz, interval y float8; mutaciones search_path con pg_temp primero en session_user_id() y en auth_accepts() muertas; una prueba con operadores en pg_temp se descartó por no poder fallar (PostgreSQL no busca funciones ni operadores en pg_temp)"
+      }
+    }
+  },
+  "actorBinding010": {
+    "migration": "gi-core/010_actor_binding.sql",
+    "date": "2026-12-14",
+    "design": "trigger SECURITY DEFINER gi_branding_private.bind_actor() en theme_draft, theme_revision, theme_asset (created_by), tenant_theme_pointer (updated_by) y theme_audit (actor): con session_user gi_branding_api, el valor debe ser el id o el email del usuario del token verificado; check theme_asset_storage_path_bound = <tenant>/<asset>.<svg|png>; rol de la API con solo statement_timeout=8s y límite 30, restablecidos por migración y deploy",
+    "redWithout010": "local: el administrador de A, con su token real, insertó un borrador con created_by = email del administrador de B (aceptado)",
+    "results": {
+      "local": "9/9 desde cero 001..010 (undeploy --all y redeploy)",
+      "giDev": "9/9 tras aplicar 010 (datos previos: 15 logos con storage_path, 0 fuera del vínculo); una corrida inmediatamente posterior a reaplicar el verificador de la misma contraseña recibió 28P01 del pooler en la primera prueba (transitorio; la siguiente 9/9): el deploy ya no reaplica una contraseña que inicia sesión"
+    },
+    "mutationsKilled": [
+      "sin el trigger de auditoría (falla: audit actor)",
+      "sin el check de storage_path (falla: logo de A apuntando a un objeto de B)"
+    ],
+    "restoreProbe": "medido manualmente (sonda local, no prueba de CI): el rol de la API cambió su contraseña y agregó work_mem; deploy(\"local\") lo restituyó: inicia sesión con el secreto y conserva solo statement_timeout=8s y límite 30",
+    "apiErrors": "apps/pilot: error inesperado → 500 {error:\"internal error\", ref}, detalle solo en el registro; JSON inválido → 400 {error:\"invalid JSON body\"}; cabecera x-gi-service: gi-branding-api; stage=development (branding-api.test.mjs)",
+    "securityReview": {
+      "verdict": "CHANGES_REQUESTED",
+      "findings": {
+        "1 MEDIUM": "usuario verificado sin email: la comparación de 010 daba NULL y dejaba pasar cualquier actor; corregido en 011 con actor_matches()",
+        "2 MEDIUM": "UPDATE de un borrador ajeno rechazado por 010; 011 conserva el comportamiento previo (cualquier admin del tenant edita) y prohíbe reescribir created_by",
+        "3 MEDIUM": "session_replication_role: contexto superuser; has_parameter_privilege SET falso para gi_branding_api, gi_branding_runtime, authenticated, service_role y postgres (local y gi-dev); la prueba exige el rechazo para la API y runtime y 011 lo verifica",
+        "4 LOW": "insert que dispara bind_actor bajo los dominios sombreados de pg_temp; mutación con pg_temp primero muerta",
+        "5 LOW": "reset por base de datos en 011 y en el deploy; probado (work_mem por base y lock_timeout global agregados por el propio rol, restituidos)",
+        "6 LOW": "logsIn solo ante 28P01; el comentario ya no afirma que el rol cambie su límite",
+        "7 LOW": "413 entregado: el resto del cuerpo se descarta hasta 8 veces el límite y luego se corta la conexión (probado; npm test 381/381 en 3 corridas seguidas); arranque fallido → 500 con ref y reintento (probado); 400 solo para el JSON del cuerpo"
+      }
+    }
+  },
+  "actorBinding011": {
+    "migration": "gi-core/011_actor_binding_hardening.sql",
+    "results": {
+      "local": "9/9 desde cero 001..012",
+      "giDev": "9/9 tras aplicar 012"
+    },
+    "mutationsKilled": [
+      "actor_matches reducida a la comparación de 010 (sin los guardas ni coalesce; falla: otro email, usuario sin email)",
+      "bind_actor sin la regla de edición (falla: created_by cannot be rewritten)",
+      "bind_actor con pg_temp primero (falla: hijacked: definer ran pg_temp code)",
+      "actor_matches sin nullif (012; falla: empty email)"
+    ],
+    "secondReview": {
+      "verdict": "APPROVED",
+      "revision": "fd897b3",
+      "by": "agente reviewer, solo lectura, sin nonce de sdd review",
+      "lowFixed": "012: un email vacío no coincide con un actor vacío (prueba); readRaw rechaza también en close; un cuerpo JSON que no es objeto da 400 (prueba); redacción de mutación y sonda corregida"
+    }
+  },
+  "revisionVerification": {
+    "date": "2026-12-14",
+    "finding": "la base no compila temas: con la contraseña de la API y un token real de administrador, una revisión escrita por SQL (spec que falla contraste bajo un manifiesto válido) era aceptada por la base y servida por el servicio",
+    "fix": "packages/branding/src/service.ts verifyRevision: active, artifact, revisionAsset y rollback solo usan una revisión cuya spec guardada es válida para su tenant y revisión, pasa todos los gates al recompilarse (logos revalidados con checkAsset) y da el manifiesto guardado y los artefactos guardados byte a byte; si no, 404 y el consumidor usa el tema base de GI (gi-common-reference web/src/brand.ts: no-revision). Veredictos deterministas en caché LRU de 512 por fila; los fallos de Storage o de la base no se cachean; verificaciones en curso compartidas; onUnverified una vez por veredicto; artifact() compara también el media type",
+    "tests": {
+      "unit": "branding.test.ts en memoria y PGlite (18/18): marca amarilla bajo manifiesto válido (CONTRAST_FAILED), CSS editado bajo su manifiesto genuino, manifiesto alterado con artefactos genuinos, falsificación coherente compilada fuera de línea con un SVG con <script> insertado sin el control de subida, fila agregada a una revisión verificada (PGlite), fallo transitorio de Storage",
+      "giCore": "gi-core.ci.ts: la marca amarilla por SQL como runtime con el token real del administrador de A, en transacción revertida, con comprobación de que no queda la revisión; la revisión con logo verifica desde Storage y se sirve; local 10/10, gi-dev 10/10"
+    },
+    "mutationsKilled": [
+      "servable sin verificación (unit y gi-core local)",
+      "sin comparación del manifiesto",
+      "sin comparación de bytes",
+      "sin revalidar logos con checkAsset",
+      "cachear también los fallos transitorios"
+    ],
+    "exposure": "gi-dev re-medido con scripts/gi-core/exposure.mjs tras 010–012: el login gi_branding_api es idéntico a afterHardening; el esquema privado sigue sin USAGE ni funciones ejecutables para ningún rol",
+    "consequence": "una revisión de otro catálogo de tokens no se sirve hasta republicarla; en gi-dev todas las activas son 0.1.0",
+    "securityReview": {
+      "first": {
+        "revision": "b140d72",
+        "verdict": "CHANGES_REQUESTED",
+        "findings": "3 MEDIUM (logos sin revalidar, negativos transitorios cacheados, DoS de recompilación FIFO sin deduplicación) y 5 LOW (mediaType, errores no BrandingError, log sin límite, pruebas débiles, sobreafirmación); corregidos"
+      }
+    },
+    "scope": "vale para quien lee a través del servicio; en gi-core es el único camino (PostgREST no expone gi_branding, probado); la variante Supabase local de demostración concede lectura directa a authenticated"
+  }
+}

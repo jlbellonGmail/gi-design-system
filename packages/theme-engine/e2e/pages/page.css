@@ -1,0 +1,4 @@
+body { margin: 0; font-family: system-ui, sans-serif; background: #ffffff; color: #1d2026; }
+main { padding: 16px; }
+.scope, #scope { display: block; padding: 12px; margin: 8px 0; background: var(--gi-sys-color-surface-default); color: var(--gi-sys-color-text-primary); }
+.sample { margin: 0; color: var(--gi-sys-color-text-primary); background: var(--gi-sys-color-surface-raised); }

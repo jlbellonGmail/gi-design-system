@@ -7,7 +7,7 @@ Leer README.md, docs/design/BASELINE.md y docs/design/DESIGN-03.md. DESIGN-03 re
 ## Reglas del proyecto
 
 - Preservar las decisiones aprobadas de DESIGN-02: GI Crimson, Inter UI/datos, Geist Sans lectura, Noto internacional, Lucide y accesibilidad.
-- No atribuir a la paleta aprobada los valores ilustrativos de los ejemplos. Recuperar la tabla exacta antes de la primera release.
+- Paleta GI aprobada el 10/12/2026: docs/design/DESIGN-02-APROBACION.md. Los seis primitivos no se modifican; toda variante derivada sale de scripts/palette/gi-palette.mjs y debe pasar los pares de contraste. No atribuir a la paleta aprobada los valores ilustrativos de los ejemplos.
 - Recuperar la fuente estratégica original desde DESIGN-01, tal como indicó José Luis; la recuperación parcial no demuestra ausencia en ese chat.
 - DTCG 2025.10 debe estar completo: matriz normativa de Format, Color y Resolver con todas las obligaciones aplicables probadas. Las convenciones GI no recortan el estándar. Style Dictionary es un candidato condicionado a cerrar sus brechas.
 - El repositorio definitivo está en D:\Proyectos\gi-design-system, con remoto privado jlbellonGmail/gi-design-system. No cambiar ese destino por conveniencia. C:\workspace\gi-design-system es solo un respaldo; no publicar cambios en él.

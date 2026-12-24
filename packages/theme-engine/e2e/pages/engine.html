@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Theme Engine e2e</title>
+<link rel="stylesheet" href="/e2e/page.css">
+<script type="module" src="/e2e/engine-page.js"></script>
+</head>
+<body>
+<main>
+  <h1>Theme Engine — página de prueba</h1>
+  <p>Datos de desarrollo: <code>gi</code> usa la paleta GI aprobada; <code>fixture-*</code> son marcas ficticias.</p>
+  <section id="a" class="scope" aria-label="Scope A">
+    <p class="sample">Scope A</p>
+    <section id="nested" class="scope" aria-label="Scope anidado"><p class="sample">Anidado</p></section>
+  </section>
+  <section id="b" class="scope" aria-label="Scope B"><p class="sample">Scope B</p></section>
+  <div id="host"></div>
+  <div id="big"></div>
+</main>
+</body>
+</html>

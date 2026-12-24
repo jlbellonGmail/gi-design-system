@@ -1,0 +1,177 @@
+{
+  "$extensions": {
+    "org.gi.design": {
+      "layer": "brand-ref",
+      "brand": "fixture-sun",
+      "status": "fixture",
+      "note": "Marca ficticia amarilla (caso adverso \"brand amarilla con blanco\"); no representa a ninguna organización."
+    }
+  },
+  "ref": {
+    "color": {
+      "brand": {
+        "50": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              1,
+              0.984314,
+              0.917647
+            ],
+            "hex": "#fffbea"
+          }
+        },
+        "100": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              1,
+              0.952941,
+              0.768627
+            ],
+            "hex": "#fff3c4"
+          }
+        },
+        "200": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              1,
+              0.898039,
+              0.541176
+            ],
+            "hex": "#ffe58a"
+          }
+        },
+        "300": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              1,
+              0.835294,
+              0.301961
+            ],
+            "hex": "#ffd54d"
+          }
+        },
+        "400": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              1,
+              0.776471,
+              0.101961
+            ],
+            "hex": "#ffc61a"
+          }
+        },
+        "500": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.94902,
+              0.701961,
+              0
+            ],
+            "hex": "#f2b300"
+          }
+        },
+        "600": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.8,
+              0.572549,
+              0
+            ],
+            "hex": "#cc9200"
+          }
+        },
+        "700": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.639216,
+              0.447059,
+              0
+            ],
+            "hex": "#a37200"
+          }
+        },
+        "800": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.478431,
+              0.329412,
+              0
+            ],
+            "hex": "#7a5400"
+          }
+        },
+        "900": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.360784,
+              0.247059,
+              0
+            ],
+            "hex": "#5c3f00"
+          }
+        },
+        "950": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.231373,
+              0.156863,
+              0
+            ],
+            "hex": "#3b2800"
+          }
+        },
+        "$type": "color"
+      },
+      "role": {
+        "$type": "color",
+        "$description": "Primario amarillo: texto oscuro sobre el amarillo en light (el blanco no alcanza 4.5:1). El relleno no delimita el control contra la superficie clara: borde brand.700 (≥ 3:1, WCAG 1.4.11).",
+        "light": {
+          "action-primary": {
+            "background": {
+              "$value": "{ref.color.brand.400}"
+            },
+            "background-hover": {
+              "$value": "{ref.color.brand.300}"
+            },
+            "background-pressed": {
+              "$value": "{ref.color.brand.500}"
+            },
+            "foreground": {
+              "$value": "{ref.color.neutral.950}"
+            },
+            "border": {
+              "$value": "{ref.color.brand.700}"
+            }
+          },
+          "high": {
+            "action-primary": {
+              "background": {
+                "$value": "{ref.color.brand.900}"
+              },
+              "background-hover": {
+                "$value": "{ref.color.brand.950}"
+              },
+              "background-pressed": {
+                "$value": "{ref.color.brand.950}"
+              },
+              "foreground": {
+                "$value": "{ref.color.neutral.0}"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

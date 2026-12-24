@@ -1,0 +1,105 @@
+{
+  "$extensions": {
+    "org.gi.design": {
+      "layer": "foundation"
+    }
+  },
+  "comp": {
+    "button": {
+      "height": {
+        "$type": "dimension",
+        "$value": "{sys.size.control.height}"
+      },
+      "padding-inline": {
+        "$type": "dimension",
+        "$value": "{sys.size.control.padding-inline}"
+      },
+      "radius": {
+        "$type": "dimension",
+        "$value": "{sys.shape.radius.control}"
+      },
+      "label": {
+        "$type": "typography",
+        "$value": "{sys.typography.label.md}"
+      },
+      "transition": {
+        "$type": "transition",
+        "$value": "{sys.motion.transition.control}"
+      },
+      "secondary": {
+        "border": {
+          "$type": "border",
+          "$value": {
+            "color": "{sys.color.border.interactive}",
+            "width": "{sys.shape.border-width.default}",
+            "style": "solid"
+          }
+        }
+      }
+    },
+    "field": {
+      "height": {
+        "$type": "dimension",
+        "$value": "{sys.size.control.height}"
+      },
+      "radius": {
+        "$type": "dimension",
+        "$value": "{sys.shape.radius.control}"
+      },
+      "border": {
+        "$type": "border",
+        "$value": {
+          "color": "{sys.color.border.interactive}",
+          "width": "{sys.shape.border-width.default}",
+          "style": "solid"
+        }
+      },
+      "border-error": {
+        "$type": "border",
+        "$value": {
+          "color": "{sys.color.status.danger.border}",
+          "width": "{sys.shape.border-width.strong}",
+          "style": "solid"
+        }
+      }
+    },
+    "table": {
+      "row-divider": {
+        "$type": "border",
+        "$value": {
+          "color": "{sys.color.border.default}",
+          "width": "{sys.shape.border-width.default}",
+          "style": "solid"
+        }
+      },
+      "numeric": {
+        "$type": "typography",
+        "$value": "{sys.typography.data.md}"
+      }
+    },
+    "dialog": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "{sys.shape.radius.container}"
+      },
+      "shadow": {
+        "$type": "shadow",
+        "$value": "{sys.elevation.overlay}"
+      },
+      "width": {
+        "$type": "dimension",
+        "$value": "{sys.size.dialog.md}"
+      }
+    },
+    "focus": {
+      "ring": {
+        "$type": "border",
+        "$value": {
+          "color": "{sys.color.focus.ring}",
+          "width": "{sys.shape.border-width.focus}",
+          "style": "solid"
+        }
+      }
+    }
+  }
+}
