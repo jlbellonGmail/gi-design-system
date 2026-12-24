@@ -121,6 +121,8 @@ function loginView() {
     error, submit);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    // One attempt at a time: a second one would open a session that signing out could not reach.
+    if (submit.getAttribute('aria-disabled') === 'true') return;
     submit.setAttribute('aria-disabled', 'true');
     submit.textContent = tr('login.busy');
     const r = await post('/api/shell/login', { email: email.value, password: password.value });
@@ -307,6 +309,7 @@ async function signOut() {
     // Not confirmed: the session is still open, so what it can do is shown again and the sign-out can be retried.
     if (before) await applyContext(before); else await resync({ focus: true });
     $('brand-status').textContent = tr('logout.failed');
+    if (before) $('sign-out').focus();
     return;
   }
   channel?.postMessage('changed');

@@ -135,7 +135,7 @@ async function start() {
   }
   console.log(`\nGI Shell: ${url}  (identidad ${identity}${identity === 'branding' ? ` ${target}` : ''}, datos de países ${referenceSource === 'real' ? 'reales de Reference' : 'de ejemplo'})`);
   console.log(identity === 'fixtures'
-    ? `Usuarios de ejemplo y contraseña: ${join(root, '.cache', 'shell', 'demo-users.json')}`
+    ? (process.env.GI_SHELL_FIXTURE_PASSWORD ? 'Usuarios de ejemplo con la contraseña de GI_SHELL_FIXTURE_PASSWORD' : `Usuarios de ejemplo y contraseña: ${join(root, '.cache', 'shell', 'demo-users.json')}`)
     : `Usuarios de prueba (ficticios): ${target === 'gi-dev' ? '~/.gi/gi-dev/test-users.json' : join(root, 'supabase/.temp/gi-core/test-users.json')}`);
   console.log(`Detener: npm run demo:shell:stop · estado: npm run demo:shell:status · logs: ${DIR}`);
 }

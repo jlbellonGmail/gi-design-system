@@ -61,3 +61,9 @@ test('a failing or incompatible extension is isolated from the others', async ()
   assert.deepEqual(disposed, ['a', 'b']);
   assert.equal(removed.length, 4);
 });
+
+test('a module with a broken shortcut is left out instead of breaking the home page', () => {
+  const registry = createRegistry([module('good', { shortcuts: [{ path: '', title: text('all') }] }), module('bad', { shortcuts: [{ path: '' } as never] })]);
+  assert.deepEqual(registry.modules.map((m) => m.id), ['good']);
+  assert.deepEqual(registry.rejected, [{ id: 'bad', reason: 'invalid' }]);
+});

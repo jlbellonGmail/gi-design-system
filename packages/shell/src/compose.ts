@@ -19,13 +19,15 @@ export interface Registry {
   get(id: string): ShellModule | undefined;
 }
 
+const isShortcuts = (v: unknown) => v === undefined || (Array.isArray(v) && v.every((s) => typeof s?.path === 'string' && isText(s.title)));
+
 /** A bad module is left out and reported; it never stops the Shell. */
 export function createRegistry(candidates: readonly ShellModule[]): Registry {
   const accepted = new Map<string, ShellModule>();
   const rejected: Rejected[] = [];
   for (const m of candidates) {
     const id = typeof m?.id === 'string' ? m.id : '?';
-    if (!ID.test(id) || !isText(m.title) || !isText(m.description) || typeof m.load !== 'function') rejected.push({ id, reason: 'invalid' });
+    if (!ID.test(id) || !isText(m.title) || !isText(m.description) || typeof m.load !== 'function' || !isShortcuts(m.shortcuts)) rejected.push({ id, reason: 'invalid' });
     else if (!isCompatible(m.contract)) rejected.push({ id, reason: 'incompatible' });
     else if (accepted.has(id)) rejected.push({ id, reason: 'duplicate' });
     else accepted.set(id, m);

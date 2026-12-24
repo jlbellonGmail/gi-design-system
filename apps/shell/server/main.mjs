@@ -26,8 +26,11 @@ if (env.GI_SHELL_IDENTITY === 'branding') provider = brandingProvider({ url: env
 else {
   provider = fixturesProvider({ themesDir: join(repo, 'packages/tokens/dist/themes'), password: env.GI_SHELL_FIXTURE_PASSWORD || undefined });
   const file = join(repo, '.cache', 'shell', 'demo-users.json');
+  // Only a generated password is written: a given one is already known, and must not replace a running demo's file.
+  if (!env.GI_SHELL_FIXTURE_PASSWORD) {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify({ notice: 'Usuarios ficticios de la demo; se regeneran en cada inicio.', password: provider.password, users: FIXTURE_USERS }, null, 2)}\n`, { mode: 0o600 });
+  }
 }
 const reference = env.GI_SHELL_REFERENCE === 'http' ? httpReference({ url: env.GI_SHELL_REFERENCE_URL ?? 'http://127.0.0.1:55480' }) : fixturesReference();
 // With example tenants, one has no modules so that state can be seen; a real identity gets Countries in every tenant.

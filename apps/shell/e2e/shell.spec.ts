@@ -321,3 +321,31 @@ test('the tenant brand is gone before the server confirms the sign-out', async (
   release();
   await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
 });
+
+test('a double submit of the sign-in form sends one attempt', async ({ page }) => {
+  await page.goto('/');
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  let sent = 0;
+  await page.route('**/api/shell/login', async (route) => { sent++; await held; await route.continue(); });
+  await page.getByLabel('Correo').fill('admin@gi.example');
+  await page.getByLabel('Contraseña').fill(PASSWORD);
+  await page.getByLabel('Contraseña').press('Enter');
+  await page.getByLabel('Contraseña').press('Enter');
+  await expect.poll(() => sent).toBe(1);
+  release();
+  await expect(page.locator('#sign-out')).toBeVisible();
+  expect(sent).toBe(1);
+});
+
+test('a sign-out the server does not confirm keeps the session, the focus and the retry', async ({ page }) => {
+  await signIn(page);
+  await page.route('**/api/shell/logout', (r) => r.fulfill({ status: 502, json: {} }));
+  const out = page.getByRole('button', { name: 'Cerrar sesión' });
+  await out.click();
+  await expect(page.locator('#brand-status')).toContainText('No se pudo cerrar');
+  await expect(out).toBeFocused();
+  await page.unroute('**/api/shell/logout');
+  await out.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+});
