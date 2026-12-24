@@ -171,14 +171,14 @@ Mediciones locales sobre `4b5e042` (árbol limpio; Windows 11, Node 26.12.1; [ga
 | Gate | Local (`4b5e042`) | CI Linux |
 | --- | --- | --- |
 | G01–G04, G10 (41,9 ms de p95, presupuesto 50), G11 | PASS | — |
-| G05 | PASS (55/55) | ver «CI de la candidata» |
-| G06 | **FAIL 38/41**: 1 timeout; 2 omisiones de forced colors fuera de Chromium | ver «CI de la candidata» |
-| G07 | **FAIL 45/47**: 2 timeouts (47 pruebas: 4 nuevas del validador de logos) | ver «CI de la candidata» |
+| G05 | PASS (55/55) | PASS (55/55) |
+| G06 | **FAIL 38/41**: 1 timeout; 2 omisiones de forced colors fuera de Chromium | PASS (39/41, las 2 omisiones de forced colors) |
+| G07 | **FAIL 45/47**: 2 timeouts (47 pruebas: 4 nuevas del validador de logos) | PASS (50/50) |
 | G08 | **BLOCKED: falta iOS/SwiftUI en un Mac** (DESIGN-13). Kotlin, Compose y Swift en Linux pasan. | — |
 | G09 | **PARTIAL: no hay versión previa publicada para comparar** (DESIGN-14). Esta release será esa base. | — |
 | G12 | BLOCKED: solo por la aprobación humana; la parte técnica pasa 19/19 y el árbol estaba limpio | — |
 
-**CI de la candidata:** pendiente de registrar sobre el commit final (se completa tras el run de push).
+**CI de la candidata:** run de push 51488057759 sobre `e3848f1` (el commit con los gates locales y el validador SVG): cinco jobs en verde y Playwright 119 PASS, 7 omitidas, 0 fallas y 0 inestables ([ci-acceptance](../acceptance/evidence/ci-acceptance-51488057759.json)). Los commits posteriores solo agregan documentación y evidencia.
 
 Fuera de este repositorio sigue pendiente **el control `product` de AI-NATIVE en GI-COMMON-REFERENCE, que sigue en FAIL**. Depende de ai-native#200, que espera a #190 (v4.1.0). La release no lo declara cumplido.
 
