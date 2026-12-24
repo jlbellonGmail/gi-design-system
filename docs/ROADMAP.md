@@ -265,7 +265,7 @@ Especificación y contratos en [DESIGN-04](design/DESIGN-04.md); requisitos y ta
 | Aprobación humana del PR | No se fusiona sin ella. |
 | Riesgos antes de producción | DESIGN-04 §4: TLS y cookie `Secure`, sesiones y límite de intentos en memoria, redirecciones de `pgsql-http`, custodia de la contraseña de la API. El Shell es un servicio de desarrollo. |
 | Países como módulo publicado por su repositorio | Hoy se integra una copia verificada de sus módulos de dominio (`apps/shell/vendor`). |
-| Identidad y datos reales en el Shell | Ejecutado en local el 24/12/2026 (Supabase local y API de Reference, 249 países): ingreso, rechazo de tema y cambio a un tenant ajeno (403), usuario sin membresía (403) y cierre de sesión (401). Sin ejecutar: `gi-dev` y la marca publicada de un tenant real en el Shell (los de prueba no tenían publicación y el tema respondió 404). |
+| Identidad y datos reales en el Shell | Ejecutado en local el 24/12/2026 (Supabase local y API de Reference, 249 países): ingreso, rechazo de tema y cambio a un tenant ajeno (403), usuario sin membresía (403) y cierre de sesión (401). Evidencia: [corrida real local](../acceptance/evidence/design-04-real-local.json) (`scripts/shell/check-real.mjs`). Sin ejecutar: `gi-dev` y la marca publicada de un tenant real en el Shell (los de prueba no tenían publicación y el tema respondió 404). |
 | `--reference real` desde un entorno detenido | BLOCKED por el entorno hermano: el `.venv` de Reference no tiene instalado su paquete y el release de `gi-common-reference-prep` no declara `subdivisions`, así que la carga falla. La demo reutiliza la API si ya responde en `:55480`. No se modificaron los repositorios hermanos. |
 
 ## Cierre de DESIGN-03

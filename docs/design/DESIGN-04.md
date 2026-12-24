@@ -88,7 +88,7 @@ Errores: 401 sin sesión, 403 sin permiso, 409 contexto anterior, 429 límite, 5
 | Identidad, tenants y marcas | Usuarios ficticios y las marcas `fixture-*` compiladas. | `--identity branding`: servicio E3 (Supabase local; `gi-dev` solo si se nombra). |
 | Países | 7 registros de ejemplo (`apps/shell/fixtures/reference.json`). | `--reference real`: API de GI-COMMON-REFERENCE. |
 
-La página lo dice en una franja mientras usa datos de ejemplo. Las dos opciones reales se ejecutaron en local el 24/12/2026; alcance y bloqueos, en [ROADMAP](../ROADMAP.md).
+La página lo dice en una franja mientras usa datos de ejemplo. Las dos opciones reales se ejecutaron en local el 24/12/2026 ([evidencia](../../acceptance/evidence/design-04-real-local.json)); alcance y bloqueos, en [ROADMAP](../ROADMAP.md).
 
 ## 7. Integración de Países
 
