@@ -8,5 +8,5 @@
   - Done when: `npm run build:shell` construye desde paquetes instalados.
 - [x] **T4. Pruebas de navegador.** RF-8, RF-9, RF-10, RF-11, RF-12, RF-13, RF-14, RF-15, RF-16, RNF-1
   - Done when: `npx playwright test apps/shell` pasa en tres navegadores.
-- [ ] **T5. Demo, CI, licencias y documentación.** RNF-3, RNF-4, RNF-5
+- [x] **T5. Demo, CI, licencias y documentación.** RNF-3, RNF-4, RNF-5
   - Done when: `demo:shell` inicia y detiene sin residuos, G11 incluye el Shell y el CI queda en verde.

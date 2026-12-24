@@ -63,7 +63,7 @@ npm run demo:shell:status
 npm run demo:shell:stop     # detiene solo lo que inició
 ```
 
-Por defecto usa usuarios, tenants y países de ejemplo, sin Docker ni red; el comando imprime dónde quedan el usuario y la contraseña de ejemplo. Con datos reales: `npm run demo:shell -- --reference real` (Docker y los checkouts hermanos de Reference) y `-- --identity branding` (stack Supabase local con `npx supabase start`, `npm run gi-core:deploy -- --target local` y `node scripts/gi-core/test-tenants.mjs --target local`; `--target gi-dev` solo si se nombra). Fuentes y límites: [DESIGN-04](docs/design/DESIGN-04.md).
+Por defecto usa usuarios, tenants y países de ejemplo, sin Docker ni red; el comando imprime dónde quedan el usuario y la contraseña de ejemplo. Con datos reales: `npm run demo:shell -- --reference real` (Docker y los checkouts hermanos de Reference) y `-- --identity branding` (stack Supabase local con `npx supabase start`, `npm run gi-core:deploy -- --target local` y `node scripts/gi-core/test-tenants.mjs --target local`; `--target gi-dev` solo si se nombra). `--reference real` reutiliza la API de Reference si ya responde; levantarla desde cero está bloqueado hoy (ver ROADMAP). Fuentes y límites: [DESIGN-04](docs/design/DESIGN-04.md).
 
 Demo conjunta de DESIGN-03 (pantalla de Países de GI-COMMON-REFERENCE con el catálogo real y la marca publicada en Supabase gi-dev):
 
