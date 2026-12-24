@@ -15,16 +15,27 @@ export async function createBrand(scope: HTMLElement, logo: HTMLImageElement, in
   let prefs = initial;
   let engine: ThemeEngine | undefined;
   let stop = () => {};
-  let logoUrl: string | undefined;
+  let logos: { light?: { url: string; alt: string }; dark?: { url: string; alt: string } } = {};
   let generation = 0;
 
   const watch = () => { stop(); stop = watchSystem(window, prefs, (s) => { void engine?.setPreferences(prefs, s); }); };
-  const clearLogo = () => {
-    if (logoUrl) URL.revokeObjectURL(logoUrl);
-    logoUrl = undefined;
+  const hideLogo = () => {
     logo.hidden = true;
     logo.removeAttribute('src');
     logo.alt = '';
+  };
+  const clearLogo = () => {
+    for (const l of Object.values(logos)) if (l) URL.revokeObjectURL(l.url);
+    logos = {};
+    hideLogo();
+  };
+  /** The logo of the effective scheme; the light one when the brand has no dark one. */
+  const showLogo = () => {
+    const l = (engine?.getContext()?.scheme === 'dark' && logos.dark) || logos.light;
+    if (!l) return hideLogo();
+    logo.src = l.url;
+    logo.alt = l.alt;
+    logo.hidden = false;
   };
   const create = (tenant: string) => {
     engine?.dispose();
@@ -32,6 +43,7 @@ export async function createBrand(scope: HTMLElement, logo: HTMLImageElement, in
       scope, authorize: (t) => t === 'gi' || t === tenant, artifactBase: (m) => (m.tenantId === 'gi' ? giBase(m) : tenantBase(m)),
       fallback: gi, preferences: prefs, system: readSystem(window),
     });
+    engine.subscribe(showLogo);
     watch();
     return engine;
   };
@@ -63,10 +75,13 @@ export async function createBrand(scope: HTMLElement, logo: HTMLImageElement, in
     if (manifest?.tenantId !== tenantId) return fallback({ kind: 'unavailable' });
     try { await load(current, manifest, mine); } catch { return fallback({ kind: 'unavailable' }); }
     if (current.manifest?.tenantId !== tenantId) return fallback({ kind: 'unavailable' });
-    // The logo is re-hashed against the manifest before it is shown; a mismatch shows none.
-    const asset = await loadAsset(manifest, 'logo/light', tenantBase(manifest)).catch(() => undefined);
-    if (asset && mine === generation) { logoUrl = asset.url; logo.src = asset.url; logo.alt = asset.alt ?? ''; logo.hidden = false; }
-    else if (asset) URL.revokeObjectURL(asset.url);
+    // Each logo is re-hashed against the manifest before it is shown; a mismatch shows none.
+    for (const scheme of ['light', 'dark'] as const) {
+      const asset = await loadAsset(manifest, `logo/${scheme}`, tenantBase(manifest)).catch(() => undefined);
+      if (asset && mine === generation) logos[scheme] = asset;
+      else if (asset) URL.revokeObjectURL(asset.url);
+    }
+    if (mine === generation) showLogo();
     return { kind: 'tenant', revision: manifest.brandRevision };
   }
 

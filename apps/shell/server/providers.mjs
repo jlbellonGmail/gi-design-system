@@ -7,6 +7,7 @@
 import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export class Unavailable extends Error {}
 
@@ -21,7 +22,26 @@ export const FIXTURE_USERS = {
   'viewer@sun.example': { 'fixture-sun': 'viewer' },
 };
 
-export function fixturesProvider({ themesDir, password = randomBytes(12).toString('base64url'), users = FIXTURE_USERS, tenants = FIXTURE_TENANTS }) {
+/** Example logos, so the example brands exercise the same asset path as a published one. */
+function exampleLogos(dir) {
+  const files = new Map(); // "<tenant>/<file>" → bytes
+  const assets = new Map(); // tenant → manifest.assets
+  for (const scheme of ['light', 'dark']) {
+    const tenant = 'fixture-teal';
+    const source = join(dir, `${tenant}-${scheme}.svg`);
+    if (!existsSync(source)) continue;
+    const bytes = readFileSync(source);
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    const path = `logo-${scheme}.${sha256.slice(0, 12)}.svg`;
+    files.set(`${tenant}/${path}`, bytes);
+    assets.set(tenant, { ...assets.get(tenant), [`logo/${scheme}`]: { path, mediaType: 'image/svg+xml', sha256, integrity: `sha384-${createHash('sha384').update(bytes).digest('base64')}`, bytes: bytes.length, alt: 'Logo de Teal (ejemplo)' } });
+  }
+  return { files, assets };
+}
+const LOGOS = fileURLToPath(new URL('../fixtures/logos', import.meta.url));
+
+export function fixturesProvider({ themesDir, password = randomBytes(12).toString('base64url'), users = FIXTURE_USERS, tenants = FIXTURE_TENANTS, logosDir = LOGOS }) {
+  const logos = exampleLogos(logosDir);
   const credentials = new Map(); // credential → email
   const memberships = new Map(Object.entries(users).map(([e, m]) => [e, { ...m }]));
   const same = (a, b) => timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
@@ -47,9 +67,13 @@ export function fixturesProvider({ themesDir, password = randomBytes(12).toStrin
       const index = JSON.parse(readFileSync(join(themesDir, 'index.json'), 'utf8'));
       if (!Object.hasOwn(index, tenantId) || !THEME_PATH.test(path)) return { status: 404 };
       const manifest = index[tenantId].manifest.replace(/^themes\//, '');
+      const logo = logos.files.get(`${tenantId}/${path.replace(/^r\d+\//, '')}`);
+      if (logo) return { status: 200, type: TYPES['.svg'], body: logo };
       const file = join(themesDir, path === 'active' ? manifest : join(tenantId, path));
       if (!existsSync(file)) return { status: 404 };
-      return { status: 200, type: TYPES[extname(file)], body: readFileSync(file) };
+      const assets = logos.assets.get(tenantId);
+      const body = assets && file.endsWith('manifest.json') ? Buffer.from(JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), assets })) : readFileSync(file);
+      return { status: 200, type: TYPES[extname(file)], body };
     },
   };
 }

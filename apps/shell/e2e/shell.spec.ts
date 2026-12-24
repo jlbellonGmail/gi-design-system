@@ -349,3 +349,62 @@ test('a sign-out the server does not confirm keeps the session, the focus and th
   await out.press('Enter');
   await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
 });
+
+test('the tenant logo follows the scheme and leaves with its tenant and its session', async ({ page }) => {
+  await signIn(page);
+  const logo = page.locator('#brand-logo');
+  await expect(logo).toBeVisible();
+  await expect(logo).toHaveAttribute('alt', 'Logo de Teal (ejemplo)');
+  const loaded = () => logo.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0);
+  await expect.poll(loaded).toBe(true);
+  const light = await logo.getAttribute('src');
+  await prefer(page, 'scheme', 'dark');
+  await expect(logo).not.toHaveAttribute('src', light!);
+  await expect.poll(loaded).toBe(true);
+  await prefer(page, 'scheme', 'light');
+  await expect(logo).toHaveAttribute('src', light!);
+  await page.getByLabel('Organización').selectOption('fixture-sun');
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'fixture-sun');
+  await expect(logo).toBeHidden();
+  await page.getByLabel('Organización').selectOption('fixture-teal');
+  await expect(logo).toBeVisible();
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(logo).toBeHidden();
+  expect(await logo.getAttribute('src')).toBeNull();
+});
+
+test('accessibility preferences apply and survive a reload', async ({ page }) => {
+  await signIn(page);
+  for (const [id, value] of [['scheme', 'dark'], ['contrast', 'high'], ['motion', 'reduced'], ['density', 'compact']] as const) await prefer(page, id, value);
+  const applied = async () => {
+    for (const [axis, value] of [['scheme', 'dark'], ['contrast', 'high'], ['motion', 'reduced'], ['density', 'compact']] as const) await expect(theme(page)).toHaveAttribute(`data-gi-${axis}`, value);
+  };
+  await applied();
+  await page.reload();
+  await expect(page.locator('#sign-out')).toBeVisible();
+  await applied();
+});
+
+for (const [what, path, control] of [
+  ['a tenant change', '**/api/shell/tenant', 'tenant'],
+  ['a sign-out', '**/api/shell/logout', 'sign-out'],
+] as const) {
+  test(`a message from another tab cannot repaint the session during ${what}`, async ({ page }) => {
+    await signIn(page, '/m/countries');
+    await expect(rows(page)).toHaveCount(6);
+    let release!: () => void;
+    const held = new Promise<void>((r) => { release = r; });
+    await page.route(path, async (route) => { await held; await route.continue(); });
+    if (control === 'tenant') await page.getByLabel('Organización').selectOption('fixture-sun');
+    else await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    await expect(rows(page)).toHaveCount(0);
+    await page.evaluate(() => new BroadcastChannel('gi-shell').postMessage('changed'));
+    // What must not happen has no event to wait for: give a repaint the time to show.
+    await page.waitForTimeout(1500);
+    await expect(rows(page)).toHaveCount(0);
+    await expect(page.locator('#brand-name')).toHaveText('GI');
+    release();
+    if (control === 'tenant') await expect(theme(page)).toHaveAttribute('data-gi-theme', 'fixture-sun');
+    else await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+  });
+}

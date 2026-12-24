@@ -119,11 +119,9 @@ async function start() {
       }
     }
     if (identity === 'branding') {
-      if (await brandingUp()) state.reused.push('Branding');
-      else {
-        if (await portOpen(BRANDING_PORT)) throw new Error(`el puerto ${BRANDING_PORT} está ocupado y no responde como servicio de branding`);
-        await waitFor('Branding', brandingUp, 120, launch(state, 'Branding', join(root, 'scripts/gi-core/serve.mjs'), ['--target', target, '--port', String(BRANDING_PORT)], BRANDING_PORT));
-      }
+      // Never reused: what already listens there does not say which backend or target it serves (it could be gi-dev).
+      if (await portOpen(BRANDING_PORT)) throw new Error(`el puerto ${BRANDING_PORT} está ocupado: detener ese servicio y reintentar (no se reutiliza porque no se puede saber contra qué corre)`);
+      await waitFor('Branding', brandingUp, 120, launch(state, 'Branding', join(root, 'scripts/gi-core/serve.mjs'), ['--target', target, '--port', String(BRANDING_PORT)], BRANDING_PORT));
     }
     const env = { ...process.env, GI_SHELL_IDENTITY: identity, GI_SHELL_BRANDING_URL: BRANDING, GI_SHELL_REFERENCE: referenceSource === 'real' ? 'http' : 'fixtures', GI_SHELL_REFERENCE_URL: REFERENCE_API };
     await waitFor('Shell', answers(url, (r) => r.ok), 60, launch(state, 'Shell', join(root, 'apps/shell/server/main.mjs'), ['--port', String(port)], port, env));

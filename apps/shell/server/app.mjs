@@ -43,7 +43,10 @@ export function createShellServer({
 }) {
   const store = sessions ?? createSessionStore({
     ...sessionOptions,
-    onExpire: (s) => { Promise.resolve(provider.signOut(s.credential)).catch(() => log('[gi-shell] could not end an expired provider session')); },
+    onExpire: (s) => {
+      const failed = () => log('[gi-shell] could not end an expired provider session');
+      Promise.resolve(provider.signOut(s.credential)).then((ended) => { if (!ended) failed(); }, failed);
+    },
   });
   const cookieName = secureCookies ? '__Host-gi_shell' : 'gi_shell';
   const cookie = (value, maxAge) => `${cookieName}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secureCookies ? '; Secure' : ''}`;

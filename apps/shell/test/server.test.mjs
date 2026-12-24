@@ -169,6 +169,20 @@ test('[RF-3] a session ends at its maximum lifetime even while it is used', () =
   assert.equal(store.get(id), undefined);
 });
 
+test('[RF-3] a provider that cannot end an expired session is logged', async () => {
+  const logged = [];
+  const inner = fixturesProvider({ themesDir: themes, password });
+  const s2 = createShellServer({ provider: { ...inner, signOut: async () => false }, reference: fixturesReference(), distDir: dist, sessionOptions: { idleSeconds: 2 }, log: (m) => logged.push(m) });
+  const at = await listen(s2);
+  try {
+    const s = await signIn('admin@gi.example', at);
+    await new Promise((r) => setTimeout(r, 2200));
+    assert.equal((await call('/api/shell/context', { cookie: s.cookie, at })).status, 401);
+    await new Promise((r) => setImmediate(r));
+    assert.match(logged.join(), /could not end an expired provider session/);
+  } finally { s2.closeAllConnections(); s2.close(); }
+});
+
 test('static: page routes serve the app, nothing outside dist is reachable', async () => {
   for (const path of ['/', '/m/countries', '/m/anything/deep']) assert.equal(await (await call(path)).text(), '<!doctype html>app', path);
   for (const path of ['/..%2fsecret.txt', '/%2e%2e%2fsecret.txt', '/missing.js', '/%E0%A4%A']) assert.equal((await call(path)).status, 404, path);

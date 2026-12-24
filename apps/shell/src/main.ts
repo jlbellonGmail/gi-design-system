@@ -51,6 +51,8 @@ let homeExtensions: MountedExtensions[] = [];
 let notice: Key | undefined;
 /** Why there is no session on screen; undefined means signed out, the only state that shows the sign-in form. */
 let halted: 'loading' | 'nomember' | 'error' | undefined = 'loading';
+/** A tenant change or a sign-out is on the wire: nothing may repaint the session until it is answered. */
+let leaving = false;
 const channel = 'BroadcastChannel' in window ? new BroadcastChannel('gi-shell') : undefined;
 
 function clearView() {
@@ -69,6 +71,8 @@ function teardown() {
   clearView();
   for (const x of extensions) x.dispose();
   extensions = [];
+  // Also the hosts of extensions that are still mounting.
+  for (const slot of ['header', 'favorites', 'notifications']) $(`ext-${slot}`).replaceChildren();
   session = undefined;
   halted = 'loading';
   brandState = { kind: 'gi' };
@@ -273,7 +277,11 @@ async function expire() {
 
 /** Asks the server what the session is now and shows exactly that. */
 async function resync({ focus = false } = {}) {
+  if (leaving) return;
+  const at = scope;
   const { status, context } = await readContext();
+  // An answer about a session context that has ended since it was asked is not applied.
+  if (at !== scope) return;
   if (context) {
     if (session && sameAccess(session, context)) return;
     notice = undefined;
@@ -301,10 +309,12 @@ const sameAccess = (a: SessionContext, b: SessionContext) =>
 
 async function signOut() {
   const before = session;
+  leaving = true;
   teardown();
   // The tenant's logo and theme go now, not when the server answers.
   await brand?.reset();
   const r = await post('/api/shell/logout', {});
+  leaving = false;
   if (r?.status !== 200) {
     // Not confirmed: the session is still open, so what it can do is shown again and the sign-out can be retried.
     if (before) await applyContext(before); else await resync({ focus: true });
@@ -324,10 +334,12 @@ async function signOut() {
 
 async function changeTenant(tenantId: string) {
   // Nothing of the previous tenant stays on screen while the change is made.
+  leaving = true;
   teardown();
   await brand?.reset();
   const r = await post('/api/shell/tenant', { tenantId });
-  const context = r?.status === 200 ? ((await r.json()) as SessionContext) : undefined;
+  const context = r?.status === 200 ? ((await r.json().catch(() => undefined)) as SessionContext | undefined) : undefined;
+  leaving = false;
   // Filters belong to the previous tenant's view: the route stays, its query does not.
   history.replaceState(null, '', location.pathname);
   if (r?.status === 401) notice = 'login.expired';
@@ -338,7 +350,9 @@ async function changeTenant(tenantId: string) {
 
 async function checkSession() {
   if (!session) return;
+  const at = scope;
   const { status, context } = await readContext(true);
+  if (at !== scope) return;
   if (status === 401) await expire();
   // 403: every membership is gone. Otherwise a revoked module or role is noticed even within the same context.
   else if (status === 403 || (context && session && !sameAccess(session, context))) await resync();
