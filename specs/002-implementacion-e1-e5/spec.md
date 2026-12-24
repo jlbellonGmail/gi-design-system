@@ -76,7 +76,7 @@ Restricciones del mandato:
 - `node scripts/gates/run.mjs` en un commit con árbol limpio: G01–G06, G10 y G11 en PASS; G07 en PASS; G08 BLOCKED solo por iOS/SwiftUI; G09 PARTIAL solo por no existir una versión previa publicada; G12 BLOCKED solo por la aprobación humana final.
 - `packages/branding/test/supabase.ci.ts`, `gi-core.ci.ts` (réplica descartable) y `postgres-real.ci.ts` en PASS (CI jobs `supabase` y `postgres`); la corrida 10/10 sobre `gi-dev` queda como evidencia propia (`acceptance/evidence/e3-gi-core-gi-dev.json`).
 - CI del PR en verde en los cinco jobs.
-- Revisión independiente aislada del alcance completo contra `develop`.
+- Revisión independiente aislada del alcance completo contra la base de su PR: `develop` para el PR #1; `origin/main` para la candidata v0.1.0 (PR #6), cuyo alcance incluye todo lo integrado en `develop`.
 
 ### Decisión humana sobre el entorno de las pruebas web (12/12/2026)
 
@@ -88,9 +88,9 @@ José Luis autorizó usar el CI Linux (GitHub Actions, `.github/workflows/ci.yml
 
 Verificación de la evidencia de CI: `node scripts/gates/ci-acceptance.mjs --run <id> [--sha <rev>]`. Exige un run `push` del commit exacto (un run `pull_request` prueba un commit de merge), todos los jobs del workflow en verde, que cada job haya hecho checkout de ese commit, los comandos requeridos en el workflow de ese commit, Playwright con `retries: 0` en los tres navegadores y un reporte JSON que nombre el commit y el run; luego juzga G05–G07 con los criterios compartidos. Controles negativos comprobados: un run `pull_request` y un SHA distinto dan FAIL.
 
-### Estado vigente de la candidata (24/12/2026)
+### Estado vigente de la candidata (23/12/2026)
 
-CI Linux sobre la candidata: runs de push 51488057759 (`e3848f1`) y 51489176803 (commit de la revisión), cinco jobs en verde; G05 55/55, G06 39/41 (2 omisiones de forced colors fuera de Chromium) y G07 50/50, con `ci-acceptance.mjs`. Local (Windows, `4b5e042`): G01–G04, G10 y G11 en PASS, G08 BLOCKED solo por iOS, G05 PASS, y G06 y G07 con timeouts registrados (FAIL) que pasan al repetir esas pruebas solas. Detalle y causa no demostrada: ROADMAP, «Candidata v0.1.0». El texto que sigue es el estado histórico del 11 y 12/12/2026 y se conserva sin cambios.
+CI Linux sobre la candidata: runs de push 51488057759 (`e3848f1`: G07 50/50) y 51491879789 (`d90c42f`: G07 51/51, con la corrección de la cookie malformada), cinco jobs en verde en ambos; G05 55/55 y G06 39/41 (2 omisiones de forced colors fuera de Chromium), con `ci-acceptance.mjs`. Local (Windows, `4b5e042`): G01–G04, G10 y G11 en PASS, G08 BLOCKED solo por iOS, G05 PASS, y G06 y G07 con timeouts registrados (FAIL) que pasan al repetir esas pruebas solas. Detalle y causa no demostrada: ROADMAP, «Candidata v0.1.0». El texto que sigue es el estado histórico del 11 y 12/12/2026 y se conserva sin cambios.
 
 ### Estado histórico de los criterios (11/12/2026, actualizado el 12/12/2026, sin maquillar)
 

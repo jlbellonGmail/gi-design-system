@@ -6,7 +6,7 @@
   - Done when: spec 001 aprobada; los pares `sys.color.action.primary.border` pasan en las tres marcas y cuatro contextos; la prueba E2E de acción peligrosa mide 3:1 del borde.
 - [x] **T3. Motor web y SSR.** RF-5, RF-6
   - Done when: G05 y G07 en PASS en Chromium, Firefox y WebKit.
-  - Cumplida en CI Linux, entorno de aceptación aceptado por decisión humana del 12/12/2026 (spec, «Decisión humana…»): run 48867320159 en su momento (G05 55/55, G07 40/40) y, sobre la candidata vigente, los runs 51488057759 y 51489176803 (G05 55/55, G07 50/50; `acceptance/evidence/ci-acceptance-51488057759.json`). En la estación Windows sigue registrada como FAIL por timeouts con pausas de loopback medidas (`acceptance/evidence/environment-loopback.json`); ese resultado no se reescribe.
+  - Cumplida en CI Linux, entorno de aceptación aceptado por decisión humana del 12/12/2026 (spec, «Decisión humana…»): run 48867320159 en su momento (G05 55/55, G07 40/40) y, sobre la candidata vigente, los runs 51488057759 y 51491879789 (G05 55/55, G07 50/50 y 51/51; `acceptance/evidence/ci-acceptance-51488057759.json`). En la estación Windows sigue registrada como FAIL por timeouts con pausas de loopback medidas (`acceptance/evidence/environment-loopback.json`); ese resultado no se reescribe.
 - [x] **T4. Branding con RLS y concurrencia real.** RF-7
   - Done when: pruebas de `branding.test.ts` y `postgres-real.ci.ts` en PASS.
 - [x] **T5. Supabase Auth, RLS por membresía y Storage.** RF-8, RF-9

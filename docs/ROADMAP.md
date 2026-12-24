@@ -1,6 +1,6 @@
 # Roadmap y seguimiento
 
-Fuente única del estado del proyecto. Las seis etapas E0–E5 provienen de la sección 17 de [DESIGN-03](design/DESIGN-03.md), con su numeración original y sin cambios de alcance. Actualizado: 24/12/2026.
+Fuente única del estado del proyecto. Las seis etapas E0–E5 provienen de la sección 17 de [DESIGN-03](design/DESIGN-03.md), con su numeración original y sin cambios de alcance. Actualizado: 23/12/2026.
 
 Estados: **Hecha** (la salida verificable de DESIGN-03 tiene evidencia ejecutada), **Parcial** (lo implementado tiene evidencia y falta una parte del alcance), **Bloqueada** (falta un acceso, un entorno o una decisión externa). Ninguna etapa se declara cerrada mientras tenga integración o validación pendiente.
 
@@ -161,7 +161,7 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
 
 Modo que no modifica la evidencia: `node scripts/gates/isolated.mjs <comando>` ejecuta cualquier paso (por ejemplo `node scripts/gates/isolated.mjs node scripts/native/run.mjs`) con `GI_EVIDENCE_DIR` en un directorio temporal. Sirve para verificar sin cambiar la revisión que `sdd review validate` evalúa.
 
-### Candidata v0.1.0 (`release/v0.1.0`, actualizada el 24/12/2026)
+### Candidata v0.1.0 (`release/v0.1.0`, actualizada el 23/12/2026)
 
 Mediciones locales sobre `4b5e042` (árbol limpio; Windows 11, Node 26.12.1; [gates.json](../acceptance/evidence/gates.json)): ese commit agrega el validador SVG con `saxes` y los registros documentales a la cabeza `b504259`, que ya incluía el PR #7. Reemplazan las de `7a5216f`, anteriores al PR #7. Se repitió la corrida completa porque el código cambió en `@gi/branding`; de la evidencia de CI se reutilizan solo los runs de commits cuyo código es el vigente (ver abajo).
 
@@ -173,12 +173,12 @@ Mediciones locales sobre `4b5e042` (árbol limpio; Windows 11, Node 26.12.1; [ga
 | G01–G04, G10 (41,9 ms de p95, presupuesto 50), G11 | PASS | — |
 | G05 | PASS (55/55) | PASS (55/55) |
 | G06 | **FAIL 38/41**: 1 timeout; 2 omisiones de forced colors fuera de Chromium | PASS (39/41, las 2 omisiones de forced colors) |
-| G07 | **FAIL 45/47**: 2 timeouts (47 pruebas: 4 nuevas del validador de logos) | PASS (50/50) |
+| G07 | **FAIL 45/47**: 2 timeouts (47 pruebas: 4 nuevas del validador de logos) | PASS (51/51 sobre `d90c42f`; 50/50 sobre `e3848f1`) |
 | G08 | **BLOCKED: falta iOS/SwiftUI en un Mac** (DESIGN-13). Kotlin, Compose y Swift en Linux pasan. | — |
 | G09 | **PARTIAL: no hay versión previa publicada para comparar** (DESIGN-14). Esta release será esa base. | — |
 | G12 | BLOCKED: solo por la aprobación humana; la parte técnica pasa 19/19 y el árbol estaba limpio | — |
 
-**CI de la candidata:** run de push 51488057759 sobre `e3848f1` (el commit con los gates locales y el validador SVG): cinco jobs en verde y Playwright 119 PASS, 7 omitidas, 0 fallas y 0 inestables ([ci-acceptance](../acceptance/evidence/ci-acceptance-51488057759.json)). Los commits posteriores solo agregan documentación y evidencia.
+**CI de la candidata:** run de push 51488057759 sobre `e3848f1` (el commit con los gates locales y el validador SVG): cinco jobs en verde y Playwright 119 PASS, 7 omitidas, 0 fallas y 0 inestables ([ci-acceptance](../acceptance/evidence/ci-acceptance-51488057759.json)); y run 51491879789 sobre `d90c42f` (con la corrección de la cookie malformada y la spec): cinco jobs en verde, G05 55/55, G06 39/41, G07 51/51 ([ci-acceptance](../acceptance/evidence/ci-acceptance-51491879789.json)). Los commits posteriores solo agregan documentación y evidencia; cada revisión formal valida además el run de push de su propio commit.
 
 Fuera de este repositorio sigue pendiente **el control `product` de AI-NATIVE en GI-COMMON-REFERENCE, que sigue en FAIL**. Depende de ai-native#200, que espera a #190 (v4.1.0). La release no lo declara cumplido.
 
