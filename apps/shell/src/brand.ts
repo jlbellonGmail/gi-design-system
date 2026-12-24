@@ -36,6 +36,14 @@ export async function createBrand(scope: HTMLElement, logo: HTMLImageElement, in
     return engine;
   };
 
+  /** A preference change re-applies the manifest being loaded and aborts the first load: that is not a failure. */
+  async function load(into: ThemeEngine, manifest: ThemeManifestV1, mine: number) {
+    for (;;) {
+      try { return await into.load(manifest); }
+      catch (e) { if (!(e instanceof DOMException && e.name === 'AbortError') || mine !== generation) throw e; }
+    }
+  }
+
   /** Back to the GI theme with nothing of any tenant. */
   async function reset() {
     generation++;
@@ -53,7 +61,7 @@ export async function createBrand(scope: HTMLElement, logo: HTMLImageElement, in
     const manifest = r?.ok ? ((await r.json().catch(() => undefined)) as ThemeManifestV1 | undefined) : undefined;
     if (mine !== generation) return { kind: 'gi' };
     if (manifest?.tenantId !== tenantId) return fallback({ kind: 'unavailable' });
-    try { await current.load(manifest); } catch { return fallback({ kind: 'unavailable' }); }
+    try { await load(current, manifest, mine); } catch { return fallback({ kind: 'unavailable' }); }
     if (current.manifest?.tenantId !== tenantId) return fallback({ kind: 'unavailable' });
     // The logo is re-hashed against the manifest before it is shown; a mismatch shows none.
     const asset = await loadAsset(manifest, 'logo/light', tenantBase(manifest)).catch(() => undefined);

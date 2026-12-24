@@ -41,6 +41,7 @@ test('routes', () => {
 
 test('the return path after sign-in never leaves the origin', () => {
   assert.equal(safeReturnPath('/m/countries?status=all&q=per%C3%BA'), '/m/countries?status=all&q=per%C3%BA');
+  assert.equal(safeReturnPath('/m/countries?q=a*b!(1)'), '/m/countries?q=a*b!(1)');
   for (const bad of ['//evil.example', '/\\evil.example', 'https://evil.example', 'javascript:alert(1)', '', null, undefined, '/a\nb', '/ x']) assert.equal(safeReturnPath(bad), '/', String(bad));
 });
 

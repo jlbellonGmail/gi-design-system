@@ -10,3 +10,4 @@
   - Done when: `npx playwright test apps/shell` pasa en tres navegadores.
 - [x] **T5. Demo, CI, licencias y documentación.** RNF-3, RNF-4, RNF-5
   - Done when: `demo:shell` inicia y detiene sin residuos, G11 incluye el Shell y el CI queda en verde.
+  - Evidencia: corridas de `sdd review validate` (demo `start`/`stop`, G11) y CI de la rama, adjuntas al paquete de revisión.

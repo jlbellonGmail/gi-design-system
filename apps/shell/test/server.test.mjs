@@ -150,6 +150,25 @@ test('[RF-7] repeated failures are limited', async () => {
   assert.equal((await bad()).status, 429);
 });
 
+test('[RF-7] parallel attempts cannot get past the limit', async () => {
+  const slow = fixturesProvider({ themesDir: themes, password });
+  const s2 = createShellServer({ provider: { ...slow, signIn: async (...a) => { await new Promise((r) => setTimeout(r, 100)); return slow.signIn(...a); } }, reference: fixturesReference(), distDir: dist, rateLimit: createRateLimit({ max: 3 }), log: () => {} });
+  const at = await listen(s2);
+  try {
+    const all = await Promise.all(Array.from({ length: 8 }, () => call('/api/shell/login', { method: 'POST', body: { email: 'viewer@sun.example', password: 'nope' }, at })));
+    assert.deepEqual(all.map((r) => r.status).sort(), [401, 401, 401, 429, 429, 429, 429, 429]);
+  } finally { s2.closeAllConnections(); s2.close(); }
+});
+
+test('[RF-3] a session ends at its maximum lifetime even while it is used', () => {
+  let t = 0;
+  const store = createSessionStore({ idleSeconds: 100, maxSeconds: 250, now: () => t });
+  const { id } = store.create({ credential: 'x' });
+  for (t = 90_000; t < 250_000; t += 90_000) assert.ok(store.get(id), `alive at ${t}`);
+  t = 251_000;
+  assert.equal(store.get(id), undefined);
+});
+
 test('static: page routes serve the app, nothing outside dist is reachable', async () => {
   for (const path of ['/', '/m/countries', '/m/anything/deep']) assert.equal(await (await call(path)).text(), '<!doctype html>app', path);
   for (const path of ['/..%2fsecret.txt', '/%2e%2e%2fsecret.txt', '/missing.js', '/%E0%A4%A']) assert.equal((await call(path)).status, 404, path);

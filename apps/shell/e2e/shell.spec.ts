@@ -258,3 +258,66 @@ test('small screen: reflow at 320 px without horizontal page scroll', async ({ p
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(320);
 });
+
+test('activating the skip link moves the focus without remounting the view', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Correo').fill('typed@gi.example');
+  await page.locator('.shell__skip').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#main')).toBeFocused();
+  await expect(page.getByLabel('Correo')).toHaveValue('typed@gi.example');
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test('a preference changed while the tenant brand loads keeps the tenant brand', async ({ page }) => {
+  await signIn(page);
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'fixture-teal');
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  let asked = 0;
+  await page.route('**/api/shell/themes/fixture-sun/**/*.css', async (route) => { asked++; await held; await route.continue(); });
+  await page.getByLabel('Organización').selectOption('fixture-sun');
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await prefer(page, 'scheme', 'dark');
+  release();
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'fixture-sun');
+  await expect(theme(page)).toHaveAttribute('data-gi-scheme', 'dark');
+  await expect(page.locator('#brand-status')).toContainText('revisión publicada');
+});
+
+const recheck = (page: Page) => page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+
+test('access revoked on the server removes the data at the next check', async ({ page }) => {
+  await signIn(page, '/m/countries');
+  await expect(rows(page)).toHaveCount(6);
+  const context = await (await page.request.get('/api/shell/context')).json();
+  await page.route('**/api/shell/context', (r) => r.fulfill({ json: { ...context, modules: [] } }));
+  await recheck(page);
+  await expect(page.getByRole('heading', { name: 'Módulo no disponible' })).toBeVisible();
+  await expect(rows(page)).toHaveCount(0);
+  await page.unroute('**/api/shell/context');
+  await page.route('**/api/shell/context', (r) => r.fulfill({ status: 403, json: {} }));
+  await recheck(page);
+  await expect(page.getByRole('heading', { name: 'Sin organización' })).toBeVisible();
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'gi');
+  // Changing the language keeps this state: the sign-in form belongs only to a signed-out page.
+  await prefer(page, 'locale', 'en');
+  await expect(page.locator('#view').getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await expect(page.getByLabel('Password')).toHaveCount(0);
+  // A sign-out the server does not confirm leaves something to act on.
+  await page.route('**/api/shell/logout', (r) => r.fulfill({ status: 502, json: {} }));
+  await page.locator('#view').getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.locator('#view').getByRole('button', { name: 'Sign out' })).toBeVisible();
+});
+
+test('the tenant brand is gone before the server confirms the sign-out', async ({ page }) => {
+  await signIn(page);
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'fixture-teal');
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/api/shell/logout', async (route) => { await held; await route.continue(); });
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'gi');
+  release();
+  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+});

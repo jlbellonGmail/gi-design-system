@@ -54,8 +54,8 @@ export function matchRoute(pathname: string): Route {
 
 /** An internal path to return to after signing in; anything that could leave this origin becomes "/". */
 export function safeReturnPath(value: string | null | undefined): string {
-  // One leading slash and then only path, query and fragment characters: no scheme, no "//host", no backslash.
-  return typeof value === 'string' && /^\/(?![/\\])[\w\-./~%?=&#+,:]*$/.test(value) ? value : '/';
+  // One leading slash (no scheme, no "//host"), and no backslash, space or control character anywhere.
+  return typeof value === 'string' && /^\/(?![/\\])[^\\\s\p{Cc}]*$/u.test(value) ? value : '/';
 }
 
 export interface MountedExtensions {

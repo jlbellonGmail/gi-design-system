@@ -32,6 +32,8 @@ export function createRateLimit({ max = 5, windowMs = 300_000, now = Date.now } 
     blocked: (key) => recent(key).length >= max,
     fail(key) { if (failures.size > 5000) failures.clear(); failures.set(key, [...recent(key), now()]); },
     reset: (key) => failures.delete(key),
+    /** Takes back one attempt that did not turn out to be a failure. */
+    release(key) { failures.set(key, recent(key).slice(0, -1)); },
   };
 }
 
@@ -112,9 +114,15 @@ export function createShellServer({
         const ip = req.socket.remoteAddress ?? '';
         const key = `${ip}|${email.trim().toLowerCase()}`;
         if (rateLimit.blocked(key) || ipLimit.blocked(ip)) return send(res, 429, { error: 'too many attempts' }, { 'retry-after': '300' });
-        const signed = await provider.signIn(email.trim(), password);
-        if (!signed) { rateLimit.fail(key); ipLimit.fail(ip); return send(res, 401, { error: 'invalid credentials' }); }
+        // Counted before the provider is asked: parallel attempts cannot all pass the check above.
+        rateLimit.fail(key);
+        ipLimit.fail(ip);
+        let signed;
+        try { signed = await provider.signIn(email.trim(), password); }
+        catch (e) { rateLimit.release(key); ipLimit.release(ip); throw e; }
+        if (!signed) return send(res, 401, { error: 'invalid credentials' });
         rateLimit.reset(key);
+        ipLimit.release(ip);
         const previous = store.get(sessionId(req), { touch: false });
         if (previous) store.drop(previous.id);
         const session = store.create(signed);

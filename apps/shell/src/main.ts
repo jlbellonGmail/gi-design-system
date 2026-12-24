@@ -49,6 +49,8 @@ let view: { abort: AbortController; module?: ModuleInstance } = { abort: new Abo
 let extensions: MountedExtensions[] = [];
 let homeExtensions: MountedExtensions[] = [];
 let notice: Key | undefined;
+/** Why there is no session on screen; undefined means signed out, the only state that shows the sign-in form. */
+let halted: 'loading' | 'nomember' | 'error' | undefined = 'loading';
 const channel = 'BroadcastChannel' in window ? new BroadcastChannel('gi-shell') : undefined;
 
 function clearView() {
@@ -68,6 +70,7 @@ function teardown() {
   for (const x of extensions) x.dispose();
   extensions = [];
   session = undefined;
+  halted = 'loading';
   brandState = { kind: 'gi' };
   chrome();
 }
@@ -149,7 +152,15 @@ async function renderRoute({ focus = false } = {}) {
   const host = $('view');
   const show = (...nodes: Node[]) => host.replaceChildren(...nodes);
   let title: string;
-  if (!session) {
+  if (!session && halted === 'loading') {
+    title = tr('loading');
+    show(el('p', { role: 'status' }, title));
+  } else if (!session && halted) {
+    title = tr(halted === 'nomember' ? 'nomember.title' : 'error.title');
+    show(halted === 'nomember'
+      ? panel(title, tr('nomember.body'), button(tr('session.signOut'), () => void signOut()))
+      : panel(title, tr('error.body'), button(tr('error.retry'), () => void resync({ focus: true }))));
+  } else if (!session) {
     show(loginView());
     title = tr('login.title');
   } else {
@@ -218,7 +229,8 @@ function moduleFetch(apiBase: string, signal: AbortSignal): typeof fetch {
 }
 
 async function mountSlot(slot: 'header' | 'home' | 'favorites' | 'notifications', createHost: () => HTMLElement) {
-  const signal = view.abort.signal;
+  // The home slot belongs to the view; the chrome ones live as long as the session context, across navigations.
+  const signal = slot === 'home' ? view.abort.signal : scope.signal;
   const mounted = await mountExtensions(EXTENSIONS, slot, createHost, { locale: prefs.locale, signal }, (id, e) => console.error(`[gi-shell] extension ${id}`, e));
   if (signal.aborted) mounted.dispose(); else (slot === 'home' ? homeExtensions : extensions).push(mounted);
 }
@@ -251,6 +263,7 @@ async function applyContext(context: SessionContext, { focus = false } = {}) {
 async function expire() {
   if (!session) return;
   teardown();
+  halted = undefined;
   notice = 'login.expired';
   await brand?.reset();
   await renderRoute({ focus: true });
@@ -260,7 +273,7 @@ async function expire() {
 async function resync({ focus = false } = {}) {
   const { status, context } = await readContext();
   if (context) {
-    if (context.contextId === session?.contextId && context.modules.join() === session.modules.join()) return;
+    if (session && sameAccess(session, context)) return;
     notice = undefined;
     // Signing in returns to the route that asked for it, only if it is a path of this origin.
     const target = safeReturnPath(location.pathname + location.search);
@@ -268,27 +281,38 @@ async function resync({ focus = false } = {}) {
     await applyContext(context, { focus });
     return;
   }
-  if (status === 401) { if (session) await expire(); else await renderRoute({ focus }); return; }
+  if (status === 401) {
+    if (session) return expire();
+    halted = undefined;
+    return renderRoute({ focus });
+  }
   teardown();
+  halted = status === 403 ? 'nomember' : 'error';
   await brand?.reset();
-  const retry = button(tr('error.retry'), () => void resync({ focus: true }));
-  $('view').replaceChildren(status === 403
-    ? panel(tr('nomember.title'), tr('nomember.body'), button(tr('session.signOut'), () => void signOut()))
-    : panel(tr('error.title'), tr('error.body'), retry));
+  await renderRoute({ focus });
 }
+
+/** Same context, role, organizations and modules: what is painted is still what the server would show. */
+const sameAccess = (a: SessionContext, b: SessionContext) =>
+  a.contextId === b.contextId && a.tenant.role === b.tenant.role && a.modules.join() === b.modules.join()
+  && a.tenants.map((t) => t.tenantId).join() === b.tenants.map((t) => t.tenantId).join();
 
 async function signOut() {
   const before = session;
   teardown();
+  // The tenant's logo and theme go now, not when the server answers.
+  await brand?.reset();
   const r = await post('/api/shell/logout', {});
   if (r?.status !== 200) {
-    // Not confirmed: the session is still open, so it is shown again and can be retried.
-    if (before) { await applyContext(before); $('brand-status').textContent = tr('logout.failed'); }
+    // Not confirmed: the session is still open, so what it can do is shown again and the sign-out can be retried.
+    if (before) await applyContext(before); else await resync({ focus: true });
+    $('brand-status').textContent = tr('logout.failed');
     return;
   }
   channel?.postMessage('changed');
   // Whatever another event restored while signing out goes too.
   teardown();
+  halted = undefined;
   notice = undefined;
   history.pushState(null, '', '/');
   await brand?.reset();
@@ -313,7 +337,8 @@ async function checkSession() {
   if (!session) return;
   const { status, context } = await readContext(true);
   if (status === 401) await expire();
-  else if (context && session && context.contextId !== session.contextId) await resync();
+  // 403: every membership is gone. Otherwise a revoked module or role is noticed even within the same context.
+  else if (status === 403 || (context && session && !sameAccess(session, context))) await resync();
 }
 
 // ------------------------------------------------------------------------------------------------ wiring
@@ -330,6 +355,8 @@ function wire() {
     navigate(a.getAttribute('href')!);
   });
   addEventListener('popstate', () => void renderRoute({ focus: true }));
+  // A fragment link would be a navigation and remount the view: the skip link only moves the focus.
+  document.querySelector('.shell__skip')!.addEventListener('click', (e) => { e.preventDefault(); $('main').focus(); });
   $('tenant').addEventListener('change', () => void changeTenant($<HTMLSelectElement>('tenant').value));
   $('sign-out').addEventListener('click', () => void signOut());
   const form = $<HTMLFormElement>('prefs-form');
