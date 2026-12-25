@@ -24,10 +24,13 @@
       <div id="ext-favorites" class="shell__slot"></div>
       <div id="ext-notifications" class="shell__slot"></div>
       <div id="ext-header" class="shell__slot"></div>
-      <div class="shell__tenant gi-field" id="tenant-field" hidden>
-        <label class="gi-field__label" for="tenant" data-i18n="tenant.label">Organización</label>
-        <select class="gi-input" id="tenant"></select>
-      </div>
+      <form class="shell__tenant" id="tenant-field" hidden>
+        <div class="gi-field">
+          <label class="gi-field__label" for="tenant" data-i18n="tenant.label">Organización</label>
+          <select class="gi-input" id="tenant"></select>
+        </div>
+        <button type="submit" class="gi-button gi-button--secondary" data-i18n="tenant.apply">Cambiar</button>
+      </form>
       <details class="shell__prefs" id="prefs">
         <summary class="gi-button gi-button--secondary" data-i18n="prefs.title">Preferencias</summary>
         <form class="shell__prefs-panel" id="prefs-form">

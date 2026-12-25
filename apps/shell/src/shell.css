@@ -15,6 +15,8 @@ html, body { margin: 0; }
 .shell__nav a[aria-current="page"] { border-block-end-color: var(--gi-sys-color-action-primary-border); background: var(--gi-sys-color-surface-canvas); }
 .shell__tools { display: flex; flex-wrap: wrap; align-items: end; justify-content: flex-end; gap: var(--gi-sys-spacing-sm); }
 .shell__slot:empty { display: none; }
+.shell__tenant { display: flex; align-items: end; gap: var(--gi-sys-spacing-xs); }
+.shell__tenant[hidden] { display: none; }
 .shell__tenant select { max-inline-size: 16rem; }
 .shell__prefs { position: relative; }
 .shell__prefs summary { list-style: none; }
@@ -43,6 +45,7 @@ html, body { margin: 0; }
 @media (max-width: 40rem) {
   .shell__tools { inline-size: 100%; justify-content: flex-start; }
   .shell__tenant, .shell__tenant select { inline-size: 100%; max-inline-size: 100%; }
+  .shell__tenant .gi-field { flex: 1; min-inline-size: 0; }
   .shell__prefs-panel { inset-inline: 0 auto; }
   .shell__card { padding: var(--gi-sys-spacing-md); }
 }

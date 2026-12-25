@@ -7,6 +7,7 @@ import house from 'lucide-static/icons/house.svg';
 import box from 'lucide-static/icons/box.svg';
 import { createBrand, type Brand, type BrandState } from './brand.ts';
 import { translate, type Key } from './i18n.ts';
+import { moduleFetch } from './module-fetch.ts';
 import { EXTENSIONS, MODULES } from './modules.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -92,8 +93,12 @@ function chrome() {
   ] : []));
   $('nav').hidden = !session;
   const tenant = $<HTMLSelectElement>('tenant');
-  tenant.replaceChildren(...(session?.tenants ?? []).map((t) => el('option', { value: t.tenantId }, t.name)));
-  if (session) tenant.value = session.tenant.tenantId;
+  // Rebuilt only for another context: a repaint must not discard a choice that has not been confirmed yet.
+  if (tenant.dataset.context !== (session?.contextId ?? '')) {
+    tenant.dataset.context = session?.contextId ?? '';
+    tenant.replaceChildren(...(session?.tenants ?? []).map((t) => el('option', { value: t.tenantId }, t.name)));
+    if (session) tenant.value = session.tenant.tenantId;
+  }
   $('tenant-field').hidden = !session;
   $('sign-out').hidden = !session;
   $('brand-name').textContent = session?.tenant.name ?? 'GI';
@@ -200,9 +205,10 @@ async function mountModule(module: ShellModule, subpath: string, focus: boolean)
     const loaded = await module.load();
     if (mine !== view) return;
     $('view').replaceChildren(host);
+    const contextId = session!.contextId;
     const instance = await loaded.mount({
       host, locale: prefs.locale, subpath, search: new URLSearchParams(location.search), signal: mine.abort.signal, apiBase,
-      fetch: moduleFetch(apiBase, mine.abort.signal),
+      fetch: moduleFetch({ apiBase, origin: location.origin, contextId, signal: mine.abort.signal, current: () => session?.contextId, expire, resync }),
       replaceSearch: (s) => { if (mine === view) history.replaceState(null, '', `${location.pathname}${s.size ? `?${s}` : ''}`); },
     });
     if (mine !== view) { instance.dispose(); return; }
@@ -215,23 +221,6 @@ async function mountModule(module: ShellModule, subpath: string, focus: boolean)
     $('view').replaceChildren(panel(tr('module.failed.title'), tr('module.failed.body'), button(tr('error.retry'), () => location.reload())));
     if (focus) $('view').querySelector<HTMLElement>('h1')?.focus();
   }
-}
-
-/** fetch of one module: its own API only, tagged with the context; a stale or ended session never yields data. */
-function moduleFetch(apiBase: string, signal: AbortSignal): typeof fetch {
-  const contextId = session!.contextId;
-  const stale = () => new DOMException('session context ended', 'AbortError');
-  return async (input, init = {}) => {
-    const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url, location.origin);
-    if (url.origin !== location.origin || !url.pathname.startsWith(`${apiBase}/`)) throw new TypeError('outside the module API');
-    const headers = new Headers(init.headers);
-    headers.set('x-gi-context', contextId);
-    const r = await fetch(url, { ...init, headers, signal: init.signal ? AbortSignal.any([init.signal, signal]) : signal });
-    if (r.status === 401) { await expire(); throw stale(); }
-    if (r.status === 409 || r.status === 403) { await resync(); if (session?.contextId !== contextId || r.status === 409) throw stale(); }
-    if (signal.aborted || session?.contextId !== contextId) throw stale();
-    return r;
-  };
 }
 
 async function mountSlot(slot: 'header' | 'home' | 'favorites' | 'notifications', createHost: () => HTMLElement) {
@@ -333,6 +322,7 @@ async function signOut() {
 }
 
 async function changeTenant(tenantId: string) {
+  if (!session || tenantId === session.tenant.tenantId) return;
   // Nothing of the previous tenant stays on screen while the change is made.
   leaving = true;
   teardown();
@@ -344,7 +334,10 @@ async function changeTenant(tenantId: string) {
   history.replaceState(null, '', location.pathname);
   if (r?.status === 401) notice = 'login.expired';
   channel?.postMessage('changed');
-  if (context) await applyContext(context); else await resync();
+  if (context) await applyContext(context); else await resync({ focus: true });
+  if (!session) return;
+  // Not changed: what is on screen is still the previous organization, and it says so.
+  if (session.tenant.tenantId !== tenantId) $('brand-status').textContent = tr('tenant.failed', { name: session.tenant.name });
   $('tenant').focus();
 }
 
@@ -374,7 +367,8 @@ function wire() {
   addEventListener('popstate', () => void renderRoute({ focus: true }));
   // A fragment link would be a navigation and remount the view: the skip link only moves the focus.
   document.querySelector('.shell__skip')!.addEventListener('click', (e) => { e.preventDefault(); $('main').focus(); });
-  $('tenant').addEventListener('change', () => void changeTenant($<HTMLSelectElement>('tenant').value));
+  // Choosing does nothing by itself: the organization changes when the choice is confirmed (WCAG 3.2.2).
+  $('tenant-field').addEventListener('submit', (e) => { e.preventDefault(); void changeTenant($<HTMLSelectElement>('tenant').value); });
   $('sign-out').addEventListener('click', () => void signOut());
   const form = $<HTMLFormElement>('prefs-form');
   for (const [k, v] of Object.entries({ locale: prefs.locale, ...prefs.theme })) if (k !== 'v') (form.elements.namedItem(k) as HTMLSelectElement).value = String(v);

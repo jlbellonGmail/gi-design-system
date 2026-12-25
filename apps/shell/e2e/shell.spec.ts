@@ -19,6 +19,11 @@ async function signIn(page: Page, path = '/', email = 'admin@gi.example') {
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await expect(page.locator('#sign-out')).toBeVisible();
 }
+/** Chooses an organization and confirms it. */
+async function switchTo(page: Page, tenantId: string, label = 'Organización') {
+  await page.getByLabel(label).selectOption(tenantId);
+  await page.locator('#tenant-field button').click();
+}
 async function openPrefs(page: Page) { if (!(await page.locator('#prefs-form').isVisible())) await page.locator('#prefs summary').click(); }
 async function prefer(page: Page, id: string, value: string) { await openPrefs(page); await page.locator(`#pref-${id}`).selectOption(value); }
 
@@ -87,7 +92,7 @@ test('changing tenant leaves nothing of the previous one and applies the new bra
   let release!: () => void;
   const held = new Promise<void>((r) => { release = r; });
   await page.route('**/api/shell/tenant', async (route) => { await held; await route.continue(); });
-  await page.getByLabel('Organización').selectOption('fixture-sun');
+  await switchTo(page, 'fixture-sun');
   await expect(rows(page)).toHaveCount(0);
   await expect(page.locator('#brand-name')).toHaveText('GI');
   await expect(theme(page)).toHaveAttribute('data-gi-theme', 'gi');
@@ -104,7 +109,7 @@ test('changing tenant leaves nothing of the previous one and applies the new bra
 test('a tenant without modules: no navigation to them, direct route refused', async ({ page }) => {
   await signIn(page, '/m/countries');
   await expect(rows(page)).toHaveCount(6);
-  await page.getByLabel('Organización').selectOption('fixture-empty');
+  await switchTo(page, 'fixture-empty');
   await expect(page.getByRole('heading', { name: 'Módulo no disponible' })).toBeVisible();
   await expect(page.locator('#c-table')).toHaveCount(0);
   await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Inicio']);
@@ -140,9 +145,9 @@ test('a module still loading neither delays the tenant brand nor overrides a new
   await page.getByRole('navigation').getByRole('link', { name: 'Países' }).click();
   await expect(page.locator('#view')).toContainText('Cargando');
   // Two changes while the module code is on the wire: each brand applies without waiting for it.
-  await page.getByLabel('Organización').selectOption('fixture-sun');
+  await switchTo(page, 'fixture-sun');
   await expect(theme(page)).toHaveAttribute('data-gi-theme', 'fixture-sun');
-  await page.getByLabel('Organización').selectOption('fixture-teal');
+  await switchTo(page, 'fixture-teal');
   await expect(theme(page)).toHaveAttribute('data-gi-theme', 'fixture-teal');
   release();
   await expect(rows(page)).toHaveCount(6);
@@ -163,7 +168,7 @@ test('failing services: the Shell stays usable and shows no partial data', async
   await expect(rows(page)).toHaveCount(6);
   // Theme service down: GI theme, and it says so.
   await page.route('**/api/shell/themes/**', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
-  await page.getByLabel('Organización').selectOption('fixture-sun');
+  await switchTo(page, 'fixture-sun');
   await expect(page.locator('#brand-status')).toContainText('No se pudo cargar la marca');
   await expect(theme(page)).toHaveAttribute('data-gi-theme', 'gi');
   await expect(rows(page)).toHaveCount(6);
@@ -276,7 +281,7 @@ test('a preference changed while the tenant brand loads keeps the tenant brand',
   const held = new Promise<void>((r) => { release = r; });
   let asked = 0;
   await page.route('**/api/shell/themes/fixture-sun/**/*.css', async (route) => { asked++; await held; await route.continue(); });
-  await page.getByLabel('Organización').selectOption('fixture-sun');
+  await switchTo(page, 'fixture-sun');
   await expect.poll(() => asked).toBeGreaterThan(0);
   await prefer(page, 'scheme', 'dark');
   release();
@@ -363,10 +368,10 @@ test('the tenant logo follows the scheme and leaves with its tenant and its sess
   await expect.poll(loaded).toBe(true);
   await prefer(page, 'scheme', 'light');
   await expect(logo).toHaveAttribute('src', light!);
-  await page.getByLabel('Organización').selectOption('fixture-sun');
+  await switchTo(page, 'fixture-sun');
   await expect(theme(page)).toHaveAttribute('data-gi-theme', 'fixture-sun');
   await expect(logo).toBeHidden();
-  await page.getByLabel('Organización').selectOption('fixture-teal');
+  await switchTo(page, 'fixture-teal');
   await expect(logo).toBeVisible();
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await expect(logo).toBeHidden();
@@ -395,7 +400,7 @@ for (const [what, path, control] of [
     let release!: () => void;
     const held = new Promise<void>((r) => { release = r; });
     await page.route(path, async (route) => { await held; await route.continue(); });
-    if (control === 'tenant') await page.getByLabel('Organización').selectOption('fixture-sun');
+    if (control === 'tenant') await switchTo(page, 'fixture-sun');
     else await page.getByRole('button', { name: 'Cerrar sesión' }).click();
     await expect(rows(page)).toHaveCount(0);
     await page.evaluate(() => new BroadcastChannel('gi-shell').postMessage('changed'));
@@ -408,3 +413,71 @@ for (const [what, path, control] of [
     else await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
   });
 }
+
+test('choosing an organization does nothing until it is confirmed, and keeps the focus', async ({ page }) => {
+  await signIn(page, '/m/countries');
+  await expect(rows(page)).toHaveCount(6);
+  const tenant = page.getByLabel('Organización');
+  await tenant.selectOption('fixture-sun');
+  // What must not happen has no event to wait for: give a change the time to show.
+  await page.waitForTimeout(1000);
+  await expect(page.locator('#brand-name')).toHaveText('Teal (ejemplo)');
+  await expect(rows(page)).toHaveCount(6);
+  await page.getByRole('button', { name: 'Cambiar' }).press('Enter');
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'fixture-sun');
+  await expect(tenant).toBeFocused();
+});
+
+test('a tenant change the server refuses says so and keeps the previous organization', async ({ page }) => {
+  await signIn(page);
+  await page.route('**/api/shell/tenant', (r) => r.fulfill({ status: 502, json: {} }));
+  await switchTo(page, 'fixture-sun');
+  await expect(page.locator('#brand-status')).toContainText('No se pudo cambiar de organización: seguís en Teal (ejemplo)');
+  await expect(page.locator('#brand-name')).toHaveText('Teal (ejemplo)');
+  await expect(page.getByLabel('Organización')).toHaveValue('fixture-teal');
+  await expect(page.getByLabel('Organización')).toBeFocused();
+});
+
+test('a filter without results in the example data does not claim an empty catalog', async ({ page }) => {
+  await signIn(page, '/m/countries');
+  await expect(rows(page)).toHaveCount(6);
+  await page.getByLabel('Estado').selectOption('inactive');
+  await expect(rows(page)).toHaveCount(1);
+  await page.getByLabel('Región', { exact: true }).selectOption({ label: 'Europa' });
+  await expect(rows(page)).toHaveCount(0);
+  await expect(page.locator('#c-empty')).toHaveText('No hay países que coincidan con los filtros.');
+});
+
+test('brand requests of an organization left behind are cancelled', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = window.fetch;
+    const seen: { url: string; signal?: AbortSignal | null }[] = [];
+    Object.assign(window, { brandRequests: seen });
+    window.fetch = (input, init) => { seen.push({ url: String(input instanceof Request ? input.url : input), signal: init?.signal }); return real(input, init); };
+  });
+  await signIn(page);
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'fixture-teal');
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/api/shell/themes/fixture-sun/active', async (route) => { await held; await route.continue().catch(() => undefined); });
+  await switchTo(page, 'fixture-sun');
+  const cancelled = () => page.evaluate(() => (window as unknown as { brandRequests: { url: string; signal?: AbortSignal }[] }).brandRequests
+    .filter((r) => r.url.includes('/themes/fixture-sun/active')).map((r) => r.signal?.aborted));
+  await expect.poll(cancelled).toEqual([false]);
+  await switchTo(page, 'fixture-teal');
+  await expect.poll(cancelled).toEqual([true]);
+  release();
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'fixture-teal');
+});
+
+test('a repaint does not discard the organization chosen and not yet confirmed', async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/api/shell/themes/fixture-teal/active', async (route) => { await held; await route.continue(); });
+  await signIn(page);
+  await page.getByLabel('Organización').selectOption('fixture-sun');
+  // The brand arriving repaints the chrome.
+  release();
+  await expect(page.locator('#brand-status')).toContainText('revisión publicada');
+  await expect(page.getByLabel('Organización')).toHaveValue('fixture-sun');
+});

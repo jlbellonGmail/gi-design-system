@@ -22,7 +22,7 @@ Sesión y autorización (backend)
 
 Portal
 
-- RF-8. THE SYSTEM SHALL ofrecer selector de los tenants autorizados, cabecera con la marca del tenant activo, página de inicio con accesos directos, navegación y rutas.
+- RF-8. THE SYSTEM SHALL ofrecer selector de los tenants autorizados (el cambio se hace solo al confirmarlo con su botón; si falla, se informa y se conserva el anterior), cabecera con la marca del tenant activo, página de inicio con accesos directos, navegación y rutas.
 - RF-9. WHEN cambia el tenant o se cierra la sesión, THE SYSTEM SHALL cancelar las peticiones en curso, desmontar el módulo y borrar su contenido, logo y tema antes de mostrar el estado nuevo.
 - RF-10. WHEN se abre directamente una ruta protegida sin sesión, THE SYSTEM SHALL pedir inicio de sesión y volver a esa ruta interna después; IF el módulo no está disponible para el tenant, THEN THE SYSTEM SHALL informarlo sin cargarlo.
 - RF-11. THE SYSTEM SHALL aplicar la marca publicada del tenant con `@gi/theme-engine`, y el tema GI cuando no hay marca o no puede cargarse, informándolo.
@@ -54,7 +54,7 @@ Contratos
 ## Criterios de aceptación
 
 - RF-1 a RF-7: pruebas del servidor en `apps/shell/test/`.
-- RF-8 a RF-16 y RNF-1: pruebas de navegador en `apps/shell/e2e/` en Chromium, Firefox y WebKit.
+- RF-8 a RF-16 y RNF-1: pruebas de navegador en `apps/shell/e2e/` en Chromium, Firefox y WebKit. El entorno oficial de aceptación es el CI Linux (decisión humana del 25/12/2026 para este hito).
 - RF-17: pruebas de `packages/shell/test/`.
 - RNF-2: prueba estática. RNF-3: gate G11 incluyendo el bundle del Shell.
 - Demo reproducible: `npm run demo:shell` y `npm run demo:shell:stop`.

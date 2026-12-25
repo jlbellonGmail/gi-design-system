@@ -1,6 +1,6 @@
 {
  "notice": "Datos de ejemplo del GI Shell. No son el catálogo de GI-COMMON-REFERENCE.",
- "snapshot_version": null,
+ "snapshot_version": 1,
  "locales": {
   "es": "dddddddd-0000-4000-8000-000000000001",
   "en": "dddddddd-0000-4000-8000-000000000002"

@@ -3,6 +3,8 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 
 export function createSessionStore({ idleSeconds = 1800, maxSeconds = 28_800, limit = 1000, now = Date.now, onExpire = () => {} } = {}) {
+  // A value such as "30m" would be NaN and no session would ever go idle: refuse to start instead.
+  if (!(Number.isFinite(idleSeconds) && idleSeconds > 0)) throw new RangeError('idle timeout (GI_SHELL_IDLE_SECONDS) must be a positive number of seconds');
   const sessions = new Map();
   const expired = (s) => now() - s.seenAt > idleSeconds * 1000 || now() >= s.expiresAt;
   const drop = (id) => {

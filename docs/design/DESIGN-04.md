@@ -49,7 +49,7 @@ Errores: 401 sin sesión, 403 sin permiso, 409 contexto anterior, 429 límite, 5
 
 ## 4. Seguridad
 
-- Sesiones en memoria con inactividad (30 min, `GI_SHELL_IDLE_SECONDS`) y vida máxima (la del proveedor, tope 8 h). Al vencer, se cierra también la sesión del proveedor.
+- Sesiones en memoria con inactividad (30 min, `GI_SHELL_IDLE_SECONDS`; un valor que no sea un número positivo impide arrancar) y vida máxima (la del proveedor, tope 8 h). Al vencer, se cierra también la sesión del proveedor.
 - `HttpOnly`, `SameSite=Strict`; con `GI_SHELL_SECURE_COOKIES=1` la cookie es `__Host-`, `Secure`, y se envía HSTS.
 - CSP sin código ni estilos en línea; temas servidos además con `sandbox`; `Host` distinto de loopback rechazado (421) salvo `GI_SHELL_ALLOWED_HOSTS`.
 - Al cambiar de tenant o cerrar sesión: se abortan las peticiones, se desmonta el módulo y se descartan motor de temas, logo y contenido antes de pintar el estado nuevo. Las respuestas protegidas son `no-store`.

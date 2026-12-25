@@ -234,3 +234,7 @@ test('branding provider: the service cookie stays on the server and its answers 
   assert.ok(seen.every((c) => c.redirect === 'error'));
   await assert.rejects(brandingProvider({ url: 'http://127.0.0.1:1' }).signIn('a', 'b'), Unavailable);
 });
+
+test('an invalid idle timeout is refused instead of disabling the expiry', () => {
+  for (const idleSeconds of [Number('30m'), 0, -1, Infinity]) assert.throws(() => createSessionStore({ idleSeconds }), /GI_SHELL_IDLE_SECONDS/);
+});
