@@ -65,7 +65,9 @@ Errores: 401 sin sesión, 403 sin permiso, 409 contexto anterior, 429 límite, 5
 | 4. Sin Auth no hay identidad | El Shell responde 503 y conserva la sesión. | Falla cerrada. |
 | 5. Cookie sin `Secure` | La cookie del Shell admite `Secure` y `__Host-`; la demo local usa HTTP en 127.0.0.1. La cookie del servicio de branding queda entre servidores. | Activar con HTTPS. |
 
-### Riesgos propios pendientes
+### Límites conocidos
+
+Su seguimiento y el de los demás pendientes está solo en [ROADMAP](../ROADMAP.md).
 
 - Es un servidor de desarrollo (`x-gi-service: gi-shell; stage=development`): sin TLS, sesiones en memoria de un solo proceso y límite de intentos en memoria, por dirección y correo. Detrás de un proxy hay que definir la IP de cliente.
 - Con identidad `branding`, cada petición protegida consulta la sesión en el servicio (revocación inmediata a cambio de latencia y carga).
@@ -92,4 +94,4 @@ La página lo dice en una franja mientras usa datos de ejemplo. Las dos opciones
 
 ## 7. Integración de Países
 
-`apps/shell/vendor/gi-common-reference/` copia sin cambios los módulos de dominio desde un commit (`PROVENANCE.json`, con sha256; `npm run vendor:countries` actualiza). `apps/shell/src/modules/countries.ts` los compone dentro del Shell: la composición de la página es nueva, porque la original administra su propia sesión, marca e idioma. Pendiente: que GI-COMMON-REFERENCE publique su pantalla como módulo (`ModuleView`) para retirar la copia.
+`apps/shell/vendor/gi-common-reference/` copia sin cambios los módulos de dominio desde un commit (`PROVENANCE.json`, con sha256; `npm run vendor:countries` actualiza). `apps/shell/src/modules/countries.ts` los compone dentro del Shell: la composición de la página es nueva, porque la original administra su propia sesión, marca e idioma. La copia se retira cuando GI-COMMON-REFERENCE publique su pantalla como módulo (`ModuleView`).
