@@ -41,6 +41,10 @@ const tr = (k: Key, v?: Record<string, string | number>) => translate(prefs.loca
 const registry = createRegistry(MODULES);
 for (const r of registry.rejected) console.error(`[gi-shell] module ${r.id} rejected: ${r.reason}`);
 let session: SessionContext | undefined;
+/** Where identity and reference data come from: known before signing in, to say when they are examples. */
+let sources: SessionContext['sources'] | undefined;
+/** Tenant of the last session context shown by this page: its filters are not carried to another one. */
+let lastTenant: string | undefined;
 let brand: Brand | undefined;
 let brandState: BrandState = { kind: 'gi' };
 /** Aborted whenever the session context ends or changes: nothing requested under it may still be applied. */
@@ -103,7 +107,7 @@ function chrome() {
   $('sign-out').hidden = !session;
   $('brand-name').textContent = session?.tenant.name ?? 'GI';
   $('account').textContent = session ? tr('session.signedAs', { email: session.user.email }) : '';
-  const examples = session ? [session.sources.identity === 'fixtures' && tr('examples.identity'), session.sources.reference === 'fixtures' && tr('examples.reference')].filter(Boolean) : [];
+  const examples = sources ? [sources.identity === 'fixtures' && tr('examples.identity'), sources.reference === 'fixtures' && tr('examples.reference')].filter(Boolean) : [];
   $('examples').textContent = examples.join(' ');
   $('examples').hidden = examples.length === 0;
   const name = session?.tenant.name ?? '';
@@ -236,6 +240,7 @@ const post = (path: string, body: object) => fetch(path, { method: 'POST', heade
 async function readContext(peek = false): Promise<{ status: number; context?: SessionContext }> {
   try {
     const r = await fetch('/api/shell/context', { headers: peek ? { 'x-gi-peek': '1' } : {} });
+    if (r.status === 401) sources = ((await r.json().catch(() => ({}))) as { sources?: SessionContext['sources'] }).sources ?? sources;
     return { status: r.status, context: r.ok ? ((await r.json()) as SessionContext) : undefined };
   } catch { return { status: 0 }; }
 }
@@ -243,6 +248,9 @@ async function readContext(peek = false): Promise<{ status: number; context?: Se
 async function applyContext(context: SessionContext, { focus = false } = {}) {
   teardown();
   session = context;
+  sources = context.sources;
+  if (lastTenant && lastTenant !== context.tenant.tenantId) history.replaceState(null, '', location.pathname);
+  lastTenant = context.tenant.tenantId;
   const signal = scope.signal;
   // The brand does not wait for the module's code. It is requested in the same task as the teardown, so an older
   // context can never apply its brand after a newer one.
@@ -330,8 +338,6 @@ async function changeTenant(tenantId: string) {
   const r = await post('/api/shell/tenant', { tenantId });
   const context = r?.status === 200 ? ((await r.json().catch(() => undefined)) as SessionContext | undefined) : undefined;
   leaving = false;
-  // Filters belong to the previous tenant's view: the route stays, its query does not.
-  history.replaceState(null, '', location.pathname);
   if (r?.status === 401) notice = 'login.expired';
   channel?.postMessage('changed');
   if (context) await applyContext(context); else await resync({ focus: true });

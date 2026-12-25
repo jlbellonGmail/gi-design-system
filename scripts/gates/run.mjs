@@ -64,7 +64,7 @@ if (!flag('--skip-e2e') && pilot.status === 0 && shell.status === 0) {
     if (missing.length) e2eProblem = `browser projects not run: ${missing.join(', ')}`;
     else if (pwRun.status !== 0 && !e2eTests.some((t) => t.status === 'FAIL' || t.status === 'FLAKY')) e2eProblem = `Playwright exited ${pwRun.status} without a failing test (infrastructure error)`;
   }
-} else if (!flag('--skip-e2e')) e2eProblem = 'pilot build failed';
+} else if (!flag('--skip-e2e')) e2eProblem = `${pilot.status !== 0 ? 'pilot' : 'shell'} build failed`;
 
 // 4. Native adapters (G08).
 const nativeRun = flag('--skip-native') ? undefined : step('G08 native golden values', process.execPath, ['scripts/native/run.mjs']);

@@ -8,6 +8,8 @@
   - Done when: `npm run build:shell` construye desde paquetes instalados.
 - [x] **T4. Pruebas de navegador.** RF-8, RF-9, RF-10, RF-11, RF-12, RF-13, RF-14, RF-15, RF-16, RNF-1
   - Done when: `npx playwright test apps/shell` pasa en tres navegadores.
-- [x] **T5. Demo, CI, licencias y documentación.** RNF-3, RNF-4, RNF-5
+  - Evidencia (25/12/2026, local, un navegador por vez con `--workers=1`): 34/34 en Chromium, Firefox y WebKit. Una corrida previa de los tres juntos superó el límite de 10 minutos con fallos en Firefox y no cuenta como resultado.
+- [ ] **T5. Demo, CI, licencias y documentación.** RNF-3, RNF-4, RNF-5
   - Done when: `demo:shell` inicia y detiene sin residuos, G11 incluye el Shell y el CI queda en verde.
   - Evidencia: corridas de `sdd review validate` (demo `start`/`stop`, G11) y CI de la rama, adjuntas al paquete de revisión.
+  - Pendiente: CI en verde. GitHub no inicia los jobs por facturación o límite de gasto de la cuenta (BLOCKED, 25/12/2026). Demo y G11 sí tienen evidencia local.

@@ -104,8 +104,9 @@ export function createShellServer({
 
   const contextBody = ({ session, who, tenant, modules }) => ({
     user: { email: who.email }, tenant, tenants: who.tenants, modules, contextId: session.contextId, expiresAt: session.expiresAt,
-    sources: { identity: provider.kind, reference: reference.kind },
+    sources: sources(),
   });
+  const sources = () => ({ identity: provider.kind, reference: reference.kind });
 
   async function api(req, res, url) {
     const path = url.pathname;
@@ -158,6 +159,8 @@ export function createShellServer({
     if (req.method !== 'GET') return send(res, 405, { error: 'method not allowed' });
 
     if (path === '/api/shell/context') {
+      // Without a session it still says where identity and data come from: the sign-in page must label examples.
+      if (!store.get(sessionId(req), { touch: false })) return send(res, 401, { error: 'no session', sources: sources() }, { 'set-cookie': cookie('', 0) });
       const auth = await authorize(req, res, { touch: req.headers['x-gi-peek'] !== '1' });
       return auth && send(res, 200, contextBody(auth));
     }

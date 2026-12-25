@@ -238,3 +238,9 @@ test('branding provider: the service cookie stays on the server and its answers 
 test('an invalid idle timeout is refused instead of disabling the expiry', () => {
   for (const idleSeconds of [Number('30m'), 0, -1, Infinity]) assert.throws(() => createSessionStore({ idleSeconds }), /GI_SHELL_IDLE_SECONDS/);
 });
+
+test('[RF-16] without a session the context still says where identity and data come from', async () => {
+  const r = await call('/api/shell/context');
+  assert.equal(r.status, 401);
+  assert.deepEqual((await r.json()).sources, { identity: 'fixtures', reference: 'fixtures' });
+});

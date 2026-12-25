@@ -481,3 +481,59 @@ test('a repaint does not discard the organization chosen and not yet confirmed',
   await expect(page.locator('#brand-status')).toContainText('revisión publicada');
   await expect(page.getByLabel('Organización')).toHaveValue('fixture-sun');
 });
+
+test('the page keeps a theme, with its contrast and focus ring, while a tenant brand loads', async ({ page, context }) => {
+  const hold = async (tenant: string) => {
+    let release!: () => void;
+    const held = new Promise<void>((r) => { release = r; });
+    await page.route(`**/api/shell/themes/${tenant}/active`, async (route) => { await held; await route.continue(); });
+    return async () => { release(); await expect(theme(page)).toHaveAttribute('data-gi-theme', tenant); };
+  };
+  const stillGi = async () => {
+    await expect(theme(page)).toHaveAttribute('data-gi-theme', 'gi');
+    await expect(theme(page)).toHaveAttribute('data-gi-scheme', 'dark');
+    await expect(theme(page)).toHaveAttribute('data-gi-contrast', 'high');
+    // The focus ring is a token of the theme: without one, the outline rule is invalid and nothing is drawn.
+    expect(await theme(page).evaluate((e) => getComputedStyle(e).getPropertyValue('--gi-comp-focus-ring').trim())).not.toBe('');
+  };
+  await page.goto('/');
+  await prefer(page, 'scheme', 'dark');
+  await prefer(page, 'contrast', 'high');
+  await page.locator('#prefs summary').click();
+  let release = await hold('fixture-teal');
+  await signIn(page);
+  await stillGi();
+  await release();
+  release = await hold('fixture-sun');
+  await switchTo(page, 'fixture-sun');
+  await stillGi();
+  await release();
+  // Changed in another tab: the previous tenant's theme gives way to the GI one, not to none.
+  await page.unroute('**/api/shell/themes/fixture-teal/active');
+  release = await hold('fixture-teal');
+  const other = await context.newPage();
+  await other.goto('/');
+  await switchTo(other, 'fixture-teal');
+  await stillGi();
+  await release();
+});
+
+test('a tenant change made in another tab does not carry the filters over', async ({ page, context }) => {
+  await signIn(page, '/m/countries');
+  await expect(rows(page)).toHaveCount(6);
+  await page.getByLabel('Buscar').fill('peru');
+  await expect(page).toHaveURL(/q=peru/);
+  const other = await context.newPage();
+  await other.goto('/');
+  await switchTo(other, 'fixture-sun');
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'fixture-sun');
+  await expect(page).toHaveURL(/\/m\/countries$/);
+  await expect(page.getByLabel('Buscar')).toHaveValue('');
+  await expect(rows(page)).toHaveCount(6);
+});
+
+test('the sign-in page says the identity is example data', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+  await expect(page.locator('#examples')).toContainText('usuarios y organizaciones de ejemplo');
+});
