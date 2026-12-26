@@ -80,6 +80,8 @@ const readBody = async (req) => {
   if (v === null || typeof v !== 'object' || Array.isArray(v)) throw new BodyError('invalid JSON body');
   return v;
 };
+// A malformed percent-escape in a cookie is no session (never an exception): the request is answered as unauthenticated.
+const decode = (v) => { try { return decodeURIComponent(v); } catch { return undefined; } };
 const cookie = (req, name) => new RegExp(`(?:^|;\\s*)${name}=([^;]+)`).exec(req.headers.cookie ?? '')?.[1];
 // Logos are served as inert images: own media type, no sniffing, and a CSP that forbids everything inside an SVG.
 const sendAsset = (res, a) => {
@@ -96,13 +98,14 @@ function simulatedActor(req) {
 async function supabaseContext(ctx, req) {
   const raw = cookie(req, 'gi_sb_at');
   if (!raw) return null;
-  const token = decodeURIComponent(raw);
+  const token = decode(raw);
+  if (!token) return null;
   const { branding, catalog, cfg, db, schema, bucket, role } = ctx;
   const user = await branding.supabaseUser(cfg, token);
   if (!user) return null;
   // The token too: in the GI core variant (gi-core/008) the database takes the identity only from it, verified by Auth.
   const memberships = await branding.supabaseMemberships(db, user, { schema, role, accessToken: token });
-  const chosen = decodeURIComponent(cookie(req, 'gi_sb_tenant') ?? '');
+  const chosen = decode(cookie(req, 'gi_sb_tenant') ?? '') ?? '';
   const m = memberships.find((x) => x.tenantId === chosen) ?? memberships[0];
   if (!m) return { user, memberships, actor: null };
   const service = branding.createBrandingService({ repository: branding.postgresRepository(db, { role, jwtClaims: branding.supabaseClaims(user), schema, accessToken: token }), catalog, blobs: branding.supabaseStorageBlobs(cfg, token, bucket), onUnverified });
@@ -127,7 +130,8 @@ export async function handle(req, res, url) {
       if (path === '/api/branding/logout' && req.method === 'POST') {
         // The Auth session ends too, so the token stops working everywhere (and, with gi-core/006 and 007, in the database).
         const raw = cookie(req, 'gi_sb_at');
-        const ended = raw ? await branding.supabaseSignOut(ctx.cfg, decodeURIComponent(raw)).catch(() => false) : true;
+        const t = raw ? decode(raw) : undefined; // a cookie that cannot be decoded holds no token: nothing to end
+        const ended = t ? await branding.supabaseSignOut(ctx.cfg, t).catch(() => false) : true;
         // Not ended: the session may still live, so the cookie stays and the logout can be retried.
         if (!ended) return send(res, 502, { error: 'auth logout failed' });
         return send(res, 200, { ok: true }, { 'set-cookie': ['gi_sb_at=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0', 'gi_sb_tenant=; Path=/; Max-Age=0'] });

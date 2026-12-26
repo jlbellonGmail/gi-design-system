@@ -25,7 +25,8 @@
     "@gi/dtcg": "0.1.0",
     "@gi/theme-build": "0.1.0",
     "ajv": "8.20.0",
-    "colorjs.io": "0.7.1"
+    "colorjs.io": "0.7.1",
+    "saxes": "6.0.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.0",

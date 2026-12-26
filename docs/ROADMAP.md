@@ -1,6 +1,6 @@
 # Roadmap y seguimiento
 
-Fuente única del estado del proyecto. Las seis etapas E0–E5 provienen de la sección 17 de [DESIGN-03](design/DESIGN-03.md), con su numeración original y sin cambios de alcance. Actualizado: 14/12/2026.
+Fuente única del estado del proyecto. Las seis etapas E0–E5 provienen de la sección 17 de [DESIGN-03](design/DESIGN-03.md), con su numeración original y sin cambios de alcance. Actualizado: 24/12/2026.
 
 Estados: **Hecha** (la salida verificable de DESIGN-03 tiene evidencia ejecutada), **Parcial** (lo implementado tiene evidencia y falta una parte del alcance), **Bloqueada** (falta un acceso, un entorno o una decisión externa). Ninguna etapa se declara cerrada mientras tenga integración o validación pendiente.
 
@@ -8,7 +8,7 @@ Estados: **Hecha** (la salida verificable de DESIGN-03 tiene evidencia ejecutada
 
 | Dato | Valor |
 | --- | --- |
-| Etapa actual | **Cierre web de DESIGN-03** (paso 3 de 3: integración y cierre). Integrados en `develop` con merge commit el 14/12/2026: este repositorio (PR #3, que incluye el PR #2, `6dc222d`) y el consumidor (gi-common-reference#20, `27189dc`) ([integración](../acceptance/evidence/design-03-integration.json)). Falta la release con tag desde `main`, con aprobación humana. |
+| Etapa actual | **Cierre web de DESIGN-03** (paso 3 de 3: integración y cierre). Integrados en `develop` con merge commit el 14/12/2026: este repositorio (PR #3, que incluye el PR #2, `6dc222d`) y el consumidor (gi-common-reference#20, `27189dc`); después, el PR #4 (`e52c51a`) y el PR #5 (`27a3194`) ([integración](../acceptance/evidence/design-03-integration.json)). Falta la release con tag desde `main`, con aprobación humana. |
 | Hechas | E0, E1, E2 y E3 (4 de 6). |
 | Parciales | E4: solo falta el consumidor de una versión previa publicada (G09), diferido a DESIGN-14. E5: falta validar iOS/SwiftUI en un Mac, diferido a DESIGN-13. |
 | Próximo paso | Aprobación humana de la release con tag desde `main`. Ver «Cierre activo de DESIGN-03». Las revisiones formales, con su veredicto y la revisión cubierta, están en `specs/002-implementacion-e1-e5/reviews.jsonl`. |
@@ -21,7 +21,7 @@ Estados: **Hecha** (la salida verificable de DESIGN-03 tiene evidencia ejecutada
 | --- | --- | --- |
 | Arquitectura aprobada | DESIGN-03 rev. 0.2, aprobada por José Luis con tres correcciones: DTCG 2025.10 completo, ubicación definitiva en D:\Proyectos\gi-design-system y fuente estratégica DESIGN-01. La identidad visual (DESIGN-02) se aprobó el 10/12/2026 ([registro](design/DESIGN-02-APROBACION.md)). | Aprobada. |
 | Preparación operativa | Repositorio privado, respaldo, AI-NATIVE v4.0.2 con perfil `static-site`, validación documental. Evidencia en [ESTADO-ENTREGA](design/ESTADO-ENTREGA.md). | Completada. |
-| Implementación | Tokens, resolver, motor, branding, piloto y adaptadores. | PR #1 y #3 fusionados en `develop`. Las integraciones y validaciones pendientes no quedan acreditadas por la fusión. |
+| Implementación | Tokens, resolver, motor, branding, piloto y adaptadores. | PR #1, #3, #4 y #5 fusionados en `develop`. Las integraciones y validaciones pendientes no quedan acreditadas por la fusión. |
 
 Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de la adopción; no prueban el Theme Engine, DTCG ni WCAG. `validate-design.mjs` valida ejemplos e integridad documental.
 
@@ -57,7 +57,7 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
 
 - `@gi/theme-engine` (sin dependencias): artefactos verificados por sha256, hojas construibles con conteo de referencias, commit atómico, la última solicitud gana, fallback a la última revisión válida del tenant o al bundle GI, portales y shadow roots, preferencias y SSR puro. `loadAsset` re-hashea los logos contra el manifiesto.
 - Playwright en Chromium, Firefox y WebKit: dos marcas simultáneas y anidadas, cuatro contextos contra el oráculo JSON, 30 cambios rápidos de tenant, integridad, cancelación, fallas de red, dispose, CSP estricta y fallback sin JS.
-- G10 (Chromium, Windows): motor ≈4,3 KiB gzip (presupuesto 8 KiB); p95 del cambio precargado con 1.000 nodos por debajo de 50 ms (valor de cada corrida en `acceptance/evidence/g10-performance.json`).
+- G10 (Chromium, Windows): motor ≈4,5 KiB gzip (4635 B en la candidata v0.1.0; presupuesto 8 KiB); p95 del cambio precargado con 1.000 nodos por debajo de 50 ms (valor de cada corrida en `acceptance/evidence/g10-performance.json`).
 
 ### E3
 
@@ -67,7 +67,7 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
   - PostgreSQL: el servicio corre como `authenticated` con los claims del usuario; las políticas exigen tenant de sesión **y** membresía (`gi_tenant_member`), y escritura solo para `branding-admin`. La prueba falsifica el actor ante el servicio y la base igual rechaza. PostgREST anónimo y autenticado no lee el esquema de branding.
   - Storage: bucket privado `gi-tenant-assets`, una carpeta por tenant, lectura por membresía y escritura por `branding-admin`; la URL pública no sirve logos.
   - `packages/branding/test/supabase.ci.ts`: 3/3 local y en el job `supabase` del CI. Usuarios ficticios (`*.example`) con contraseñas aleatorias que no se versionan.
-- **Logos por tenant**: SVG o PNG inertes de hasta 256 KiB (lista blanca de elementos y atributos; sin scripts, eventos, entidades, `data:` ni referencias externas; PNG validado por chunks), direccionados por sha256, tabla `theme_asset` inmutable con RLS, manifiesto con `assets` (esquema y motor en paridad), servidos con su tipo, `nosniff` y CSP `sandbox`. Pruebas de servicio, PGlite, Supabase y navegador.
+- **Logos por tenant**: SVG o PNG de hasta 256 KiB. El SVG lo lee `saxes` 6.0.0 (parser XML estricto, ISC) y se acepta solo si el XML está bien formado y cada elemento, atributo y regla CSS está en una lista blanca: sin scripts, eventos, entidades, CDATA, instrucciones de proceso, `data:`, referencias externas ni escapes o at-rules en CSS; PNG validado por chunks. **Uso admitido: solo como imagen** (`<img>`, imagen CSS, URL de objeto), con tipo propio, `nosniff` y CSP `sandbox`. **No se admite incrustar el SVG en el documento** (innerHTML, DOMParser hacia el documento): en línea, el `<style>` y los `id` de un logo legítimo compartirían reglas e ids con la página y el parser HTML puede leer distinto del XML; la garantía para ese uso no se da. Los SVG con metadatos de editor (`inkscape:`, `sodipodi:`, `rdf:`) se rechazan: exportar como SVG simple. La validación anterior, por expresiones regulares, aceptaba escapes CSS, `/onload=` y atributos sin comillas (hallazgo 3 de la revisión formal); direccionados por sha256, tabla `theme_asset` inmutable con RLS, manifiesto con `assets` (esquema y motor en paridad), servidos con su tipo, `nosniff` y CSP `sandbox`. Pruebas de servicio, PGlite, Supabase y navegador.
 - **Backend GI existente, Supabase `gi-dev`** (variante GI core, `packages/branding/migrations/gi-core/`):
   - Membresías y roles de `core` sin cambios de esquema. El permiso `branding:manage` define al administrador de marca. `gi_branding.member_role()` y `my_memberships()` son SECURITY DEFINER de `gi_branding_core_reader`, un rol sin LOGIN que nadie puede asumir y que hereda `authenticated`, así que leen core bajo sus propias políticas. Desde la migración 008 el usuario sale solo del token de acceso, verificado por Auth: ver «Identidad verificable» abajo. Su `search_path` es `pg_catalog, pg_temp` (migración 005): la revisión independiente encontró, y una prueba confirmó, que con `search_path = ''` el esquema temporal de la sesión se busca primero para los tipos y permitía ejecutar código propio con los privilegios del dueño.
   - Las tablas de branding están en el esquema `gi_branding`, que PostgREST no expone. El bucket privado es `gi-branding-assets`.
@@ -161,6 +161,31 @@ Los controles de AI-NATIVE acreditan la plataforma adoptada y la integridad de l
 
 Modo que no modifica la evidencia: `node scripts/gates/isolated.mjs <comando>` ejecuta cualquier paso (por ejemplo `node scripts/gates/isolated.mjs node scripts/native/run.mjs`) con `GI_EVIDENCE_DIR` en un directorio temporal. Sirve para verificar sin cambiar la revisión que `sdd review validate` evalúa.
 
+### Candidata v0.1.0 (`release/v0.1.0`, actualizada el 23/12/2026)
+
+Mediciones locales sobre `4b5e042` (árbol limpio; Windows 11, Node 26.12.1; [gates.json](../acceptance/evidence/gates.json)): ese commit agrega el validador SVG con `saxes` y los registros documentales a la cabeza `b504259`, que ya incluía el PR #7. Reemplazan las de `7a5216f`, anteriores al PR #7. Se repitió la corrida completa porque el código cambió en `@gi/branding`; de la evidencia de CI se reutilizan solo los runs de commits cuyo código es el vigente (ver abajo).
+
+- **Toolchains locales (G08).** La primera corrida dio G08 FAIL: el cache local de toolchains estaba incompleto (`kotlinc/bin` y `lib` vacíos, `jvm.cfg` ausente en el JDK y Gradle sin `lib`). Se restauraron desde sus releases oficiales con el sha256 publicado (Kotlin 2.4.21, Temurin 21.0.13.1+2, Gradle 8.11.1); la causa de la pérdida no está identificada. Con eso, G08 repite Kotlin, Swift, control negativo, classpath Android y Compose en el emulador (3 pruebas instrumentadas) en PASS, y queda **BLOCKED solo por iOS/SwiftUI**.
+- **Navegadores locales.** La primera corrida de `4b5e042` falló en una prueba de G06 por timeout (forced colors, Chromium); la segunda, en tres pruebas por timeout (Firefox y WebKit) y distintas de la primera. Las tres de la segunda pasan en los tres navegadores al correrlas solas (12/12). No se corrió una sonda de control durante esas ventanas: la causa ambiental (pausas del loopback de Windows, ver «Pendientes reales») es consistente con lo ya medido, pero **no está demostrada para estas corridas**. `gates.json` conserva la corrida con fallas: G06 38/41 y G07 45/47 locales son FAIL registrados; la aceptación de G05–G07 es la del CI Linux, por decisión humana del 12/12/2026.
+
+| Gate | Local (`4b5e042`) | CI Linux |
+| --- | --- | --- |
+| G01–G04, G10 (41,9 ms de p95, presupuesto 50), G11 | PASS | — |
+| G05 | PASS (55/55) | PASS (55/55) |
+| G06 | **FAIL 38/41**: 1 timeout; 2 omisiones de forced colors fuera de Chromium | PASS (39/41, las 2 omisiones de forced colors) |
+| G07 | **FAIL 45/47**: 2 timeouts (47 pruebas: 4 nuevas del validador de logos) | PASS (53/53 sobre `05b9354`; 51/51 sobre `d90c42f`; 50/50 sobre `e3848f1`) |
+| G08 | **BLOCKED: falta iOS/SwiftUI en un Mac** (DESIGN-13). Kotlin, Compose y Swift en Linux pasan. | — |
+| G09 | **PARTIAL: no hay versión previa publicada para comparar** (DESIGN-14). Esta release será esa base. | — |
+| G12 | BLOCKED: solo por la aprobación humana; la parte técnica pasa 19/19 y el árbol estaba limpio | — |
+
+**CI de la candidata:** run de push 51488057759 sobre `e3848f1` (el commit con los gates locales y el validador SVG): cinco jobs en verde y Playwright 119 PASS, 7 omitidas, 0 fallas y 0 inestables ([ci-acceptance](../acceptance/evidence/ci-acceptance-51488057759.json)); y run 51491879789 sobre `d90c42f` (con la corrección de la cookie malformada y la spec): cinco jobs en verde, G05 55/55, G06 39/41, G07 51/51 ([ci-acceptance](../acceptance/evidence/ci-acceptance-51491879789.json)). y run 51535648109 sobre `05b9354` (las correcciones de cierre del 24/12/2026): cinco jobs en verde, G05 55/55, G06 39/41, G07 53/53 ([ci-acceptance](../acceptance/evidence/ci-acceptance-51535648109.json)). Los commits posteriores solo agregan documentación y evidencia; cada revisión formal valida además el run de push de su propio commit.
+
+Fuera de este repositorio sigue pendiente **el control `product` de AI-NATIVE en GI-COMMON-REFERENCE, que sigue en FAIL**. Depende de ai-native#200, que espera a #190 (v4.1.0). La release no lo declara cumplido.
+
+**Correcciones de cierre (24/12/2026).** La revisión formal 8a66d5d5 (APPROVED sobre `2ae74b3`) dejó tres hallazgos LOW sin corregir; se corrigieron aquí, con pruebas que fallan sin el cambio, y requieren una revisión formal nueva (ver «Pendientes reales»): (1) `scripts/dev-server.mjs` responde 404, no 500, ante un `%` mal formado en una ruta estática (`apps/pilot/test/dev-server.test.mjs`); (2) el comentario obsoleto de la migración 001 ya describe las variantes `supabase` y `gi-core` (las migraciones se registran por nombre, no por huella); (3) la variante local de Storage no ataba `theme_asset.storage_path` a su fila. **No se demostró una fuga entre tenants**: leer un objeto ajeno exige un token que Storage acepte para esa carpeta, y el servicio re-hashea el contenido contra el id del logo. Aun así faltaba defensa en profundidad: ahora el servicio rechaza una fila cuyo `storage_path` no sea `<tenant>/<asset>.<ext>` (falla sin el cambio con un almacén permisivo) y `migrations/supabase/003_asset_path_bound.sql` agrega la misma restricción que `gi-core/010` (`packages/branding/test/storage-path.test.ts`; la restricción corre en CI contra Supabase local, no la probé aquí contra Storage real). Un dato previo que ya viole la regla hace fallar la migración 003 en lugar de ignorarse.
+
+La candidata incluye el PR #7 (`d119dea`: una revisión escrita por SQL sin pasar el contraste no se sirve), integrado en `develop` y traído a la candidata con el PR #8 (`579e7bf`), ambos el 14/12/2026. Su revisión de seguridad la hizo un agente sin nonce de `sdd review`, así que no es una revisión formal; la formal de la candidata completa es la de este PR (ver «Pendientes reales»).
+
 ### Entorno de aceptación de las pruebas web (decisión humana del 12/12/2026)
 
 José Luis autorizó usar el CI Linux como entorno de aceptación de las pruebas web de este candidato (G05, G06 y G07), en lugar de exigir una corrida verde en la estación Windows con pausas de loopback. La decisión no aprueba el PR, la release, iOS ni los escenarios omitidos, y no cambia otros criterios. Detalle y alcance: spec 002, «Decisión humana sobre el entorno de las pruebas web».
@@ -179,7 +204,7 @@ Lo que las omisiones **no** acreditan: forced colors en Firefox y WebKit (no la 
 
 ### Corrida local
 
-Resultado de cierre del candidato `1e2babb`, registrado en `acceptance/evidence/gates.json` (Windows 11, Node 26.12.1, árbol limpio): 372 pruebas de Node en PASS; navegadores, 126 pruebas: 117 PASS, 7 omitidas y 2 fallas.
+Resultado histórico del candidato `1e2babb`. `acceptance/evidence/gates.json` ya no lo contiene: ahora tiene la corrida de la candidata v0.1.0 (arriba), y los FAIL de esta tabla quedan respaldados por `acceptance/evidence/environment-loopback.json` (Windows 11, Node 26.12.1, árbol limpio): 372 pruebas de Node en PASS; navegadores, 126 pruebas: 117 PASS, 7 omitidas y 2 fallas.
 
 | Gate | Corrida local | Motivo cuando no es PASS |
 | --- | --- | --- |
@@ -204,7 +229,7 @@ Dos corridas anteriores sobre el mismo commit, con más carga (stack Supabase y 
 
 ## Modelo de ramas
 
-- `develop` existe desde `origin/main` (480514d) y el PR #1 apunta a `develop`. El CI corre en `main`, `develop`, `milestone/**`, `feature/**` y `maintenance/**`.
+- `develop` existe desde `origin/main` (480514d) y el PR #1 apunta a `develop`. El CI corre en `main`, `develop`, `milestone/**`, `feature/**`, `maintenance/**` y `release/**`.
 - Conflicto con AI-NATIVE: el perfil `static-site` de v4.0.2 declara `gitModel.integrationBranch: "main"`. Las `overrides` del lock solo alcanzan `core/{agents,models,security-policy}` y ningún release estable (v3.4.3, v4.0.1, v4.0.2) admite `develop`. No se editaron archivos administrados.
 - Efecto comprobado: las ramas de trabajo cumplen `branchNamePattern`; `l3 --base origin/develop --require-base` pasa; solo el preflight fallaría con `develop` como rama actual.
 - Resolución soportada pendiente: un release estable de AI-NATIVE con perfil o override de rama de integración, adoptado con `ai-native upgrade`. Documentarlo aquí no cambia el gate.
@@ -225,7 +250,11 @@ Dos corridas anteriores sobre el mismo commit, con más carga (stack Supabase y 
 | Pausas del loopback local (Windows) | Entorno | Bajo carga, el loopback de esta estación se detiene en escalones de unos 10 s (hasta 80 s), y un servidor de control ajeno se detiene a la vez. Hay filtrado de red local activo (Norton Firewall y VPN); la causa no está confirmada y no se modifica software de seguridad del usuario. Deja 1 a 9 fallas por timeout según la corrida. No se agregan reintentos que lo oculten; CI (Linux) no lo presenta. Por decisión humana del 12/12/2026 las pruebas web se aceptan en CI Linux; los FAIL locales se conservan y la causa sigue sin resolver en la estación. |
 | Lectura del veredicto en AI-NATIVE v4.0.2 | Informar a AI-NATIVE | Defecto: `sdd review record` toma como veredicto la primera palabra que sigue a la primera línea `VERDICT:`, aunque la frase la niegue. Reproducción observada el 11/12/2026: una respuesta del revisor que pedía cambios y empezaba con «VERDICT: APPROVED no se puede emitir…» quedó registrada y atestada como APPROVED. Esperado: aceptar solo una línea exacta (`VERDICT: APPROVED`, `VERDICT: CHANGES_REQUESTED` o `VERDICT: BLOCKED`, sin texto adicional) y rechazar el registro si no la hay. Mitigación en este repo, sin modificar AI-NATIVE: el registro falso no se versionó (se retiró antes de cualquier commit, con copia como constancia); antes de cada `record` se comprueba que la primera línea del revisor sea exactamente una de esas tres, y después, que el veredicto registrado coincida con ella. |
 | AI-NATIVE v4.1.0 | — | Solo como release estable verificada. |
-| Release con tag desde `main` | G12 | Aprobación humana. Candidato: la cabeza de `develop` que se presente con su CI y su evidencia; `main` solo recibe la versión liberada. |
+| Release con tag desde `main` | G12 | **Aprobada por José Luis el 24/12/2026, exclusivamente para desarrollo** (autorización explícita, no un evento de AI-NATIVE v4.0.2, que no tiene comando para ella; igual que la adopción). Autorizó fusionar el PR #6 a `main` con merge commit, crear el tag `v0.1.0` y publicar la release para desarrollo. No es una aprobación para producción. |
+| Revisión independiente formal de la candidata | G12 (hecha) | Reviewer 64b6c6c9 sobre `b504259`: CHANGES_REQUESTED (cuatro hallazgos), registrado como revisión `self` porque esa corrida no tuvo recibo de runtime. Hallazgos 1 (PR #7 documentado como pendiente), 2 (mediciones locales sobre `7a5216f`) y 3 (validador SVG) atendidos en este PR; el 4 (las revisiones de seguridad de 008–012, #5 y #7 no son formales) lo cubre la nueva revisión formal. La formal 8a66d5d5 dio APPROVED sobre `2ae74b3` (tres hallazgos LOW). Las correcciones de `05b9354` cambian código tras esa aprobación y exigieron otra revisión formal. En la primera corrida sobre `50890d2` (nonce 94f06b47) el reviewer dio CHANGES_REQUESTED porque su paquete no traía corridas de validación: generé el paquete antes de correrlas, un error de orden mío. La segunda (nonce 7405f786, con las seis validaciones en PASS) dio APPROVED, pero AI-NATIVE no permite que un run nuevo borre uno adverso de la misma revisión, así que esa revisión quedó en CHANGES_REQUESTED y se repite sobre la revisión siguiente, con las validaciones corridas antes de abrirla. El estado vigente está en `reviews.jsonl` y en `sdd review status`. |
+| Aceptación del riesgo residual de E3 | Decisión humana | **Aceptado por José Luis el 24/12/2026 únicamente para `gi-dev`** (servicio de desarrollo, tenants ficticios); no aplica a producción, donde los puntos 2, 3 y 5 se vuelven a decidir en DESIGN-04 a 06. Los cinco puntos: los cinco puntos de «Riesgo residual tras 010–012» (contraseña de la API, costo de llamadas a Auth, redirecciones de pgsql-http, falla cerrada sin Auth, cookie sin `Secure`) para la etapa de desarrollo y `gi-dev`. |
+| Alojamiento de la API de branding y riesgos de producción | DESIGN-04 a 06 | Pendiente: la API sigue siendo un servicio de desarrollo. Antes de producción, cerrar o decidir de nuevo los puntos 2, 3 y 5 del riesgo residual (límite de tasa, redirecciones de `pgsql-http`, cookie `Secure`) y la custodia de la contraseña (punto 1). |
+| Control `product` de AI-NATIVE en GI-COMMON-REFERENCE | Externo | FAIL. Depende de ai-native#200, que espera a #190 (decisiones 9 y 10). |
 
 ## Cierre activo de DESIGN-03
 

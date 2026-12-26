@@ -45,6 +45,15 @@ test('[G07] development API: every response says so; an unexpected error is a 50
   assert.equal((await big.json()).message, 'body too large');
 });
 
+test('[G07] development API: a cookie with a malformed percent-escape is no session (401), never a 500', async () => {
+  const bad = { cookie: 'gi_sb_at=%E0%A4%A; gi_sb_tenant=%' };
+  const r = await fetch(`${base}/api/branding/session`, { headers: bad });
+  assert.equal(r.status, 401);
+  assert.equal((await r.json()).error, 'no session');
+  const out = await fetch(`${base}/api/branding/logout`, { method: 'POST', headers: bad });
+  assert.equal(out.status, 200);
+});
+
 test('[G07] development API: a failed start is a 500 with a reference, never its message, and is retried', async () => {
   // A second instance of the module whose configuration is refused at start (remote database without a pinned CA).
   const saved = process.env.GI_SUPABASE_DB_URL;

@@ -3,7 +3,7 @@
   "status": "PASS",
   "edition": "2025.10",
   "subject": {
-    "commit": "1e2babb19a847cd4b72b5b9b1abec9d1013c4865",
+    "commit": "4b5e04217d0ca68b7b4f8b027163b1945adf0324",
     "workingTreeDirty": true,
     "sources": {
       "packages/dtcg/src/color.ts": "b82feb9d260b6487830dd344b32d270f3ce08c44716e6f9cf9b584285b2b3854",
@@ -27,7 +27,7 @@
     "node": "v26.12.1",
     "platform": "win32"
   },
-  "generatedAt": "2026-12-11T17:28:35.463Z",
+  "generatedAt": "2026-12-24T01:30:55.603Z",
   "summary": {
     "statements": 173,
     "PASS": 153,

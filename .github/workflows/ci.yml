@@ -3,7 +3,7 @@
 name: ci
 on:
   push:
-    branches: [main, develop, 'milestone/**', 'feature/**', 'maintenance/**']
+    branches: [main, develop, 'milestone/**', 'feature/**', 'maintenance/**', 'release/**']
   pull_request:
 permissions:
   contents: read

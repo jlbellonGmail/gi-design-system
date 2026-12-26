@@ -87,6 +87,9 @@ export function createBrandingService({ repository, catalog, blobs, newId = () =
   const assetBytes = async (tx: TenantTx, tenantId: string, assetId: string): Promise<{ content: Uint8Array; mediaType: AssetMediaType } | undefined> => {
     const a = await tx.getAsset(assetId);
     if (!a) return undefined;
+    // A stored object path belongs to its own row: <tenant>/<asset>.<ext>. A row written behind the service (direct SQL)
+    // that points at another tenant's or asset's object is refused before any read (Storage policies are a second line).
+    if (a.storagePath !== undefined && a.storagePath !== `${tenantId}/${a.assetId}.${a.mediaType === 'image/png' ? 'png' : 'svg'}`) throw new BrandingError('INVALID_ASSET', `asset ${assetId} points at an object that is not its own`);
     const content = a.content ?? (a.storagePath && blobs ? await blobs.get(tenantId, a.storagePath) : undefined);
     if (!content || sha256(content) !== a.assetId) throw new BrandingError('INVALID_ASSET', `asset ${assetId} is unavailable or does not match its hash`);
     // The upload check again: a row written behind the service (direct SQL) must not bring active content.

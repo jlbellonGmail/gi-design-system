@@ -1,0 +1,661 @@
+{
+  "status": "PASS",
+  "scope": "G05–G07 judged on GitHub Actions (Linux) by human decision of 12/12/2026 (spec 002). Local results are recorded separately and are not replaced.",
+  "commit": "579e7bf71cce0d77fe867b6b78b66ddb42b0a00e",
+  "run": {
+    "id": 49315084765,
+    "url": "https://github.com/jlbellonGmail/gi-design-system/actions/runs/49315084765",
+    "event": "push",
+    "attempt": 1,
+    "createdAt": "2026-12-14T14:56:09Z",
+    "workflow": ".github/workflows/ci.yml"
+  },
+  "jobs": [
+    {
+      "name": "branding sobre PostgreSQL 16 real (concurrencia y RLS)",
+      "conclusion": "success"
+    },
+    {
+      "name": "adaptadores Kotlin (JVM + classpath Android) y Swift (Linux)",
+      "conclusion": "success"
+    },
+    {
+      "name": "branding sobre Supabase local (Auth, RLS por membresía, Storage y variante GI core)",
+      "conclusion": "success"
+    },
+    {
+      "name": "tokens, resolver, branding y gates estáticos",
+      "conclusion": "success"
+    },
+    {
+      "name": "Theme Engine y piloto (Chromium, Firefox, WebKit)",
+      "conclusion": "success"
+    }
+  ],
+  "nodeTotals": {
+    "branding sobre PostgreSQL 16 real (concurrencia y RLS)": {
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "branding sobre Supabase local (Auth, RLS por membresía, Storage y variante GI core)": {
+      "tests": 13,
+      "pass": 13,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "tokens, resolver, branding y gates estáticos": {
+      "tests": 385,
+      "pass": 385,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    }
+  },
+  "playwright": {
+    "stats": {
+      "expected": 119,
+      "skipped": 7,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "workers": 2,
+    "version": "1.65.2"
+  },
+  "skipped": [
+    {
+      "project": "firefox",
+      "test": "pilot consumer › [G06] forced colors: system colors are used and focus stays visible",
+      "reason": "forced-colors emulation is only available in Chromium",
+      "passedInAnotherBrowser": true
+    },
+    {
+      "project": "webkit",
+      "test": "pilot consumer › [G06] forced colors: system colors are used and focus stays visible",
+      "reason": "forced-colors emulation is only available in Chromium",
+      "passedInAnotherBrowser": true
+    },
+    {
+      "project": "chromium",
+      "test": "pilot consumer › [REF] reference catalog: names come from GI-COMMON-REFERENCE in the chosen language, never invented",
+      "reason": "GI-COMMON-REFERENCE no está corriendo (npm run reference:up)",
+      "passedInAnotherBrowser": false
+    },
+    {
+      "project": "firefox",
+      "test": "pilot consumer › [REF] reference catalog: names come from GI-COMMON-REFERENCE in the chosen language, never invented",
+      "reason": "real catalog checked once on the reference browser; [G07] covers the consumer in every engine",
+      "passedInAnotherBrowser": false
+    },
+    {
+      "project": "webkit",
+      "test": "pilot consumer › [REF] reference catalog: names come from GI-COMMON-REFERENCE in the chosen language, never invented",
+      "reason": "real catalog checked once on the reference browser; [G07] covers the consumer in every engine",
+      "passedInAnotherBrowser": false
+    },
+    {
+      "project": "firefox",
+      "test": "[G10] budgets: engine ≤ 8 KiB gzip, token CSS per context ≤ 20 KiB gzip, preloaded switch p95 ≤ 50 ms on 1,000 nodes",
+      "reason": "measured once on the reference browser; other engines run the functional suite",
+      "passedInAnotherBrowser": true
+    },
+    {
+      "project": "webkit",
+      "test": "[G10] budgets: engine ≤ 8 KiB gzip, token CSS per context ≤ 20 KiB gzip, preloaded switch p95 ≤ 50 ms on 1,000 nodes",
+      "reason": "measured once on the reference browser; other engines run the functional suite",
+      "passedInAnotherBrowser": true
+    }
+  ],
+  "gates": {
+    "G05": {
+      "status": "PASS",
+      "tests": 55,
+      "pass": 55,
+      "fail": 0,
+      "skip": 0,
+      "node": 7,
+      "browser": 48,
+      "scenarios": [
+        {
+          "scenario": "/four color contexts/",
+          "tests": 3,
+          "results": {
+            "chromium": [
+              "PASS"
+            ],
+            "firefox": [
+              "PASS"
+            ],
+            "webkit": [
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/integrity failure/",
+          "tests": 3,
+          "results": {
+            "chromium": [
+              "PASS"
+            ],
+            "firefox": [
+              "PASS"
+            ],
+            "webkit": [
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/cancelled load/",
+          "tests": 6,
+          "results": {
+            "chromium": [
+              "PASS",
+              "PASS"
+            ],
+            "firefox": [
+              "PASS",
+              "PASS"
+            ],
+            "webkit": [
+              "PASS",
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/rapid tenant switching/",
+          "tests": 3,
+          "results": {
+            "chromium": [
+              "PASS"
+            ],
+            "firefox": [
+              "PASS"
+            ],
+            "webkit": [
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/during a tenant switch/",
+          "tests": 3,
+          "results": {
+            "chromium": [
+              "PASS"
+            ],
+            "firefox": [
+              "PASS"
+            ],
+            "webkit": [
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/dispose releases/",
+          "tests": 3,
+          "results": {
+            "chromium": [
+              "PASS"
+            ],
+            "firefox": [
+              "PASS"
+            ],
+            "webkit": [
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/preference precedence/",
+          "tests": 1,
+          "results": {
+            "node": [
+              "PASS"
+            ]
+          }
+        }
+      ]
+    },
+    "G06": {
+      "status": "PASS",
+      "tests": 41,
+      "pass": 39,
+      "fail": 0,
+      "skip": 2,
+      "node": 2,
+      "browser": 39,
+      "scenarios": [
+        {
+          "scenario": "/axe WCAG 2\\.2 AA/",
+          "tests": 9,
+          "results": {
+            "chromium": [
+              "PASS",
+              "PASS",
+              "PASS"
+            ],
+            "firefox": [
+              "PASS",
+              "PASS",
+              "PASS"
+            ],
+            "webkit": [
+              "PASS",
+              "PASS",
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/keyboard/",
+          "tests": 3,
+          "results": {
+            "chromium": [
+              "PASS"
+            ],
+            "firefox": [
+              "PASS"
+            ],
+            "webkit": [
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/zoom\\/reflow/",
+          "tests": 3,
+          "results": {
+            "chromium": [
+              "PASS"
+            ],
+            "firefox": [
+              "PASS"
+            ],
+            "webkit": [
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/RTL/",
+          "tests": 3,
+          "results": {
+            "chromium": [
+              "PASS"
+            ],
+            "firefox": [
+              "PASS"
+            ],
+            "webkit": [
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/motion/",
+          "tests": 6,
+          "results": {
+            "chromium": [
+              "PASS",
+              "PASS"
+            ],
+            "firefox": [
+              "PASS",
+              "PASS"
+            ],
+            "webkit": [
+              "PASS",
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/forced colors/",
+          "tests": 3,
+          "results": {
+            "chromium": [
+              "PASS"
+            ],
+            "firefox": [
+              "SKIP"
+            ],
+            "webkit": [
+              "SKIP"
+            ]
+          }
+        },
+        {
+          "scenario": "/dangerous action/",
+          "tests": 3,
+          "results": {
+            "chromium": [
+              "PASS"
+            ],
+            "firefox": [
+              "PASS"
+            ],
+            "webkit": [
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/language:/",
+          "tests": 3,
+          "results": {
+            "chromium": [
+              "PASS"
+            ],
+            "firefox": [
+              "PASS"
+            ],
+            "webkit": [
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/motion is perceptible/",
+          "tests": 3,
+          "results": {
+            "chromium": [
+              "PASS"
+            ],
+            "firefox": [
+              "PASS"
+            ],
+            "webkit": [
+              "PASS"
+            ]
+          }
+        }
+      ]
+    },
+    "G07": {
+      "status": "PASS",
+      "tests": 46,
+      "pass": 46,
+      "fail": 0,
+      "skip": 0,
+      "node": 16,
+      "browser": 30,
+      "scenarios": [
+        {
+          "scenario": "/tenant A cannot read/",
+          "tests": 2,
+          "results": {
+            "node": [
+              "PASS",
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/row level security/",
+          "tests": 1,
+          "results": {
+            "node": [
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/SSR/",
+          "tests": 7,
+          "results": {
+            "node": [
+              "PASS"
+            ],
+            "chromium": [
+              "PASS",
+              "PASS"
+            ],
+            "firefox": [
+              "PASS",
+              "PASS"
+            ],
+            "webkit": [
+              "PASS",
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/portals of two tenants/",
+          "tests": 3,
+          "results": {
+            "chromium": [
+              "PASS"
+            ],
+            "firefox": [
+              "PASS"
+            ],
+            "webkit": [
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/tenant B cannot read/",
+          "tests": 3,
+          "results": {
+            "chromium": [
+              "PASS"
+            ],
+            "firefox": [
+              "PASS"
+            ],
+            "webkit": [
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/two brands at once/",
+          "tests": 6,
+          "results": {
+            "chromium": [
+              "PASS",
+              "PASS"
+            ],
+            "firefox": [
+              "PASS",
+              "PASS"
+            ],
+            "webkit": [
+              "PASS",
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/tenant logos/",
+          "tests": 5,
+          "results": {
+            "node": [
+              "PASS",
+              "PASS"
+            ],
+            "chromium": [
+              "PASS"
+            ],
+            "firefox": [
+              "PASS"
+            ],
+            "webkit": [
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/loadAsset re-hashes/",
+          "tests": 1,
+          "results": {
+            "node": [
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/reference catalog proxy/",
+          "tests": 3,
+          "results": {
+            "chromium": [
+              "PASS"
+            ],
+            "firefox": [
+              "PASS"
+            ],
+            "webkit": [
+              "PASS"
+            ]
+          }
+        },
+        {
+          "scenario": "/reference catalog consumer/",
+          "tests": 3,
+          "results": {
+            "chromium": [
+              "PASS"
+            ],
+            "firefox": [
+              "PASS"
+            ],
+            "webkit": [
+              "PASS"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "check": "run completed and successful",
+      "ok": true,
+      "detail": "completed/success"
+    },
+    {
+      "check": "push event (a pull_request run tests a merge commit, not the commit)",
+      "ok": true,
+      "detail": "push"
+    },
+    {
+      "check": "run head is the evaluated commit",
+      "ok": true,
+      "detail": "579e7bf71cce0d77fe867b6b78b66ddb42b0a00e"
+    },
+    {
+      "check": "workflow is .github/workflows/ci.yml",
+      "ok": true,
+      "detail": ".github/workflows/ci.yml"
+    },
+    {
+      "check": "workflow runs the required commands",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "every job of the workflow ran and succeeded",
+      "ok": true,
+      "detail": "5/5"
+    },
+    {
+      "check": "Playwright: retries 0 and the three browsers configured",
+      "ok": true
+    },
+    {
+      "check": "every job checked out the commit",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "node test runs: no failure, cancellation or skip",
+      "ok": true,
+      "detail": {
+        "branding sobre PostgreSQL 16 real (concurrencia y RLS)": {
+          "tests": 1,
+          "pass": 1,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "branding sobre Supabase local (Auth, RLS por membresía, Storage y variante GI core)": {
+          "tests": 13,
+          "pass": 13,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "tokens, resolver, branding y gates estáticos": {
+          "tests": 385,
+          "pass": 385,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      }
+    },
+    {
+      "check": "node job found",
+      "ok": true
+    },
+    {
+      "check": "node test results read from the log",
+      "ok": true,
+      "detail": 387
+    },
+    {
+      "check": "Playwright report present in the run artifacts",
+      "ok": true
+    },
+    {
+      "check": "report names the commit and the run",
+      "ok": true,
+      "detail": {
+        "commitHref": "https://github.com/jlbellonGmail/gi-design-system/commit/579e7bf71cce0d77fe867b6b78b66ddb42b0a00e",
+        "commitHash": "579e7bf71cce0d77fe867b6b78b66ddb42b0a00e",
+        "buildHref": "https://github.com/jlbellonGmail/gi-design-system/actions/runs/49315084765"
+      }
+    },
+    {
+      "check": "report: retries 0 in every project",
+      "ok": true,
+      "detail": [
+        "chromium:0",
+        "firefox:0",
+        "webkit:0"
+      ]
+    },
+    {
+      "check": "report: three browsers, no unexpected or flaky result",
+      "ok": true,
+      "detail": {
+        "startTime": "2026-12-14T14:57:38.958Z",
+        "duration": 227632.94100000002,
+        "expected": 119,
+        "skipped": 7,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "check": "every skip records its reason",
+      "ok": true,
+      "detail": []
+    }
+  ]
+}
