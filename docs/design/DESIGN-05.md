@@ -39,6 +39,7 @@ Un módulo está disponible si está habilitado en todo GI y en la organización
 - Un solo proceso: no sirve para varias instancias. Pasar estado y auditoría a la base de datos.
 - La auditoría crece sin rotación y solo el proceso la protege: quien escriba el archivo puede alterarla. La API muestra las últimas 200 entradas.
 - La lista de superadmins es configuración del operador, sin alta ni baja desde el Shell ni registro de sus cambios.
+- El superadmin se reconoce por el correo que entrega el proveedor. Con identidad `branding` no se probó, ni se comprobó que Supabase Auth exija verificar el correo: confirmarlo antes de poner direcciones reales en `GI_SHELL_SUPERADMINS`.
 - Siguen los riesgos de DESIGN-04 §4.
 - `@gi/shell/rules` se consume compilado: tras cambiarlo, `npm run build:shell`.
 

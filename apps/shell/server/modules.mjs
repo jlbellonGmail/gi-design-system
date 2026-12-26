@@ -14,14 +14,14 @@ const own = (o, key) => (o && Object.hasOwn(o, key) ? o[key] : undefined);
 export function createModuleService({ manifests = loadManifests(), store = createMemoryStore(), platform = 'web' } = {}) {
   const catalog = createCatalog(manifests);
   const byId = new Map(catalog.modules.map((m) => [m.id, m]));
-  const resolve = (audience, switches = store.read().switches) => resolveModules(catalog, switches, { platform, ...audience });
+  const resolve = (audience, switches = store.current().switches) => resolveModules(catalog, switches, { platform, ...audience });
   return {
     catalog,
     /** module id → allowed actions, for one tenant and role. */
     granted: (tenantId, role) => new Map([...resolve({ tenantId, role })].filter(([, a]) => a.available).map(([id, a]) => [id, a.actions])),
     has: (moduleId) => byId.has(moduleId),
     view(tenantId) {
-      const { revision, switches } = store.read();
+      const { revision, switches } = store.current();
       const inTenant = tenantId ? resolve({ tenantId }, switches) : undefined;
       return {
         revision,
@@ -38,8 +38,8 @@ export function createModuleService({ manifests = loadManifests(), store = creat
     set({ revision, moduleId, tenantId, enabled, actor }) {
       store.set({ revision, moduleId, tenantId, enabled, actor, fallback: byId.get(moduleId).defaultEnabled ?? false });
     },
-    audit: () => store.read().audit.slice(-AUDIT_LIMIT).reverse(),
+    audit: () => store.audit(AUDIT_LIMIT),
     /** Tenants something was switched for, so they can be picked again. */
-    switchedTenants: () => Object.keys(store.read().switches.tenants),
+    switchedTenants: () => Object.keys(store.current().switches.tenants),
   };
 }

@@ -174,9 +174,10 @@ export function createShellServer({
         return send(res, 200, contextBody({ ...auth, tenant }));
       }
       if (path === '/api/shell/admin/modules') {
+        // The body first: the session is checked when the change is applied, not before a slow body arrives.
+        const { revision, moduleId, tenantId, enabled } = await readJson(req);
         const auth = await superadmin(req, res);
         if (!auth) return;
-        const { revision, moduleId, tenantId, enabled } = await readJson(req);
         if (!Number.isInteger(revision) || typeof enabled !== 'boolean' || typeof moduleId !== 'string' || !(tenantId === null || (typeof tenantId === 'string' && TENANT.test(tenantId)))) return send(res, 400, { error: 'revision, moduleId, tenantId and enabled required' });
         if (!modules.has(moduleId)) return send(res, 404, { error: 'unknown module' });
         try { modules.set({ revision, moduleId, tenantId, enabled, actor: auth.who.email }); }

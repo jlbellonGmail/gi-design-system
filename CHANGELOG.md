@@ -4,6 +4,7 @@
 
 - **GI Shell web (DESIGN-04):** `@gi/shell` (contratos de módulos, rutas y extensiones), portal `apps/shell` con sesión en servidor, selector de tenant, marca, idioma y accesibilidad, y el módulo de Países. Detalle en [DESIGN-04](docs/design/DESIGN-04.md).
 - La preparación de fuentes de los bundles web pasa a `scripts/web/fonts.mjs`; G11 y el CI incluyen el Shell.
+- **Módulos enchufables (DESIGN-05):** contrato 1.1 de `@gi/shell` (compatible con 1.0) y export `@gi/shell/rules`, catálogo con manifiestos, habilitación global y por tenant con auditoría y estado en archivo, superadmin GI por `GI_SHELL_SUPERADMINS` y pantalla `/admin/modules`. Corrige los seis hallazgos bajos de DESIGN-04. Detalle en [DESIGN-05](docs/design/DESIGN-05.md).
 
 ## v0.1.0 — 24/12/2026 (solo desarrollo)
 

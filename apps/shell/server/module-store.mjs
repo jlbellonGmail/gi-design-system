@@ -17,7 +17,10 @@ const own = (o, key) => (Object.hasOwn(o, key) ? o[key] : undefined);
 function store(initial, persist, now) {
   let state = initial;
   return {
-    read: () => structuredClone(state),
+    /** What authorizing needs: not the audit, which only grows. */
+    current: () => structuredClone({ revision: state.revision, switches: state.switches }),
+    /** The latest `limit` changes, newest first. */
+    audit: (limit) => structuredClone(state.audit.slice(-limit).reverse()),
     /**
      * Switches one module globally (tenantId null) or for one tenant. `fallback` is what the module follows while
      * nobody switched it. A change to the value already in force records nothing.

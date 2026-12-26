@@ -8,5 +8,5 @@
   - Done when: las pruebas de `apps/shell/test/` pasan, incluidas las de aislamiento y concurrencia.
 - [x] **T4. Pantalla de administración y composición desde el catálogo.** RF-6, RF-7, RF-11, RNF-1
   - Done when: las pruebas de navegador dirigidas activan y desactivan un módulo en dos tenants.
-- [ ] **T5. Documentación y CI.** RNF-3
+- [x] **T5. Documentación y CI.** RNF-3
   - Done when: DESIGN-05.md y ROADMAP están al día y el CI de la rama queda en verde.
