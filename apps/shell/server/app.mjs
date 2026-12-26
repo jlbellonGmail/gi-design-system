@@ -46,7 +46,8 @@ export function createShellServer({
   });
   const cookieName = secureCookies ? '__Host-gi_shell' : 'gi_shell';
   const cookie = (value, maxAge) => `${cookieName}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secureCookies ? '; Secure' : ''}`;
-  // Who may switch modules is the operator's list, by the address the identity provider verified. Empty: nobody.
+  // Who may switch modules is the operator's list, matched against the address the identity provider reports for the
+  // session. The Shell does not check that the address was verified: the provider has to require it. Empty: nobody.
   const operators = new Set(superadmins.map((e) => e.trim().toLowerCase()).filter(Boolean));
   const isSuperadmin = (email) => typeof email === 'string' && operators.has(email.toLowerCase());
   const sessionId = (req) => new RegExp(`(?:^|;\\s*)${cookieName}=([A-Za-z0-9_-]{43})(?:;|$)`).exec(req.headers.cookie ?? '')?.[1];

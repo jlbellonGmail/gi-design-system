@@ -13,7 +13,7 @@ Cada entrada de `apps/shell/catalog.json`:
 | Campo | Contenido |
 | --- | --- |
 | `id`, `version`, `contract` | Identificador, versión `x.y.z` y contrato del Shell. |
-| `title`, `description`, `icon`, `shortcuts` | Textos `es`/`en`, ícono y accesos directos. La ruta es `/m/<id>`. |
+| `title`, `description`, `icon`, `shortcuts` | Textos `es`/`en`, ícono y accesos directos. La ruta no se declara: es `/m/<id>`, y cada acceso directo apunta dentro de ella. |
 | `platforms` | `web`, `android`, `ios`. Solo la web se ejecuta hoy. |
 | `dependencies` | `{ id, minVersion }`: misma versión mayor y no anterior. |
 | `actions` | `{ id, roles }`; `"*"` es cualquier rol del tenant. |
@@ -25,7 +25,7 @@ Un módulo está disponible si está habilitado en todo GI y en la organización
 
 ## 3. Administración y autorización
 
-- **Superadmin GI:** correos de `GI_SHELL_SUPERADMINS`, comparados en el servidor con el que verificó el proveedor de identidad. Sin la variable no hay superadmin (con datos de ejemplo, `superadmin@gi.example`). Necesita pertenecer a alguna organización para iniciar sesión.
+- **Superadmin GI:** correos de `GI_SHELL_SUPERADMINS`, comparados en el servidor con el que el proveedor de identidad informa para la sesión. El Shell no comprueba que esté verificado (ver §5). Sin la variable no hay superadmin (con datos de ejemplo, `superadmin@gi.example`). Necesita pertenecer a alguna organización para iniciar sesión.
 - **API:** `GET|POST /api/shell/admin/modules` y `GET /api/shell/admin/audit`. Sin sesión, 401; sin ser superadmin, 403 sin datos; revisión desactualizada, 409.
 - **Pantalla:** `/admin/modules`, parte del Shell. Lista las organizaciones conocidas; cualquier otra se puede escribir.
 - **Módulos:** cada petición relee membresía, disponibilidad y acción de la ruta.
@@ -39,7 +39,7 @@ Un módulo está disponible si está habilitado en todo GI y en la organización
 - Un solo proceso: no sirve para varias instancias. Pasar estado y auditoría a la base de datos.
 - La auditoría crece sin rotación y solo el proceso la protege: quien escriba el archivo puede alterarla. La API muestra las últimas 200 entradas.
 - La lista de superadmins es configuración del operador, sin alta ni baja desde el Shell ni registro de sus cambios.
-- El superadmin se reconoce por el correo que entrega el proveedor. Con identidad `branding` no se probó, ni se comprobó que Supabase Auth exija verificar el correo: confirmarlo antes de poner direcciones reales en `GI_SHELL_SUPERADMINS`.
+- El superadmin se reconoce por el correo que entrega el proveedor. **Pendiente:** no se probó con identidad `branding`. El intento del 26/12/2026 sobre el stack Supabase local no llegó a iniciar sesión: el puerto publicado de Postgres cortaba las conexiones y Auth respondió 500 (`unexpected EOF` contra la base). Con el stack sano: `GI_SHELL_SUPERADMINS=<usuario de supabase/.temp/gi-core/test-users.json> npm run demo:shell -- --identity branding`, y comprobar que solo ese usuario administra. Tampoco se comprobó que el proveedor exija verificar el correo (el stack local tiene `enable_confirmations = false` y el alta deshabilitada): confirmarlo en el proveedor de destino antes de poner direcciones reales.
 - Siguen los riesgos de DESIGN-04 §4.
 - `@gi/shell/rules` se consume compilado: tras cambiarlo, `npm run build:shell`.
 

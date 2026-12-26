@@ -99,12 +99,15 @@ function chrome() {
   for (const e of document.querySelectorAll<HTMLElement>('[data-i18n-aria]')) e.setAttribute('aria-label', tr(e.dataset.i18nAria as Key));
   const route = matchRoute(location.pathname);
   const link = (href: string, label: string, iconName: string, current: boolean) => el('a', { href, 'data-link': true, 'aria-current': current ? 'page' : false }, icon(iconName), label);
+  // The links are rebuilt: the one that has the focus keeps it.
+  const focused = $('nav').contains(document.activeElement) ? document.activeElement!.getAttribute('href') : null;
   $('nav').replaceChildren(...(session ? [
     link('/', tr('nav.home'), 'house', route.name === 'home'),
     ...navigation(registry.available(session.modules), prefs.locale).map((n) => link(n.href, n.label, n.icon, route.name === 'module' && route.moduleId === n.id)),
     ...(session.superadmin ? [link(ADMIN_PATH, tr('nav.admin'), 'box', location.pathname === ADMIN_PATH)] : []),
   ] : []));
   $('nav').hidden = !session;
+  if (focused) $('nav').querySelector<HTMLAnchorElement>(`a[href="${focused}"]`)?.focus();
   const tenant = $<HTMLSelectElement>('tenant');
   // Rebuilt only for another context: a repaint must not discard a choice that has not been confirmed yet.
   if (tenant.dataset.context !== (session?.contextId ?? '')) {
@@ -225,7 +228,12 @@ async function showAdmin(focus: boolean) {
     mine.module = mountAdmin({
       host, locale: prefs.locale, tenantId: administering?.email === email ? administering.tenantId : session!.tenant.tenantId,
       signal: mine.abort.signal, expire, resync, picked: (tenantId) => { administering = { email, tenantId }; },
-      changed: async () => { channel?.postMessage('changed'); await refreshAccess(); },
+      // Also answered after the view was left: the other tabs and, if it is open again, the new view are told.
+      changed: async () => {
+        channel?.postMessage('changed');
+        await refreshAccess();
+        if (mine !== view && location.pathname === ADMIN_PATH) (view.module as AdminInstance | undefined)?.refresh();
+      },
     });
     if (focus) host.querySelector<HTMLElement>('h1')?.focus();
   } catch (e) {
@@ -241,9 +249,23 @@ async function refreshAccess() {
   const at = scope;
   const { context } = await readContext();
   if (at !== scope || !session || !context || context.contextId !== session.contextId) return;
+  const before = session.modules;
   session = context;
-  // Left the administration while this was asked: that view was painted with the modules of before.
-  if (location.pathname === ADMIN_PATH) chrome(); else await renderRoute();
+  // Left the administration while this was asked: a view that shows what changed was painted with the modules of
+  // before. Any other one stays as it is, with its focus and what was typed in it.
+  const route = matchRoute(location.pathname);
+  const stale = route.name === 'home' ? before.join() !== context.modules.join()
+    : route.name === 'module' && before.includes(route.moduleId) !== context.modules.includes(route.moduleId);
+  if (stale) await keepingFocus((focus) => renderRoute({ focus })); else await keepingFocus(async () => chrome());
+}
+
+/** Repaints without leaving the focus nowhere: what it was on may be gone, and then the page heading takes it. */
+async function keepingFocus(repaint: (focus: boolean) => Promise<unknown>) {
+  const at = document.activeElement;
+  const inView = $('view').contains(at);
+  const held = inView || $('nav').contains(at);
+  await repaint(inView);
+  if (held && document.activeElement === document.body) $('view').querySelector<HTMLElement>('h1')?.focus();
 }
 
 async function mountModule(module: ShellModule, subpath: string, focus: boolean) {
@@ -337,10 +359,13 @@ async function resync({ focus = false } = {}) {
       return;
     }
     notice = undefined;
+    // Only what the same context may see has changed: the focus is not dropped by repainting it.
+    const same = session?.contextId === context.contextId;
     // Signing in returns to the route that asked for it, only if it is a path of this origin.
     const target = safeReturnPath(location.pathname + location.search);
     history.replaceState(null, '', target);
-    await applyContext(context, { focus });
+    if (same) await keepingFocus((held) => applyContext(context, { focus: focus || held }));
+    else await applyContext(context, { focus });
     return;
   }
   if (status === 401) {

@@ -1,7 +1,7 @@
 // Module manifests and availability (DESIGN-05).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createCatalog, isCompatible, resolveModules, satisfies, type ModuleManifest, type ModuleSwitches } from '../src/index.ts';
+import { createCatalog, isCompatible, matchRoute, moduleHref, resolveModules, satisfies, type ModuleManifest, type ModuleSwitches } from '../src/index.ts';
 
 const text = { es: 'a', en: 'a' };
 const manifest = (id: string, over: Partial<ModuleManifest> = {}): ModuleManifest => ({
@@ -56,4 +56,13 @@ test('[RF-3][RF-6][RF-7] a dependency switched off takes its dependents along an
 test('[RNF-4] a module written for contract 1.0 is still accepted', () => {
   assert.equal(isCompatible('1.0'), true);
   assert.equal(createCatalog([manifest('a', { contract: '1.0' })]).modules.length, 1);
+});
+
+test('[RF-1] a manifest declares no route: it is /m/<id>, and its shortcuts stay inside', () => {
+  const [m] = createCatalog([manifest('a', { shortcuts: [{ path: '', title: text }, { path: '?status=all', title: text }, { path: 'x/y', title: text }] })]).modules;
+  for (const s of m!.shortcuts!) {
+    const url = new URL(moduleHref(m!.id, s.path), 'http://shell.example');
+    const route = matchRoute(url.pathname);
+    assert.deepEqual([route.name, route.name === 'module' && route.moduleId], ['module', 'a']);
+  }
 });

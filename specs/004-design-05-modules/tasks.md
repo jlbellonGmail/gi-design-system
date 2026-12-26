@@ -10,3 +10,5 @@
   - Done when: las pruebas de navegador dirigidas activan y desactivan un módulo en dos tenants.
 - [x] **T5. Documentación y CI.** RNF-3
   - Done when: DESIGN-05.md y ROADMAP están al día y el CI de la rama queda en verde.
+- [x] **T6. Hallazgos bajos de la revisión final, pedidos antes del merge (26/12/2026).** RF-1, RF-4, RF-6, RF-11, RNF-1
+  - Done when: cada corrección tiene una prueba dirigida (el comentario sobre el correo es solo texto), hay revisión independiente del cambio final y el CI queda en verde.

@@ -61,7 +61,10 @@ export interface ShellModule {
 export const MODULE_PLATFORMS = ['web', 'android', 'ios'] as const;
 export type ModulePlatform = (typeof MODULE_PLATFORMS)[number];
 
-/** What a module declares to the catalog (DESIGN-05): data only; its code is built into each platform. */
+/**
+ * What a module declares to the catalog (DESIGN-05): data only; its code is built into each platform. It declares no
+ * route: the Shell serves it at `/m/<id>`, and the path of a shortcut is relative to that.
+ */
 export interface ModuleManifest extends Omit<ShellModule, 'load'> {
   platforms: readonly ModulePlatform[];
   dependencies: readonly { id: string; minVersion: string }[];

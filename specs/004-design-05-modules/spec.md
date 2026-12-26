@@ -14,7 +14,7 @@ Usuarios: superadmin GI (habilita módulos); personas de un tenant (ven y usan l
 
 Catálogo y manifiesto
 
-- RF-1. THE SYSTEM SHALL describir cada módulo con un manifiesto versionado: identificador, versión, versión de contrato del Shell, textos en `es` y `en`, plataformas (`web`, `android`, `ios`), dependencias con versión mínima, acciones con los roles que las permiten, rutas y accesos directos.
+- RF-1. THE SYSTEM SHALL describir cada módulo con un manifiesto versionado: identificador, versión, versión de contrato del Shell, textos en `es` y `en`, plataformas (`web`, `android`, `ios`), dependencias con versión mínima, acciones con los roles que las permiten y accesos directos. La ruta de un módulo no se declara: es `/m/<id>`, derivada del identificador (contrato de DESIGN-04), y cada acceso directo apunta dentro de ella.
 - RF-2. IF un manifiesto es inválido, repite un identificador, usa otro contrato mayor o participa en un ciclo de dependencias, THEN THE SYSTEM SHALL excluirlo, informar el motivo y seguir operando.
 - RF-3. THE SYSTEM SHALL considerar disponible un módulo para un tenant, rol y plataforma solo si está habilitado globalmente y en ese tenant, declara la plataforma, el rol tiene al menos una acción y todas sus dependencias están disponibles en una versión compatible.
 

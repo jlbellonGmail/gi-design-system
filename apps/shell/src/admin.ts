@@ -51,21 +51,25 @@ export function mountAdmin(ctx: AdminContext): AdminInstance {
   let audit: Change[] = [];
   let message: Key | undefined;
   let failed = false;
-  /** One request at a time; a newer load makes an older answer irrelevant. */
+  /** One change at a time, and it says so; a newer load makes an older answer irrelevant. */
   let busy = false;
   let turn = 0;
   const tr = (k: Key, v?: Record<string, string | number>) => translate(locale, k, v);
   const onOff = (on: boolean) => tr(on ? 'admin.on' : 'admin.off');
 
-  /** Undefined when the answer must not be shown: superseded, or the session ended or lost the right to it. */
-  async function request<T>(path: string, init?: RequestInit): Promise<{ status: number; body?: T } | undefined> {
+  /**
+   * Undefined when the answer must not be shown: superseded, or the session ended or lost the right to it. A null
+   * signal is a change on its way: leaving the view does not cancel it, and what it did is still announced.
+   */
+  async function request<T>(path: string, init?: RequestInit, signal: AbortSignal | null = ctx.signal): Promise<{ status: number; body?: T } | undefined> {
     let r: Response;
-    try { r = await fetch(path, { ...init, signal: ctx.signal }); }
-    catch { return ctx.signal.aborted ? undefined : { status: 0 }; }
-    if (r.status === 401) { await ctx.expire(); return undefined; }
+    try { r = await fetch(path, { ...init, signal }); }
+    catch { return signal?.aborted ? undefined : { status: 0 }; }
+    // A view that was left does not end the session on an old answer: the Shell checks it on its own.
+    if (r.status === 401) { if (!ctx.signal.aborted) await ctx.expire(); return undefined; }
     if (r.status === 403) { await ctx.resync(); }
     const body = r.ok ? ((await r.json().catch(() => undefined)) as T | undefined) : undefined;
-    return ctx.signal.aborted ? undefined : { status: body === undefined && r.ok ? 0 : r.status, body };
+    return signal?.aborted ? undefined : { status: body === undefined && r.ok ? 0 : r.status, body };
   }
 
   async function load(focus?: string) {
@@ -79,19 +83,37 @@ export function mountAdmin(ctx: AdminContext): AdminInstance {
     render(focus);
   }
 
+  /** The switches stay focusable while a change is saved; they only say they cannot be used. */
+  function mark() {
+    for (const b of ctx.host.querySelectorAll('.admin__switch button')) {
+      if (busy) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
+    }
+  }
+  function announce(key: Key) {
+    message = key;
+    if (frame) frame.status.textContent = tr(key);
+  }
+
   async function set(moduleId: string, scope: string | null, enabled: boolean, focus: string) {
-    if (busy || !view) return;
+    if (!view) return;
+    // Not queued: it was decided on a state that the change on the way is about to replace.
+    if (busy) return announce('admin.busy');
     busy = true;
-    const r = await request<View>('/api/shell/admin/modules', {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ revision: view.revision, moduleId, tenantId: scope, enabled }),
-    });
-    if (r) {
+    mark();
+    announce('admin.saving');
+    try {
+      const r = await request<View>('/api/shell/admin/modules', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ revision: view.revision, moduleId, tenantId: scope, enabled }),
+      }, null);
+      if (!r) return;
       message = r.status === 200 ? 'admin.saved' : r.status === 409 ? 'admin.conflict' : 'admin.failed';
       if (r.status === 200) await ctx.changed();
       await load(focus);
+    } finally {
+      busy = false;
+      mark();
     }
-    busy = false;
   }
 
   const shown = () => view?.tenantId ?? tenantId;
@@ -100,7 +122,8 @@ export function mountAdmin(ctx: AdminContext): AdminInstance {
     const on = scope === 'global' ? m.global : m.tenant === true;
     const id = `admin-${m.id}-${scope}`;
     const label = tr(scope === 'global' ? 'admin.global' : 'admin.inTenant', { tenant: shown() });
-    const button = el('button', { type: 'button', class: 'gi-button gi-button--secondary', id, 'aria-describedby': `${id}-state` },
+    // The name is what the button says followed by the module it acts on, which several cards would otherwise share.
+    const button = el('button', { type: 'button', class: 'gi-button gi-button--secondary', id, 'aria-labelledby': `${id} admin-${m.id}-title`, 'aria-describedby': `${id}-state`, 'aria-disabled': busy ? 'true' : false },
       tr(on ? `admin.disable.${scope}` : `admin.enable.${scope}`));
     button.addEventListener('click', () => void set(m.id, scope === 'global' ? null : shown(), !on, id));
     return el('div', { class: 'admin__switch' }, el('p', { id: `${id}-state` }, `${label}: ${onOff(on)}`), button);
@@ -115,7 +138,7 @@ export function mountAdmin(ctx: AdminContext): AdminInstance {
       ['admin.actions', m.actions.map((a) => `${a.id} (${a.roles === '*' ? tr('admin.anyRole') : a.roles.join(', ')})`).join(', ')],
     ];
     return el('section', { class: 'shell__card', 'data-module': m.id },
-      el('h2', {}, m.title[locale]),
+      el('h2', { id: `admin-${m.id}-title` }, m.title[locale]),
       el('p', {}, m.description[locale]),
       el('dl', { class: 'admin__facts' }, ...facts.flatMap(([k, v]) => [el('dt', {}, tr(k)), el('dd', {}, v)])),
       control(m, 'global'), control(m, 'tenant'),
@@ -145,7 +168,7 @@ export function mountAdmin(ctx: AdminContext): AdminInstance {
     const form = el('form', { class: 'admin__tenant' },
       el('div', { class: 'gi-field' }, el('label', { class: 'gi-field__label', for: 'admin-tenant' }, tr('admin.tenant')), input), list,
       el('button', { type: 'submit', class: 'gi-button', id: 'admin-show' }, tr('admin.show')));
-    form.addEventListener('submit', (e) => { e.preventDefault(); tenantId = input.value.trim(); ctx.picked(tenantId); message = undefined; void load(); });
+    form.addEventListener('submit', (e) => { e.preventDefault(); tenantId = input.value.trim(); ctx.picked(tenantId); message = busy ? 'admin.saving' : undefined; void load(); });
     frame = { input, list, status: el('p', { role: 'status', id: 'admin-status' }), body: el('div', { class: 'shell__view' }) };
     ctx.host.replaceChildren(el('h1', { tabindex: '-1', id: 'admin-title' }, tr('admin.title')), el('p', { class: 'shell__lead' }, tr('admin.lead')), form, frame.status, frame.body);
   }
@@ -153,8 +176,10 @@ export function mountAdmin(ctx: AdminContext): AdminInstance {
   function render(focus?: string) {
     if (!frame) build();
     const { list, status, body } = frame!;
-    // Keep the focus where it was across a repaint, unless the caller says where it goes.
-    const active = focus ?? (body.contains(document.activeElement) ? document.activeElement!.id : '');
+    // Keep the focus where it is across a repaint. The caller's target is only for when nothing holds it (a press does
+    // not focus a button in every browser): a slow answer never takes the focus from where the person went.
+    const at = document.activeElement;
+    const active = body.contains(at) ? at!.id : at === document.body || !at ? focus : undefined;
     status.textContent = message ? tr(message) : '';
     list.replaceChildren(...(view?.tenants ?? []).map((t) => el('option', { value: t.tenantId }, t.name)));
     const content: Node[] = [];

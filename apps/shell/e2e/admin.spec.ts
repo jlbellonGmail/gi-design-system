@@ -153,7 +153,110 @@ test('[RF-6] leaving the administration while a change is being read still shows
   await page.getByRole('navigation').getByRole('link', { name: 'Inicio' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible();
   release();
-  await expect(page.getByRole('heading', { level: 1, name: 'No hay módulos disponibles' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'No hay módulos disponibles' })).toBeFocused();
+});
+
+/** Holds the next changes before they reach the server, so something else can happen while one is being saved. */
+async function holdChanges(page: Page) {
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  const sent: string[] = [];
+  await page.route('**/api/shell/admin/modules', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    sent.push(route.request().postData()!);
+    await held;
+    await route.continue();
+  });
+  return { sent, release };
+}
+
+test('[RF-11] while a change is saved the switches say they wait, and another press is answered, not ignored', async ({ page }) => {
+  await signIn(page, 'superadmin@gi.example', '/admin/modules');
+  await admin(page, 'fixture-sun');
+  const { sent, release } = await holdChanges(page);
+  const global = page.locator('#admin-countries-global');
+  const tenant = page.locator('#admin-countries-tenant');
+  await global.press('Enter');
+  await expect(page.locator('#admin-status')).toHaveText('Guardando el cambio…');
+  for (const button of [global, tenant]) await expect(button).toHaveAttribute('aria-disabled', 'true');
+  await tenant.press('Enter');
+  await expect(page.getByRole('status').filter({ hasText: 'Todavía se está guardando el cambio anterior' })).toBeVisible();
+  await expect(tenant).toBeFocused();
+  release();
+  await expect(page.locator('#admin-status')).toHaveText('Cambio guardado.');
+  await expect(global).toHaveText('Habilitar en todo GI');
+  for (const button of [global, tenant]) await expect(button).not.toHaveAttribute('aria-disabled', 'true');
+  // The second press was not applied, and the slow answer did not pull the focus back to the first.
+  await expect(tenant).toBeFocused();
+  expect(sent).toHaveLength(1);
+});
+
+for (const [focused, then] of [['the page heading', 'the new heading'], ['a link that stays', 'that link'], ['a removed link', 'the heading']] as const) {
+  test(`[RF-6] leaving while a change is saved: it is still announced; focus on ${focused} goes to ${then}`, async ({ page, context }) => {
+    await signIn(page, 'superadmin@gi.example', '/admin/modules');
+    await admin(page, 'fixture-teal');
+    const other = await context.newPage();
+    await other.goto(base);
+    await expect(countries(other)).toBeVisible();
+    const { release } = await holdChanges(page);
+    await page.locator('#admin-countries-tenant').press('Enter');
+    await page.getByRole('navigation').getByRole('link', { name: 'Inicio' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeFocused();
+    const link = focused === 'a link that stays' ? page.getByRole('navigation').getByRole('link', { name: 'Administración' })
+      : focused === 'a removed link' ? countries(page) : undefined;
+    await link?.focus();
+    release();
+    await expect(page.getByRole('heading', { level: 1, name: 'No hay módulos disponibles' })).toBeVisible();
+    await expect(countries(page)).toHaveCount(0);
+    await expect(focused === 'a link that stays' ? link! : page.getByRole('heading', { level: 1 })).toBeFocused();
+    await expect(countries(other)).toHaveCount(0);
+  });
+}
+
+test('[RF-11] back in the administration before the answer, the new view shows the change', async ({ page }) => {
+  await signIn(page, 'superadmin@gi.example', '/admin/modules');
+  await admin(page, 'fixture-sun');
+  const { release } = await holdChanges(page);
+  await page.locator('#admin-countries-global').press('Enter');
+  const nav = page.getByRole('navigation');
+  await nav.getByRole('link', { name: 'Inicio' }).click();
+  await nav.getByRole('link', { name: 'Administración' }).click();
+  await expect(page.locator('#admin-countries-global')).toHaveText('Deshabilitar en todo GI');
+  release();
+  await expect(page.locator('#admin-countries-global')).toHaveText('Habilitar en todo GI');
+});
+
+test('[RF-6] a change that does not touch the module on screen leaves it, its focus and what was typed', async ({ page }) => {
+  await signIn(page, 'superadmin@gi.example', '/admin/modules');
+  await admin(page, 'fixture-sun');
+  const { release } = await holdChanges(page);
+  await page.locator('#admin-countries-tenant').press('Enter');
+  await countries(page).click();
+  await expect(page.locator('#c-body tr')).toHaveCount(6);
+  const search = page.locator('#view input').first();
+  await search.fill('arg');
+  const saved = page.waitForResponse((r) => r.url().endsWith('/api/shell/context'));
+  release();
+  await saved;
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('arg');
+});
+
+test('[RF-11][RNF-1] each switch is named with its module', async ({ page }) => {
+  // The catalog has one module: a second one is added to the answer the page receives.
+  await page.route('**/api/shell/admin/modules?*', async (route) => {
+    const response = await route.fetch();
+    const view = await response.json();
+    view.modules.push({ ...view.modules[0], id: 'currencies', title: { es: 'Monedas', en: 'Currencies' } });
+    await route.fulfill({ response, json: view });
+  });
+  await signIn(page, 'superadmin@gi.example', '/admin/modules');
+  await admin(page, 'fixture-teal');
+  for (const title of ['Países', 'Monedas']) {
+    for (const action of ['Deshabilitar en todo GI', 'Deshabilitar en la organización']) {
+      await expect(page.getByRole('button', { name: `${action} ${title}`, exact: true })).toHaveCount(1);
+    }
+  }
 });
 
 test('[RNF-1] accessible, translated and usable at 320 px', async ({ page }) => {
