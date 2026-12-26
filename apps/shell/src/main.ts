@@ -249,6 +249,8 @@ async function refreshAccess() {
   const at = scope;
   const { context } = await readContext();
   if (at !== scope || !session || !context || context.contextId !== session.contextId) return;
+  // Only the modules are absorbed here: a role or an organization that changed with them takes the full path.
+  if (!sameAccess(session, { ...context, modules: session.modules })) return resync();
   const before = session.modules;
   session = context;
   // Left the administration while this was asked: a view that shows what changed was painted with the modules of

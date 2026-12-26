@@ -256,6 +256,21 @@ test('[RF-11][RNF-1] the audit keeps the focus when the view is read again', asy
   await expect(audit).toBeFocused();
 });
 
+test('[RF-6] organizations that changed together with the switch are not lost', async ({ page }) => {
+  await signIn(page, 'superadmin@gi.example', '/admin/modules');
+  await admin(page, 'fixture-teal');
+  // What the server answers from now on: one more organization, at the same time as the module goes off.
+  await page.route('**/api/shell/context', async (route) => {
+    const response = await route.fetch();
+    const context = await response.json();
+    context.tenants.push({ tenantId: 'fixture-new', name: 'Nueva (ejemplo)', role: 'viewer' });
+    await route.fulfill({ response, json: context });
+  });
+  await page.locator('#admin-countries-tenant').press('Enter');
+  await expect(page.locator('#tenant option')).toHaveText(['Teal (ejemplo)', 'Nueva (ejemplo)']);
+  await expect(countries(page)).toHaveCount(0);
+});
+
 test('[RF-11][RNF-1] each switch is named with its module', async ({ page }) => {
   // The catalog has one module: a second one is added to the answer the page receives.
   await page.route('**/api/shell/admin/modules?*', async (route) => {
