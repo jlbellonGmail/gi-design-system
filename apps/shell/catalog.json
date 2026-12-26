@@ -1,0 +1,20 @@
+{
+  "modules": [
+    {
+      "id": "countries",
+      "contract": "1.1",
+      "version": "0.1.0",
+      "title": { "es": "Países", "en": "Countries" },
+      "description": { "es": "Catálogo global de países de GI. Solo consulta.", "en": "GI global country catalog. Read only." },
+      "icon": "globe",
+      "platforms": ["web"],
+      "dependencies": [],
+      "actions": [{ "id": "read", "roles": "*" }],
+      "defaultEnabled": true,
+      "shortcuts": [
+        { "path": "", "title": { "es": "Países activos", "en": "Active countries" } },
+        { "path": "?status=all", "title": { "es": "Todos los países", "en": "All countries" } }
+      ]
+    }
+  ]
+}

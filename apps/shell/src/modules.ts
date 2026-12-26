@@ -1,21 +1,14 @@
-// The modules and optional extensions built into this Shell. DESIGN-05 replaces this static list with a catalog.
-import { SHELL_CONTRACT_VERSION, type ShellExtension, type ShellModule } from '@gi/shell';
+// The modules and optional extensions built into this Shell. What a module is comes from its manifest in the catalog
+// (DESIGN-05); this only adds how its code is loaded. Which of them a session gets is decided by the server.
+import { type ModuleManifest, type ShellExtension, type ShellModule, type ModuleView } from '@gi/shell';
+import catalog from '../catalog.json' with { type: 'json' };
 
-export const MODULES: readonly ShellModule[] = [
-  {
-    id: 'countries',
-    contract: SHELL_CONTRACT_VERSION,
-    version: '0.1.0',
-    title: { es: 'Países', en: 'Countries' },
-    description: { es: 'Catálogo global de países de GI. Solo consulta.', en: 'GI global country catalog. Read only.' },
-    icon: 'globe',
-    shortcuts: [
-      { path: '', title: { es: 'Países activos', en: 'Active countries' } },
-      { path: '?status=all', title: { es: 'Todos los países', en: 'All countries' } },
-    ],
-    load: () => import('./modules/countries.ts').then((m) => m.view),
-  },
-];
+const LOADERS: Record<string, () => Promise<ModuleView>> = {
+  countries: () => import('./modules/countries.ts').then((m) => m.view),
+};
+
+export const MODULES: readonly ShellModule[] = (catalog.modules as unknown as ModuleManifest[])
+  .flatMap((m) => (LOADERS[m.id] ? [{ ...m, load: LOADERS[m.id]! }] : []));
 
 /** None yet: favorites (DESIGN-10) and notifications (DESIGN-11) plug in here. The Shell works without them. */
 export const EXTENSIONS: readonly ShellExtension[] = [];

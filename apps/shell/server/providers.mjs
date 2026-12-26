@@ -17,7 +17,9 @@ export const THEME_PATH = /^(active|r[1-9]\d{0,8}\/[a-z0-9][a-z0-9.-]{0,127}\.(c
 
 /** Fictitious users and tenants; their themes are the built fixture brands of @gi/tokens. */
 export const FIXTURE_TENANTS = { 'fixture-teal': 'Teal (ejemplo)', 'fixture-sun': 'Sun (ejemplo)', 'fixture-empty': 'Sin módulos (ejemplo)' };
+export const FIXTURE_SUPERADMIN = 'superadmin@gi.example';
 export const FIXTURE_USERS = {
+  [FIXTURE_SUPERADMIN]: { 'fixture-teal': 'viewer' },
   'admin@gi.example': { 'fixture-teal': 'branding-admin', 'fixture-sun': 'viewer', 'fixture-empty': 'viewer' },
   'viewer@sun.example': { 'fixture-sun': 'viewer' },
 };
@@ -49,6 +51,7 @@ export function fixturesProvider({ themesDir, password = randomBytes(12).toStrin
     kind: 'fixtures',
     password,
     memberships, // tests revoke through this
+    directory: () => Object.entries(tenants).map(([tenantId, name]) => ({ tenantId, name })),
     async signIn(email, pass) {
       if (!memberships.has(email) || !same(pass, password)) return null;
       const credential = randomBytes(24).toString('base64url');

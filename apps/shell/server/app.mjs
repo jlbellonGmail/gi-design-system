@@ -2,13 +2,16 @@
 // (DESIGN-04). The page never holds a provider token and never decides what a user may read.
 //   POST /api/shell/login | logout | tenant      GET /api/shell/context
 //   GET  /api/shell/themes/<tenant>/(active | r<n>/<file>)     only the active tenant
-//   GET  /api/modules/countries/v1/...                          module APIs: session, context, membership, availability
+//   GET  /api/modules/countries/v1/...                          module APIs: session, context, membership, module, action
+//   GET|POST /api/shell/admin/modules    GET /api/shell/admin/audit      GI superadmin only (DESIGN-05)
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
+import { Conflict } from './module-store.mjs';
+import { createModuleService } from './modules.mjs';
 import { TENANT, THEME_PATH, Unavailable } from './providers.mjs';
-import { allowedReference } from './reference.mjs';
+import { referenceRoute } from './reference.mjs';
 import { createSessionStore } from './sessions.mjs';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
@@ -16,13 +19,6 @@ const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 's
 const THEME_CSP = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
 const LOOPBACK = /^(127\.0\.0\.1|localhost|\[::1\])(:\d{1,5})?$/i;
 export const SERVICE_HEADER = { 'x-gi-service': 'gi-shell; stage=development' };
-
-/** Which modules a tenant has and which roles may use them. The integration point for DESIGN-05. */
-export function staticAvailability(modules = { countries: { tenants: '*', roles: '*' } }) {
-  return (tenantId, role) => Object.entries(modules)
-    .filter(([, m]) => (m.tenants === '*' || m.tenants.includes(tenantId)) && (m.roles === '*' || m.roles.includes(role)))
-    .map(([id]) => id);
-}
 
 /** At most `max` failed sign-ins per key in the window. In memory, per process. */
 export function createRateLimit({ max = 5, windowMs = 300_000, now = Date.now } = {}) {
@@ -38,7 +34,7 @@ export function createRateLimit({ max = 5, windowMs = 300_000, now = Date.now } 
 }
 
 export function createShellServer({
-  provider, reference, distDir, availability = staticAvailability(), sessions, sessionOptions = {}, secureCookies = false,
+  provider, reference, distDir, modules = createModuleService(), superadmins = [], sessions, sessionOptions = {}, secureCookies = false,
   allowedHosts = [], rateLimit = createRateLimit(), ipLimit = createRateLimit({ max: 30 }), log = console.error,
 }) {
   const store = sessions ?? createSessionStore({
@@ -50,6 +46,9 @@ export function createShellServer({
   });
   const cookieName = secureCookies ? '__Host-gi_shell' : 'gi_shell';
   const cookie = (value, maxAge) => `${cookieName}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secureCookies ? '; Secure' : ''}`;
+  // Who may switch modules is the operator's list, by the address the identity provider verified. Empty: nobody.
+  const operators = new Set(superadmins.map((e) => e.trim().toLowerCase()).filter(Boolean));
+  const isSuperadmin = (email) => typeof email === 'string' && operators.has(email.toLowerCase());
   const sessionId = (req) => new RegExp(`(?:^|;\\s*)${cookieName}=([A-Za-z0-9_-]{43})(?:;|$)`).exec(req.headers.cookie ?? '')?.[1];
   const baseHeaders = { ...SERVICE_HEADER, 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', ...(secureCookies ? { 'strict-transport-security': 'max-age=31536000' } : {}) };
 
@@ -102,14 +101,28 @@ export function createShellServer({
       session.tenantId = tenant.tenantId;
       store.newContext(session);
     }
-    return { session, who, tenant, modules: availability(tenant.tenantId, tenant.role) };
+    return { session, who, tenant };
   }
 
-  const contextBody = ({ session, who, tenant, modules }) => ({
-    user: { email: who.email }, tenant, tenants: who.tenants, modules, contextId: session.contextId, expiresAt: session.expiresAt,
-    sources: sources(),
+  const contextBody = ({ session, who, tenant }) => ({
+    user: { email: who.email }, tenant, tenants: who.tenants, modules: [...modules.granted(tenant.tenantId, tenant.role).keys()],
+    superadmin: isSuperadmin(who.email), contextId: session.contextId, expiresAt: session.expiresAt, sources: sources(),
   });
   const sources = () => ({ identity: provider.kind, reference: reference.kind });
+
+  async function superadmin(req, res) {
+    const auth = await authorize(req, res);
+    if (!auth) return;
+    if (!isSuperadmin(auth.who.email)) return void send(res, 403, { error: 'not allowed' });
+    return auth;
+  }
+  // The tenants to pick from: those the provider can list, the operator's own and those already switched. Any other
+  // tenant id can be typed.
+  const adminView = (auth, tenantId) => {
+    const names = new Map(modules.switchedTenants().map((id) => [id, id]));
+    for (const t of [...(provider.directory?.() ?? []), ...auth.who.tenants]) names.set(t.tenantId, t.name);
+    return { ...modules.view(tenantId), tenants: [...names].map(([id, name]) => ({ tenantId: id, name })).sort((a, b) => a.tenantId.localeCompare(b.tenantId)) };
+  };
 
   async function api(req, res, url) {
     const path = url.pathname;
@@ -155,7 +168,17 @@ export function createShellServer({
         if (!tenant) return send(res, 403, { error: 'not a member of that tenant' });
         auth.session.tenantId = tenant.tenantId;
         store.newContext(auth.session);
-        return send(res, 200, contextBody({ ...auth, tenant, modules: availability(tenant.tenantId, tenant.role) }));
+        return send(res, 200, contextBody({ ...auth, tenant }));
+      }
+      if (path === '/api/shell/admin/modules') {
+        const auth = await superadmin(req, res);
+        if (!auth) return;
+        const { revision, moduleId, tenantId, enabled } = await readJson(req);
+        if (!Number.isInteger(revision) || typeof enabled !== 'boolean' || typeof moduleId !== 'string' || !(tenantId === null || (typeof tenantId === 'string' && TENANT.test(tenantId)))) return send(res, 400, { error: 'revision, moduleId, tenantId and enabled required' });
+        if (!modules.has(moduleId)) return send(res, 404, { error: 'unknown module' });
+        try { modules.set({ revision, moduleId, tenantId, enabled, actor: auth.who.email }); }
+        catch (e) { if (e instanceof Conflict) return send(res, 409, { error: e.message }); throw e; }
+        return send(res, 200, adminView(auth, tenantId));
       }
       return send(res, 404, { error: 'not found' });
     }
@@ -166,6 +189,17 @@ export function createShellServer({
       if (!store.get(sessionId(req), { touch: false })) return send(res, 401, { error: 'no session', sources: sources() }, { 'set-cookie': cookie('', 0) });
       const auth = await authorize(req, res, { touch: req.headers['x-gi-peek'] !== '1' });
       return auth && send(res, 200, contextBody(auth));
+    }
+    if (path === '/api/shell/admin/modules') {
+      const auth = await superadmin(req, res);
+      if (!auth) return;
+      const tenantId = url.searchParams.get('tenant');
+      if (tenantId !== null && !TENANT.test(tenantId)) return send(res, 400, { error: 'invalid tenant' });
+      return send(res, 200, adminView(auth, tenantId));
+    }
+    if (path === '/api/shell/admin/audit') {
+      const auth = await superadmin(req, res);
+      return auth && send(res, 200, { entries: modules.audit() });
     }
     let m = /^\/api\/shell\/themes\/([^/]+)\/(.+)$/.exec(path);
     if (m) {
@@ -189,8 +223,11 @@ export function createShellServer({
       if (!auth) return;
       // The page states which context it is showing; data of another one is never mixed into it.
       if (req.headers['x-gi-context'] !== auth.session.contextId) return send(res, 409, { error: 'session context changed' });
-      if (!auth.modules.includes(moduleId)) return send(res, 403, { error: 'module not available' });
-      if (moduleId !== 'countries' || !allowedReference(rest, url.searchParams)) return send(res, 404, { error: 'not found' });
+      const actions = modules.granted(auth.tenant.tenantId, auth.tenant.role).get(moduleId);
+      if (!actions) return send(res, 403, { error: 'module not available' });
+      const route = moduleId === 'countries' ? referenceRoute(rest, url.searchParams) : undefined;
+      if (!route) return send(res, 404, { error: 'not found' });
+      if (!actions.includes(route.action)) return send(res, 403, { error: 'action not allowed' });
       const r = await reference.get(rest, url.searchParams);
       if (r.status !== 200 && r.status !== 404) return send(res, 502, { error: 'reference unavailable' });
       return send(res, r.status, r.body);

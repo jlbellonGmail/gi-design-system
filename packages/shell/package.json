@@ -7,7 +7,8 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "gi-source": "./src/index.ts", "default": "./dist/index.js" }
+    ".": { "types": "./dist/index.d.ts", "gi-source": "./src/index.ts", "default": "./dist/index.js" },
+    "./rules": { "types": "./dist/manifest.d.ts", "default": "./dist/manifest.js" }
   },
   "files": ["dist"],
   "scripts": { "build": "tsc -p .", "typecheck": "tsc -p . --noEmit" },

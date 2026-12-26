@@ -36,7 +36,7 @@ El estado de cada etapa está en [docs/ROADMAP.md](docs/ROADMAP.md). No hay paqu
 | `packages/branding` | Borrador, preview, publicación, rollback y auditoría por tenant (Postgres con RLS). |
 | `packages/components` | Botón, campo, tabla y diálogo de referencia. |
 | `apps/pilot` | Consumidor piloto sobre los paquetes empaquetados con `npm pack`. |
-| `packages/shell` | Contratos del GI Shell: módulos, rutas, navegación y extensiones ([DESIGN-04](docs/design/DESIGN-04.md)). |
+| `packages/shell` | Contratos del GI Shell: módulos, manifiestos, rutas, navegación y extensiones ([DESIGN-04](docs/design/DESIGN-04.md), [DESIGN-05](docs/design/DESIGN-05.md)). |
 | `apps/shell` | GI Shell web: portal con sesión, tenants, marca y el módulo de Países. |
 | `scripts/gates`, `scripts/native`, `scripts/conformance` | Gates G01–G12 ejecutables. |
 
@@ -63,7 +63,7 @@ npm run demo:shell:status
 npm run demo:shell:stop     # detiene solo lo que inició
 ```
 
-Por defecto usa usuarios, tenants y países de ejemplo, sin Docker ni red; el comando imprime dónde quedan el usuario y la contraseña de ejemplo. Con datos reales: `npm run demo:shell -- --reference real` (Docker y los checkouts hermanos de Reference) y `-- --identity branding` (stack Supabase local con `npx supabase start`, `npm run gi-core:deploy -- --target local` y `node scripts/gi-core/test-tenants.mjs --target local`; `--target gi-dev` solo si se nombra). `--reference real` reutiliza la API de Reference si ya responde; levantarla desde cero está bloqueado hoy (ver ROADMAP). El servicio de branding (`:4174`) no se reutiliza: si el puerto está ocupado, la demo se detiene. Fuentes y límites: [DESIGN-04](docs/design/DESIGN-04.md).
+Por defecto usa usuarios, tenants y países de ejemplo, sin Docker ni red; el comando imprime dónde quedan el usuario y la contraseña de ejemplo. Con datos reales: `npm run demo:shell -- --reference real` (Docker y los checkouts hermanos de Reference) y `-- --identity branding` (stack Supabase local con `npx supabase start`, `npm run gi-core:deploy -- --target local` y `node scripts/gi-core/test-tenants.mjs --target local`; `--target gi-dev` solo si se nombra). `--reference real` reutiliza la API de Reference si ya responde; levantarla desde cero está bloqueado hoy (ver ROADMAP). El servicio de branding (`:4174`) no se reutiliza: si el puerto está ocupado, la demo se detiene. Fuentes y límites: [DESIGN-04](docs/design/DESIGN-04.md). Para habilitar y deshabilitar módulos, entrar como `superadmin@gi.example` (con identidad `branding`, los correos de `GI_SHELL_SUPERADMINS`): [DESIGN-05](docs/design/DESIGN-05.md).
 
 Demo conjunta de DESIGN-03 (pantalla de Países de GI-COMMON-REFERENCE con el catálogo real y la marca publicada en Supabase gi-dev):
 

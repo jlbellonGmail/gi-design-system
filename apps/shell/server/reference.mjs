@@ -6,18 +6,18 @@ import { Unavailable } from './providers.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The routes the Countries screen uses, each with the parameters its contract defines. */
+/** The routes the Countries screen uses, each with the module action it needs and the parameters its contract defines. */
 export const REFERENCE_ROUTES = [
-  { path: /^\/v1\/countries$/, params: { status: /^(active|inactive|all)$/, region_id: UUID, subregion_id: UUID, locale_id: UUID } },
-  { path: /^\/v1\/regions$/, params: { status: /^(active|inactive)$/, locale_id: UUID } },
-  { path: /^\/v1\/subregions$/, params: { region_id: UUID, status: /^(active|inactive)$/, locale_id: UUID } },
-  { path: /^\/v1\/locales\/by-code\/[a-z]{2,3}$/, params: {} },
+  { action: 'read', path: /^\/v1\/countries$/, params: { status: /^(active|inactive|all)$/, region_id: UUID, subregion_id: UUID, locale_id: UUID } },
+  { action: 'read', path: /^\/v1\/regions$/, params: { status: /^(active|inactive)$/, locale_id: UUID } },
+  { action: 'read', path: /^\/v1\/subregions$/, params: { region_id: UUID, status: /^(active|inactive)$/, locale_id: UUID } },
+  { action: 'read', path: /^\/v1\/locales\/by-code\/[a-z]{2,3}$/, params: {} },
 ];
 
-export function allowedReference(path, params) {
+/** The allowed route for this path and query, or undefined. */
+export function referenceRoute(path, params) {
   const route = REFERENCE_ROUTES.find((r) => r.path.test(path));
-  if (!route) return false;
-  return [...params].every(([k, v]) => Object.hasOwn(route.params, k) && route.params[k].test(v) && params.getAll(k).length === 1);
+  return route && [...params].every(([k, v]) => Object.hasOwn(route.params, k) && route.params[k].test(v) && params.getAll(k).length === 1) ? route : undefined;
 }
 
 export function httpReference({ url, fetchFn = fetch, timeoutMs = 15_000 }) {

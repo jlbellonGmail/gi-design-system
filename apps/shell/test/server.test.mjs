@@ -5,9 +5,11 @@ import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { createRateLimit, createShellServer, staticAvailability } from '../server/app.mjs';
+import { createRateLimit, createShellServer } from '../server/app.mjs';
+import { createMemoryStore } from '../server/module-store.mjs';
+import { createModuleService } from '../server/modules.mjs';
 import { Unavailable, brandingProvider, fixturesProvider } from '../server/providers.mjs';
-import { allowedReference, fixturesReference, httpReference } from '../server/reference.mjs';
+import { fixturesReference, httpReference, referenceRoute } from '../server/reference.mjs';
 import { createSessionStore } from '../server/sessions.mjs';
 
 const root = mkdtempSync(join(tmpdir(), 'gi-shell-'));
@@ -29,13 +31,13 @@ writeFileSync(join(themes, 'index.json'), JSON.stringify(index));
 let clock = Date.now();
 const password = 'test-only-password';
 const provider = fixturesProvider({ themesDir: themes, password });
-const availability = staticAvailability({ countries: { tenants: ['fixture-teal', 'fixture-sun'], roles: '*' } });
+const modules = createModuleService({ store: createMemoryStore({ switches: { tenants: { 'fixture-empty': { countries: false } } } }) });
 const sessions = createSessionStore({ idleSeconds: 100, now: () => clock, onExpire: (s) => void provider.signOut(s.credential) });
 const listen = (s) => new Promise((ok) => s.listen(0, '127.0.0.1', () => ok(`http://127.0.0.1:${s.address().port}`)));
 let server;
 let base;
 before(async () => {
-  server = createShellServer({ provider, reference: fixturesReference(), distDir: dist, availability, sessions, rateLimit: createRateLimit({ max: 3 }), ipLimit: createRateLimit({ max: 1000 }), log: () => {} });
+  server = createShellServer({ provider, reference: fixturesReference(), distDir: dist, modules, sessions, rateLimit: createRateLimit({ max: 3 }), ipLimit: createRateLimit({ max: 1000 }), log: () => {} });
   base = await listen(server);
 });
 after(() => { server.closeAllConnections(); server.close(); rmSync(root, { recursive: true, force: true }); });
@@ -59,7 +61,7 @@ const countries = (s, query = '', contextId = s.context.contextId) => call(`/api
 test('[RF-1] sign-in gives an opaque HttpOnly session and the page never receives a provider token', async () => {
   const { cookie, context } = await signIn();
   assert.match(cookie, /^gi_shell=[A-Za-z0-9_-]{43}$/);
-  assert.deepEqual(Object.keys(context).sort(), ['contextId', 'expiresAt', 'modules', 'sources', 'tenant', 'tenants', 'user']);
+  assert.deepEqual(Object.keys(context).sort(), ['contextId', 'expiresAt', 'modules', 'sources', 'superadmin', 'tenant', 'tenants', 'user']);
   assert.equal(context.tenant.tenantId, 'fixture-teal');
   assert.deepEqual(context.tenants.map((t) => t.tenantId), ['fixture-teal', 'fixture-sun', 'fixture-empty']);
   assert.deepEqual(context.modules, ['countries']);
@@ -131,7 +133,7 @@ test('module API: only the read-only allowlist', async () => {
   }
   assert.equal((await call('/api/modules/countries/v1/countries', { method: 'DELETE', cookie: s.cookie, headers: h })).status, 405);
   assert.equal((await call('/api/modules/other/v1/countries', { cookie: s.cookie, headers: h })).status, 403);
-  assert.equal(allowedReference('/v1/countries', new URLSearchParams('status=all')), true);
+  assert.equal(referenceRoute('/v1/countries', new URLSearchParams('status=all'))?.action, 'read');
 });
 
 test('[RF-6] cross-site, non-JSON and unexpected-host requests are refused', async () => {

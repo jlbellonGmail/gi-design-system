@@ -42,6 +42,12 @@ html, body { margin: 0; }
 .shell__error p { margin: 0; }
 .shell__footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--gi-sys-spacing-sm); padding: var(--gi-sys-spacing-sm) var(--gi-sys-spacing-gutter); border-block-start: var(--gi-comp-table-row-divider); color: var(--gi-sys-color-text-secondary); font: var(--gi-sys-typography-body-sm); }
 .shell__footer p { margin: 0; overflow-wrap: anywhere; }
+/* Module administration (DESIGN-05). */
+.admin__tenant { display: flex; flex-wrap: wrap; align-items: end; gap: var(--gi-sys-spacing-xs); }
+.admin__facts { display: grid; grid-template-columns: auto 1fr; gap: var(--gi-sys-spacing-2xs) var(--gi-sys-spacing-sm); margin: 0; font: var(--gi-sys-typography-body-sm); }
+.admin__facts dd { margin: 0; min-inline-size: 0; overflow-wrap: anywhere; }
+.admin__switch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gi-sys-spacing-xs); }
+.admin__availability { color: var(--gi-sys-color-text-secondary); }
 @media (max-width: 40rem) {
   .shell__tools { inline-size: 100%; justify-content: flex-start; }
   .shell__tenant, .shell__tenant select { inline-size: 100%; max-inline-size: 100%; }

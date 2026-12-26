@@ -6,11 +6,15 @@
 // GI_SHELL_IDLE_SECONDS (1800)   GI_SHELL_SECURE_COOKIES=1 behind HTTPS   GI_SHELL_ALLOWED_HOSTS=a.example,b.example
 // Fixtures: users are fictitious; their password is GI_SHELL_FIXTURE_PASSWORD or a random one written to
 // .cache/shell/demo-users.json (never printed).
+// GI_SHELL_SUPERADMINS=a@x,b@y  who may switch modules (branding: nobody unless listed; fixtures: the example one)
+// GI_SHELL_MODULES_STATE  file with module switches and audit (.cache/shell-state/modules-<identity>.json), or :memory:
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createShellServer, staticAvailability } from './app.mjs';
-import { FIXTURE_USERS, brandingProvider, fixturesProvider } from './providers.mjs';
+import { createShellServer } from './app.mjs';
+import { createFileStore, createMemoryStore } from './module-store.mjs';
+import { createModuleService } from './modules.mjs';
+import { FIXTURE_SUPERADMIN, FIXTURE_USERS, brandingProvider, fixturesProvider } from './providers.mjs';
 import { fixturesReference, httpReference } from './reference.mjs';
 
 const app = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -33,13 +37,17 @@ else {
   }
 }
 const reference = env.GI_SHELL_REFERENCE === 'http' ? httpReference({ url: env.GI_SHELL_REFERENCE_URL ?? 'http://127.0.0.1:55480' }) : fixturesReference();
-// With example tenants, one has no modules so that state can be seen; a real identity gets Countries in every tenant.
-const availability = provider.kind === 'fixtures' ? staticAvailability({ countries: { tenants: ['fixture-teal', 'fixture-sun'], roles: '*' } }) : staticAvailability();
+// With example tenants, one starts without modules so that state can be seen.
+const switches = provider.kind === 'fixtures' ? { tenants: { 'fixture-empty': { countries: false } } } : {};
+const stateFile = env.GI_SHELL_MODULES_STATE || join(repo, '.cache', 'shell-state', `modules-${provider.kind}.json`);
+const modules = createModuleService({ store: stateFile === ':memory:' ? createMemoryStore({ switches }) : createFileStore(stateFile, { switches }) });
+for (const r of modules.catalog.rejected) console.error(`[gi-shell] módulo excluido del catálogo: ${r.id} (${r.reason})`);
+const superadmins = (env.GI_SHELL_SUPERADMINS ?? (provider.kind === 'fixtures' ? FIXTURE_SUPERADMIN : '')).split(',');
 
 const server = createShellServer({
-  provider, reference, distDir, availability,
+  provider, reference, distDir, modules, superadmins,
   sessionOptions: { idleSeconds: Number(env.GI_SHELL_IDLE_SECONDS || 1800) },
   secureCookies: env.GI_SHELL_SECURE_COOKIES === '1',
   allowedHosts: (env.GI_SHELL_ALLOWED_HOSTS ?? '').split(',').filter(Boolean),
 });
-server.listen(port, '127.0.0.1', () => console.log(`GI Shell: http://127.0.0.1:${port}/  (identidad ${provider.kind}, referencia ${reference.kind})`));
+server.listen(port, '127.0.0.1', () => console.log(`GI Shell: http://127.0.0.1:${server.address().port}/  (identidad ${provider.kind}, referencia ${reference.kind})`));

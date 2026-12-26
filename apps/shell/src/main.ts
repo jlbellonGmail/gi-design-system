@@ -1,4 +1,4 @@
-// GI Shell web (DESIGN-04): session, tenant, brand, routes and composition of the available modules. Everything
+// GI Shell web (DESIGN-04, DESIGN-05): session, tenant, brand, routes and composition of the available modules. Everything
 // shown of a tenant is torn down before the next state appears; the server authorizes every request on its own.
 import { createRegistry, matchRoute, moduleHref, mountExtensions, navigation, safeReturnPath, type ModuleInstance, type MountedExtensions, type SessionContext, type ShellLocale, type ShellModule } from '@gi/shell';
 import type { UserPreferences } from '@gi/theme-engine';
@@ -39,6 +39,8 @@ const tr = (k: Key, v?: Record<string, string | number>) => translate(prefs.loca
 
 // ------------------------------------------------------------------------------------------------ state
 const registry = createRegistry(MODULES);
+/** Module administration: a route of the Shell itself, offered only to a superadmin. */
+const ADMIN_PATH = '/admin/modules';
 for (const r of registry.rejected) console.error(`[gi-shell] module ${r.id} rejected: ${r.reason}`);
 let session: SessionContext | undefined;
 /** Where identity and reference data come from: known before signing in, to say when they are examples. */
@@ -97,6 +99,7 @@ function chrome() {
   $('nav').replaceChildren(...(session ? [
     link('/', tr('nav.home'), 'house', route.name === 'home'),
     ...navigation(registry.available(session.modules), prefs.locale).map((n) => link(n.href, n.label, n.icon, route.name === 'module' && route.moduleId === n.id)),
+    ...(session.superadmin ? [link(ADMIN_PATH, tr('nav.admin'), 'box', location.pathname === ADMIN_PATH)] : []),
   ] : []));
   $('nav').hidden = !session;
   const tenant = $<HTMLSelectElement>('tenant');
@@ -184,7 +187,11 @@ async function renderRoute({ focus = false } = {}) {
   } else {
     const route = matchRoute(location.pathname);
     const module = route.name === 'module' ? registry.available(session.modules).find((m) => m.id === route.moduleId) : undefined;
-    if (route.name === 'home') {
+    if (location.pathname === ADMIN_PATH && session.superadmin) {
+      title = tr('admin.title');
+      await showAdmin(focus);
+      if (mine !== view) return;
+    } else if (route.name === 'home') {
       show(...homeView(registry.available(session.modules)));
       title = tr('home.title');
     } else if (route.name === 'module' && module) {
@@ -201,6 +208,36 @@ async function renderRoute({ focus = false } = {}) {
   document.title = `${title} — GI Shell`;
   if (focus) host.querySelector<HTMLElement>('h1')?.focus();
   if (session && matchRoute(location.pathname).name === 'home') await mountSlot('home', () => { const d = el('div'); host.append(d); return d; });
+}
+
+async function showAdmin(focus: boolean) {
+  const mine = view;
+  const host = el('div', { class: 'shell__view' });
+  $('view').replaceChildren(el('p', { role: 'status' }, tr('loading')));
+  try {
+    const { mountAdmin } = await import('./admin.ts');
+    if (mine !== view) return;
+    $('view').replaceChildren(host);
+    mine.module = mountAdmin({
+      host, locale: prefs.locale, tenantId: session!.tenant.tenantId, signal: mine.abort.signal, expire, resync,
+      changed: async () => { channel?.postMessage('changed'); await refreshAccess(); },
+    });
+    if (focus) host.querySelector<HTMLElement>('h1')?.focus();
+  } catch (e) {
+    if (mine !== view) return;
+    console.error('[gi-shell] administration', e);
+    $('view').replaceChildren(panel(tr('module.failed.title'), tr('module.failed.body'), button(tr('error.retry'), () => location.reload())));
+    if (focus) $('view').querySelector<HTMLElement>('h1')?.focus();
+  }
+}
+
+/** The modules of the same context may have changed: the navigation follows without remounting the view. */
+async function refreshAccess() {
+  const at = scope;
+  const { context } = await readContext();
+  if (at !== scope || !session || !context || context.contextId !== session.contextId) return;
+  session = context;
+  chrome();
 }
 
 async function mountModule(module: ShellModule, subpath: string, focus: boolean) {
@@ -306,7 +343,7 @@ async function resync({ focus = false } = {}) {
 
 /** Same context, role, organizations and modules: what is painted is still what the server would show. */
 const sameAccess = (a: SessionContext, b: SessionContext) =>
-  a.contextId === b.contextId && a.tenant.role === b.tenant.role && a.modules.join() === b.modules.join()
+  a.contextId === b.contextId && a.tenant.role === b.tenant.role && a.modules.join() === b.modules.join() && a.superadmin === b.superadmin
   && a.tenants.map((t) => t.tenantId).join() === b.tenants.map((t) => t.tenantId).join();
 
 async function signOut() {

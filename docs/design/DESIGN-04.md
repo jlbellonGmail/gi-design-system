@@ -77,7 +77,7 @@ Su seguimiento y el de los demás pendientes está solo en [ROADMAP](../ROADMAP.
 
 | Etapa | Qué deja DESIGN-04 | Qué no hace |
 | --- | --- | --- |
-| DESIGN-05 Módulos | `ShellModule`, `createRegistry` y `availability(tenantId, role)` en el servidor. | Catálogo, superadmin, dependencias, compatibilidad por plataforma, auditoría. La lista de módulos es estática. |
+| DESIGN-05 Módulos | `ShellModule`, `createRegistry` y `availability(tenantId, role)` en el servidor. | Catálogo, superadmin, dependencias, compatibilidad por plataforma, auditoría. La lista de módulos es estática (resuelto después en [DESIGN-05](DESIGN-05.md)). |
 | DESIGN-06 Menú | `navigation()` devuelve `id`, `href`, `label`, `icon`. | Grupos, niveles, colapso, variantes. El menú es una fila que se ajusta. |
 | DESIGN-07 DataGrid | El módulo conserva fuente, columnas y lookups; solo cambia el renderizador. | Grilla. |
 | DESIGN-10/11 | Slots `favorites` y `notifications`. | Funciones. |
