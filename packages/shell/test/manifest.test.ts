@@ -1,7 +1,7 @@
 // Module manifests and availability (DESIGN-05).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createCatalog, isCompatible, matchRoute, moduleHref, resolveModules, satisfies, type ModuleManifest, type ModuleSwitches } from '../src/index.ts';
+import { createCatalog, createRegistry, isCompatible, matchRoute, moduleHref, resolveModules, satisfies, type ModuleManifest, type ModuleSwitches, type ShellModule } from '../src/index.ts';
 
 const text = { es: 'a', en: 'a' };
 const manifest = (id: string, over: Partial<ModuleManifest> = {}): ModuleManifest => ({
@@ -64,5 +64,14 @@ test('[RF-1] a manifest declares no route: it is /m/<id>, and its shortcuts stay
     const url = new URL(moduleHref(m!.id, s.path), 'http://shell.example');
     const route = matchRoute(url.pathname);
     assert.deepEqual([route.name, route.name === 'module' && route.moduleId], ['module', 'a']);
+  }
+});
+
+test('[RF-1][RF-2] a shortcut that leads out of its module leaves the manifest and the module out', () => {
+  for (const path of ['../x', '..', '../../admin/modules', '%2e%2e/x', '.%2E/x', 'x/../../b', '..\\b', '.\t./b']) {
+    const candidate = manifest('a', { shortcuts: [{ path, title: text }] });
+    assert.deepEqual(createCatalog([candidate]).rejected, [{ id: 'a', reason: 'invalid' }], path);
+    const registry = createRegistry([{ ...candidate, load: async () => ({ mount: () => ({ dispose() {} }) }) } as unknown as ShellModule]);
+    assert.deepEqual(registry.rejected, [{ id: 'a', reason: 'invalid' }], path);
   }
 });

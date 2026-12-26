@@ -99,6 +99,8 @@ export function mountAdmin(ctx: AdminContext): AdminInstance {
     // Not queued: it was decided on a state that the change on the way is about to replace.
     if (busy) return announce('admin.busy');
     busy = true;
+    // What has the focus at the press: a press does not focus the button in every browser.
+    const held = document.activeElement;
     mark();
     announce('admin.saving');
     try {
@@ -109,7 +111,8 @@ export function mountAdmin(ctx: AdminContext): AdminInstance {
       if (!r) return;
       message = r.status === 200 ? 'admin.saved' : r.status === 409 ? 'admin.conflict' : 'admin.failed';
       if (r.status === 200) await ctx.changed();
-      await load(focus);
+      // The pressed switch gets the focus, unless the person has moved on: a slow answer does not pull it back.
+      await load(document.activeElement === held ? focus : undefined);
     } finally {
       busy = false;
       mark();
@@ -148,7 +151,7 @@ export function mountAdmin(ctx: AdminContext): AdminInstance {
   function auditTable() {
     if (!audit.length) return el('p', {}, tr('admin.audit.empty'));
     const heads: Key[] = ['admin.audit.when', 'admin.audit.who', 'admin.audit.module', 'admin.audit.scope', 'admin.audit.change'];
-    return el('div', { class: 'gi-table-region', role: 'region', 'aria-labelledby': 'admin-audit-caption', tabindex: '0' },
+    return el('div', { class: 'gi-table-region', id: 'admin-audit', role: 'region', 'aria-labelledby': 'admin-audit-caption', tabindex: '0' },
       el('table', { class: 'gi-table' },
         el('caption', { id: 'admin-audit-caption' }, tr('admin.audit.title')),
         el('thead', {}, el('tr', {}, ...heads.map((k) => el('th', { scope: 'col' }, tr(k))))),
@@ -176,10 +179,8 @@ export function mountAdmin(ctx: AdminContext): AdminInstance {
   function render(focus?: string) {
     if (!frame) build();
     const { list, status, body } = frame!;
-    // Keep the focus where it is across a repaint. The caller's target is only for when nothing holds it (a press does
-    // not focus a button in every browser): a slow answer never takes the focus from where the person went.
-    const at = document.activeElement;
-    const active = body.contains(at) ? at!.id : at === document.body || !at ? focus : undefined;
+    // Keep the focus where it was across a repaint, unless the caller says where it goes.
+    const active = focus ?? (body.contains(document.activeElement) ? document.activeElement!.id : '');
     status.textContent = message ? tr(message) : '';
     list.replaceChildren(...(view?.tenants ?? []).map((t) => el('option', { value: t.tenantId }, t.name)));
     const content: Node[] = [];

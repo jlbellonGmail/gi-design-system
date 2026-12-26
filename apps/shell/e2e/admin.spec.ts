@@ -242,6 +242,20 @@ test('[RF-6] a change that does not touch the module on screen leaves it, its fo
   await expect(search).toHaveValue('arg');
 });
 
+test('[RF-11][RNF-1] the audit keeps the focus when the view is read again', async ({ page }) => {
+  await signIn(page, 'superadmin@gi.example', '/admin/modules');
+  await admin(page, 'fixture-sun');
+  await page.locator('#admin-countries-tenant').click();
+  await expect(page.locator('#admin-status')).toHaveText('Cambio guardado.');
+  const audit = page.getByRole('region', { name: 'Auditoría de cambios' });
+  await audit.focus();
+  // Another operator switches the module off where this session is: the view reads the catalog again.
+  expect(await page.evaluate(async () => (await fetch('/api/shell/admin/modules', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ revision: 1, moduleId: 'countries', tenantId: 'fixture-teal', enabled: false }) })).status)).toBe(200);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.locator('table tbody tr')).toHaveCount(2);
+  await expect(audit).toBeFocused();
+});
+
 test('[RF-11][RNF-1] each switch is named with its module', async ({ page }) => {
   // The catalog has one module: a second one is added to the answer the page receives.
   await page.route('**/api/shell/admin/modules?*', async (route) => {

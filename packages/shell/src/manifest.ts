@@ -1,6 +1,6 @@
 // Module manifests and availability (DESIGN-05). Pure rules shared by the server, which decides, and the page, which
 // only shows what the server granted.
-import { isCompatible } from './compose.ts';
+import { isCompatible, isShortcuts } from './compose.ts';
 import { MODULE_PLATFORMS, SHELL_LOCALES, type ModuleManifest, type ModulePlatform } from './contracts.ts';
 
 const ID = /^[a-z][a-z0-9-]{0,39}$/;
@@ -20,7 +20,7 @@ function isManifest(value: unknown): value is ModuleManifest {
     && list(m.dependencies) && m.dependencies.every((d) => { const { id, minVersion } = obj(d); return isId(id) && typeof minVersion === 'string' && VERSION.test(minVersion); })
     && list(m.actions) && m.actions.length > 0
     && m.actions.every((a) => { const { id, roles } = obj(a); return isId(id) && (roles === '*' || (list(roles) && roles.every((r) => typeof r === 'string'))); })
-    && (m.shortcuts === undefined || (list(m.shortcuts) && m.shortcuts.every((s) => typeof obj(s).path === 'string' && isText(obj(s).title))));
+    && isShortcuts(m.id, m.shortcuts);
 }
 
 export interface RejectedManifest { id: string; reason: 'invalid' | 'incompatible' | 'duplicate' | 'cycle' }
