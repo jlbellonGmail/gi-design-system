@@ -27,6 +27,13 @@ export interface AdminContext {
   resync(): Promise<unknown>;
   /** A switch changed: the Shell reads the session again, for this tab and the others. */
   changed(): Promise<unknown>;
+  /** The operator chose another organization: it is kept if the view has to be mounted again. */
+  picked(tenantId: string): void;
+}
+
+export interface AdminInstance extends ModuleInstance {
+  /** Reads the catalog again in place: the organization, the message and the focus stay. */
+  refresh(): void;
 }
 
 type Attrs = Record<string, string | boolean>;
@@ -37,7 +44,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = {}, ..
   return node;
 }
 
-export function mountAdmin(ctx: AdminContext): ModuleInstance {
+export function mountAdmin(ctx: AdminContext): AdminInstance {
   let locale = ctx.locale;
   let tenantId = ctx.tenantId;
   let view: View | undefined;
@@ -138,7 +145,7 @@ export function mountAdmin(ctx: AdminContext): ModuleInstance {
     const form = el('form', { class: 'admin__tenant' },
       el('div', { class: 'gi-field' }, el('label', { class: 'gi-field__label', for: 'admin-tenant' }, tr('admin.tenant')), input), list,
       el('button', { type: 'submit', class: 'gi-button', id: 'admin-show' }, tr('admin.show')));
-    form.addEventListener('submit', (e) => { e.preventDefault(); tenantId = input.value.trim(); message = undefined; void load(); });
+    form.addEventListener('submit', (e) => { e.preventDefault(); tenantId = input.value.trim(); ctx.picked(tenantId); message = undefined; void load(); });
     frame = { input, list, status: el('p', { role: 'status', id: 'admin-status' }), body: el('div', { class: 'shell__view' }) };
     ctx.host.replaceChildren(el('h1', { tabindex: '-1', id: 'admin-title' }, tr('admin.title')), el('p', { class: 'shell__lead' }, tr('admin.lead')), form, frame.status, frame.body);
   }
@@ -167,6 +174,7 @@ export function mountAdmin(ctx: AdminContext): ModuleInstance {
   render();
   void load();
   return {
+    refresh() { void load(); },
     setLocale(next) { locale = next; build(); render(); },
     dispose() { turn += 1; ctx.host.replaceChildren(); },
   };

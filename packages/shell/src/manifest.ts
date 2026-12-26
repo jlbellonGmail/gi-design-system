@@ -15,8 +15,9 @@ function isManifest(value: unknown): value is ModuleManifest {
   const m = obj(value);
   return isId(m.id) && typeof m.version === 'string' && VERSION.test(m.version) && isText(m.title) && isText(m.description)
     && typeof m.icon === 'string'
+    && (m.order === undefined || Number.isFinite(m.order)) && (m.defaultEnabled === undefined || typeof m.defaultEnabled === 'boolean')
     && list(m.platforms) && m.platforms.length > 0 && m.platforms.every((p) => (MODULE_PLATFORMS as readonly unknown[]).includes(p))
-    && list(m.dependencies) && m.dependencies.every((d) => isId(obj(d).id) && VERSION.test(String(obj(d).minVersion)))
+    && list(m.dependencies) && m.dependencies.every((d) => { const { id, minVersion } = obj(d); return isId(id) && typeof minVersion === 'string' && VERSION.test(minVersion); })
     && list(m.actions) && m.actions.length > 0
     && m.actions.every((a) => { const { id, roles } = obj(a); return isId(id) && (roles === '*' || (list(roles) && roles.every((r) => typeof r === 'string'))); })
     && (m.shortcuts === undefined || (list(m.shortcuts) && m.shortcuts.every((s) => typeof obj(s).path === 'string' && isText(obj(s).title))));

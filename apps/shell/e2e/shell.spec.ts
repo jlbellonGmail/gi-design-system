@@ -577,6 +577,9 @@ test('the preferences panel closes when the focus leaves it and with Escape from
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
   await page.keyboard.press('Escape');
   await expect(page.locator('#prefs-form')).toBeHidden();
+  await openPrefs(page);
+  await page.locator('#account').click();
+  await expect(page.locator('#prefs-form')).toBeHidden();
 });
 
 test('the page says the country data is example data', async ({ page }) => {

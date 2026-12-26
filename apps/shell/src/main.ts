@@ -5,6 +5,7 @@ import type { UserPreferences } from '@gi/theme-engine';
 import globe from 'lucide-static/icons/globe.svg';
 import house from 'lucide-static/icons/house.svg';
 import box from 'lucide-static/icons/box.svg';
+import type { AdminInstance } from './admin.ts';
 import { createBrand, type Brand, type BrandState } from './brand.ts';
 import { translate, type Key } from './i18n.ts';
 import { moduleFetch } from './module-fetch.ts';
@@ -41,6 +42,8 @@ const tr = (k: Key, v?: Record<string, string | number>) => translate(prefs.loca
 const registry = createRegistry(MODULES);
 /** Module administration: a route of the Shell itself, offered only to a superadmin. */
 const ADMIN_PATH = '/admin/modules';
+/** The organization the operator was administering, so a remount of the view does not move them to another one. */
+let administering: { email: string; tenantId: string } | undefined;
 for (const r of registry.rejected) console.error(`[gi-shell] module ${r.id} rejected: ${r.reason}`);
 let session: SessionContext | undefined;
 /** Where identity and reference data come from: known before signing in, to say when they are examples. */
@@ -218,8 +221,10 @@ async function showAdmin(focus: boolean) {
     const { mountAdmin } = await import('./admin.ts');
     if (mine !== view) return;
     $('view').replaceChildren(host);
+    const { email } = session!.user;
     mine.module = mountAdmin({
-      host, locale: prefs.locale, tenantId: session!.tenant.tenantId, signal: mine.abort.signal, expire, resync,
+      host, locale: prefs.locale, tenantId: administering?.email === email ? administering.tenantId : session!.tenant.tenantId,
+      signal: mine.abort.signal, expire, resync, picked: (tenantId) => { administering = { email, tenantId }; },
       changed: async () => { channel?.postMessage('changed'); await refreshAccess(); },
     });
     if (focus) host.querySelector<HTMLElement>('h1')?.focus();
@@ -237,7 +242,8 @@ async function refreshAccess() {
   const { context } = await readContext();
   if (at !== scope || !session || !context || context.contextId !== session.contextId) return;
   session = context;
-  chrome();
+  // Left the administration while this was asked: that view was painted with the modules of before.
+  if (location.pathname === ADMIN_PATH) chrome(); else await renderRoute();
 }
 
 async function mountModule(module: ShellModule, subpath: string, focus: boolean) {
@@ -323,6 +329,13 @@ async function resync({ focus = false } = {}) {
   if (at !== scope) return;
   if (context) {
     if (session && sameAccess(session, context)) return;
+    // Only the modules changed while administering them: the view stays and reads the catalog again.
+    if (session && location.pathname === ADMIN_PATH && context.superadmin && sameAccess(session, { ...context, modules: session.modules })) {
+      session = context;
+      chrome();
+      (view.module as AdminInstance | undefined)?.refresh();
+      return;
+    }
     notice = undefined;
     // Signing in returns to the route that asked for it, only if it is a path of this origin.
     const target = safeReturnPath(location.pathname + location.search);
@@ -437,7 +450,8 @@ function wire() {
   // The preferences panel never stays over another control: it closes when the focus goes elsewhere and with Escape
   // wherever the focus is, giving it back to its button if it was inside.
   const panel = $<HTMLDetailsElement>('prefs');
-  document.addEventListener('focusin', (e) => { if (!panel.contains(e.target as Node)) panel.open = false; });
+  // A press on something that takes no focus leaves the panel too.
+  for (const type of ['focusin', 'pointerdown']) document.addEventListener(type, (e) => { if (!panel.contains(e.target as Node)) panel.open = false; });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !panel.open) return;
     const inside = panel.contains(document.activeElement) || document.activeElement === document.body;

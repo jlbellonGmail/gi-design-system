@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { connect } from 'node:net';
 import { after, before, test } from 'node:test';
 import { createRateLimit, createShellServer } from '../server/app.mjs';
 import { createMemoryStore } from '../server/module-store.mjs';
@@ -250,6 +251,23 @@ test('[RF-16] without a session the context still says where identity and data c
 test('[RF-17] a body over the limit gets a 413, not a cut connection', async () => {
   const r = await call('/api/shell/login', { method: 'POST', body: JSON.stringify({ email: 'a'.repeat(200_000), password: 'x' }) });
   assert.equal(r.status, 413);
+  // Far over it too.
+  assert.equal((await call('/api/shell/login', { method: 'POST', body: JSON.stringify({ email: 'a'.repeat(3_000_000) }) })).status, 413);
+});
+
+test('[RF-17] a client that leaves in the middle of its body is not logged as a server error', async () => {
+  const logged = [];
+  const s2 = createShellServer({ provider, reference: fixturesReference(), distDir: dist, log: (...m) => logged.push(m) });
+  const at = new URL(await listen(s2));
+  try {
+    const socket = connect(Number(at.port), at.hostname);
+    await new Promise((ok) => socket.on('connect', ok));
+    socket.write(`POST /api/shell/login HTTP/1.1\r\nHost: ${at.host}\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{"email":`);
+    await new Promise((r) => setTimeout(r, 200));
+    socket.destroy();
+    await new Promise((r) => setTimeout(r, 300));
+    assert.deepEqual(logged, []);
+  } finally { s2.closeAllConnections(); s2.close(); }
 });
 
 test('[RF-16] the theme of a revoked membership is refused even if the provider would serve it', async () => {

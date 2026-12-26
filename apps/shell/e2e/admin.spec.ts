@@ -53,6 +53,9 @@ test('[RF-6][RF-7][RF-11] switching a module off and on in two tenants: menu, di
   const user = await context.newPage();
   await signIn(user, 'admin@gi.example', '/m/countries');
   await expect(user.locator('#c-body tr')).toHaveCount(6);
+  const home = await context.newPage();
+  await home.goto(base);
+  await expect(home.getByRole('link', { name: 'Todos los países' })).toBeVisible();
   await expect(user.getByRole('link', { name: 'Administración' })).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Administración' }).click();
@@ -65,8 +68,16 @@ test('[RF-6][RF-7][RF-11] switching a module off and on in two tenants: menu, di
   await expect(off).toHaveText('Habilitar en la organización');
   await expect(countries(page)).toHaveCount(0); // the superadmin is in that tenant too
 
-  // The other person, in the tenant switched off: next operation refused, then menu, home and direct route.
+  await expect(page.locator('[data-module="countries"]')).toContainText('deshabilitado en la organización');
+
+  // The other person, in the tenant switched off: next operation refused; the pages already open follow at their next
+  // check; then the direct route.
   expect(await api(user)).toBe(403);
+  for (const open of [user, home]) await open.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(user.getByRole('heading', { name: 'Módulo no disponible' })).toBeVisible();
+  await expect(home.getByRole('heading', { name: 'No hay módulos disponibles' })).toBeVisible();
+  await expect(countries(home)).toHaveCount(0);
+  await home.close();
   await user.goto(`${base}/m/countries`);
   await expect(user.getByRole('heading', { name: 'Módulo no disponible' })).toBeVisible();
   await expect(countries(user)).toHaveCount(0);
@@ -112,6 +123,37 @@ test('[RF-10] a change made on a stale view is refused, and the current state is
   await page.locator('#admin-countries-tenant').click();
   await expect(page.locator('#admin-status')).toContainText('Otra persona cambió los módulos');
   await expect(page.locator('#admin-countries-tenant')).toHaveText('Deshabilitar en la organización');
+});
+
+test('[RF-11] a change of the granted modules keeps the organization being administered, the message and the focus', async ({ page }) => {
+  await signIn(page, 'superadmin@gi.example', '/admin/modules');
+  await admin(page, 'fixture-sun');
+  await page.locator('#admin-countries-tenant').click();
+  await expect(page.locator('#admin-status')).toHaveText('Cambio guardado.');
+  // Another operator switches the module off in the organization this session is in.
+  expect(await page.evaluate(async () => (await fetch('/api/shell/admin/modules', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ revision: 1, moduleId: 'countries', tenantId: 'fixture-teal', enabled: false }) })).status)).toBe(200);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(countries(page)).toHaveCount(0);
+  await expect(page.getByLabel('Organización a administrar')).toHaveValue('fixture-sun');
+  await expect(page.locator('[data-module="countries"]')).toContainText('En fixture-sun:');
+  await expect(page.locator('#admin-status')).toHaveText('Cambio guardado.');
+  await expect(page.locator('#admin-countries-tenant')).toBeFocused();
+});
+
+test('[RF-6] leaving the administration while a change is being read still shows the current modules', async ({ page }) => {
+  await signIn(page, 'superadmin@gi.example', '/admin/modules');
+  await admin(page, 'fixture-teal');
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  let asked!: () => void;
+  const reading = new Promise<void>((r) => { asked = r; });
+  await page.route('**/api/shell/context', async (route) => { asked(); await held; await route.continue(); });
+  await page.locator('#admin-countries-tenant').click();
+  await reading;
+  await page.getByRole('navigation').getByRole('link', { name: 'Inicio' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible();
+  release();
+  await expect(page.getByRole('heading', { level: 1, name: 'No hay módulos disponibles' })).toBeVisible();
 });
 
 test('[RNF-1] accessible, translated and usable at 320 px', async ({ page }) => {

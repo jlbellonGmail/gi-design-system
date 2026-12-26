@@ -22,6 +22,12 @@ test('[RF-2] bad, incompatible, duplicate and cyclic manifests are left out and 
   assert.deepEqual(resolveModules(c, { global: { z: true }, tenants: { t1: { z: true } } }, web).get('z'), { available: false, reason: 'dependency' });
 });
 
+test('[RF-2] a field of the wrong type leaves the manifest out instead of enabling or breaking anything', () => {
+  const bad = [{ defaultEnabled: 'false' }, { dependencies: [{ id: 'a', minVersion: ['1.0.0'] }] }, { order: '1' }];
+  const c = createCatalog(bad.map((over, i) => ({ ...manifest(`m${i}`), ...over })));
+  assert.deepEqual([c.modules.length, c.rejected.map((r) => r.reason)], [0, ['invalid', 'invalid', 'invalid']]);
+});
+
 test('[RF-3] available only when enabled globally and in the tenant, on the platform and for the role', () => {
   const c = createCatalog([manifest('a', { actions: [{ id: 'read', roles: '*' }, { id: 'write', roles: ['editor'] }] }), manifest('b', { actions: [{ id: 'read', roles: ['editor'] }] })]);
   assert.deepEqual(resolveModules(c, on, web).get('a'), { available: true, actions: ['read'] });
