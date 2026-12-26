@@ -59,18 +59,18 @@ export function createShellServer({
   };
   const expired = (res) => send(res, 401, { error: 'no session' }, { 'set-cookie': cookie('', 0) });
 
-  // Over the limit the rest is read and discarded, so the client gets the 413; far over it, the 413 does not wait.
-  const readJson = (req, limit = 4096, hardLimit = 1_048_576) => new Promise((ok, fail) => {
+  // Over the limit the rest is read and discarded, and the 413 is answered when the body ends: answering earlier resets
+  // the connection under a client that is still sending. Node's request timeout bounds how long that can take.
+  const readJson = (req, limit = 4096) => new Promise((ok, fail) => {
     const chunks = [];
     let size = 0;
-    const tooLarge = () => fail(Object.assign(new Error('too large'), { status: 413 }));
     // A client that goes away in the middle of its body is its own error, not one of this server.
     const aborted = () => fail(Object.assign(new Error('request closed'), { status: 400 }));
-    req.on('data', (c) => { size += c.length; if (size > hardLimit) tooLarge(); else if (size <= limit) chunks.push(c); });
+    req.on('data', (c) => { size += c.length; if (size <= limit) chunks.push(c); });
     req.on('error', aborted);
     req.on('close', aborted);
     req.on('end', () => {
-      if (size > limit) return tooLarge();
+      if (size > limit) return fail(Object.assign(new Error('too large'), { status: 413 }));
       let v;
       try { v = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch { v = null; }
       if (v === null || typeof v !== 'object' || Array.isArray(v)) fail(Object.assign(new Error('invalid JSON body'), { status: 400 }));
