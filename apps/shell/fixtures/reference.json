@@ -1,0 +1,189 @@
+{
+ "notice": "Datos de ejemplo del GI Shell. No son el catálogo de GI-COMMON-REFERENCE.",
+ "snapshot_version": 1,
+ "locales": {
+  "es": "dddddddd-0000-4000-8000-000000000001",
+  "en": "dddddddd-0000-4000-8000-000000000002"
+ },
+ "regions": [
+  {
+   "region_id": "aaaaaaaa-0000-4000-8000-000000000001",
+   "code": "019",
+   "status": "active",
+   "replacement_region_id": null,
+   "names": {
+    "es": "Américas",
+    "en": "Americas"
+   }
+  },
+  {
+   "region_id": "aaaaaaaa-0000-4000-8000-000000000002",
+   "code": "150",
+   "status": "active",
+   "replacement_region_id": null,
+   "names": {
+    "es": "Europa",
+    "en": "Europe"
+   }
+  }
+ ],
+ "subregions": [
+  {
+   "subregion_id": "bbbbbbbb-0000-4000-8000-000000000001",
+   "region_id": "aaaaaaaa-0000-4000-8000-000000000001",
+   "code": "005",
+   "status": "active",
+   "replacement_subregion_id": null,
+   "names": {
+    "es": "América del Sur",
+    "en": "South America"
+   }
+  },
+  {
+   "subregion_id": "bbbbbbbb-0000-4000-8000-000000000002",
+   "region_id": "aaaaaaaa-0000-4000-8000-000000000002",
+   "code": "039",
+   "status": "active",
+   "replacement_subregion_id": null,
+   "names": {
+    "es": "Europa del Sur",
+    "en": "Southern Europe"
+   }
+  }
+ ],
+ "countries": [
+  {
+   "country_id": "cccccccc-0000-4000-8000-000000000001",
+   "alpha2": "AR",
+   "alpha3": "ARG",
+   "numeric_code": "032",
+   "status": "active",
+   "replacement_country_ids": [],
+   "region_id": "aaaaaaaa-0000-4000-8000-000000000001",
+   "subregion_id": "bbbbbbbb-0000-4000-8000-000000000001",
+   "calling_code": "54",
+   "names": {
+    "es": "Argentina",
+    "en": "Argentina"
+   },
+   "officials": {
+    "es": "República Argentina",
+    "en": "Argentine Republic"
+   }
+  },
+  {
+   "country_id": "cccccccc-0000-4000-8000-000000000002",
+   "alpha2": "BR",
+   "alpha3": "BRA",
+   "numeric_code": "076",
+   "status": "active",
+   "replacement_country_ids": [],
+   "region_id": "aaaaaaaa-0000-4000-8000-000000000001",
+   "subregion_id": "bbbbbbbb-0000-4000-8000-000000000001",
+   "calling_code": "55",
+   "names": {
+    "es": "Brasil",
+    "en": "Brazil"
+   },
+   "officials": {
+    "es": "República Federativa del Brasil",
+    "en": "Federative Republic of Brazil"
+   }
+  },
+  {
+   "country_id": "cccccccc-0000-4000-8000-000000000003",
+   "alpha2": "PE",
+   "alpha3": "PER",
+   "numeric_code": "604",
+   "status": "active",
+   "replacement_country_ids": [],
+   "region_id": "aaaaaaaa-0000-4000-8000-000000000001",
+   "subregion_id": "bbbbbbbb-0000-4000-8000-000000000001",
+   "calling_code": "51",
+   "names": {
+    "es": "Perú",
+    "en": "Peru"
+   },
+   "officials": {
+    "es": "República del Perú",
+    "en": "Republic of Peru"
+   }
+  },
+  {
+   "country_id": "cccccccc-0000-4000-8000-000000000004",
+   "alpha2": "UY",
+   "alpha3": "URY",
+   "numeric_code": "858",
+   "status": "active",
+   "replacement_country_ids": [],
+   "region_id": "aaaaaaaa-0000-4000-8000-000000000001",
+   "subregion_id": "bbbbbbbb-0000-4000-8000-000000000001",
+   "calling_code": "598",
+   "names": {
+    "es": "Uruguay",
+    "en": "Uruguay"
+   },
+   "officials": {
+    "es": "República Oriental del Uruguay",
+    "en": "Eastern Republic of Uruguay"
+   }
+  },
+  {
+   "country_id": "cccccccc-0000-4000-8000-000000000005",
+   "alpha2": "ES",
+   "alpha3": "ESP",
+   "numeric_code": "724",
+   "status": "active",
+   "replacement_country_ids": [],
+   "region_id": "aaaaaaaa-0000-4000-8000-000000000002",
+   "subregion_id": "bbbbbbbb-0000-4000-8000-000000000002",
+   "calling_code": "34",
+   "names": {
+    "es": "España",
+    "en": "Spain"
+   },
+   "officials": {
+    "es": "Reino de España",
+    "en": "Kingdom of Spain"
+   }
+  },
+  {
+   "country_id": "cccccccc-0000-4000-8000-000000000006",
+   "alpha2": "IT",
+   "alpha3": "ITA",
+   "numeric_code": "380",
+   "status": "active",
+   "replacement_country_ids": [],
+   "region_id": "aaaaaaaa-0000-4000-8000-000000000002",
+   "subregion_id": "bbbbbbbb-0000-4000-8000-000000000002",
+   "calling_code": "39",
+   "names": {
+    "es": "Italia",
+    "en": "Italy"
+   },
+   "officials": {
+    "es": "República Italiana",
+    "en": "Italian Republic"
+   }
+  },
+  {
+   "country_id": "cccccccc-0000-4000-8000-000000000007",
+   "alpha2": "AN",
+   "alpha3": "ANT",
+   "numeric_code": "530",
+   "status": "inactive",
+   "replacement_country_ids": [],
+   "region_id": "aaaaaaaa-0000-4000-8000-000000000001",
+   "subregion_id": null,
+   "calling_code": null,
+   "names": {
+    "es": "Antillas Neerlandesas",
+    "en": "Netherlands Antilles"
+   },
+   "officials": {
+    "es": "Antillas Neerlandesas",
+    "en": "Netherlands Antilles"
+   }
+  }
+ ]
+}

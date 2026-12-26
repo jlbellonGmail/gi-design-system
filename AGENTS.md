@@ -24,4 +24,6 @@ Leer README.md, docs/design/BASELINE.md y docs/design/DESIGN-03.md. DESIGN-03 re
 
 Controles de AI-NATIVE: `node .ai-native/ai-native.mjs status --check` y `node .ai-native/ai-native.mjs l3 --base origin/main --require-base --cache ~/.ai-native/cache`.
 
+Ruta canónica en la estación Windows: AI-NATIVE guarda la release activa según cómo esté escrita la ruta del proyecto (mayúsculas incluidas), y git devuelve la grafía del disco (`D:\proyectos`). Agregar `--project D:/Proyectos/gi-design-system` a ambos controles; sin eso pueden dar `NEEDS_SYNC` aunque el repositorio esté bien.
+
 Este comando valida los ejemplos y la integridad documental. No prueba un Theme Engine productivo ni certifica conformidad DTCG/WCAG.

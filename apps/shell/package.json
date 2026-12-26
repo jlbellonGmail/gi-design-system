@@ -1,0 +1,21 @@
+{
+  "name": "gi-shell-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GI Shell web (DESIGN-04): portal común del ecosistema GI. Instala los paquetes GI empaquetados (npm pack), no enlaces de workspace.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": { "build": "node scripts/build.mjs", "start": "node server/main.mjs" },
+  "dependencies": {
+    "@gi/components": "file:../../.packs/shell/gi-components-0.1.0.tgz",
+    "@gi/shell": "file:../../.packs/shell/gi-shell-0.1.0.tgz",
+    "@gi/theme-engine": "file:../../.packs/shell/gi-theme-engine-0.1.0.tgz",
+    "@gi/tokens": "file:../../.packs/shell/gi-tokens-0.1.0.tgz",
+    "@fontsource-variable/geist": "5.3.0",
+    "@fontsource-variable/inter": "5.3.0",
+    "@fontsource/noto-sans-arabic": "5.3.0",
+    "@fontsource/noto-sans-hebrew": "5.3.0",
+    "@fontsource/noto-sans-jp": "5.3.0",
+    "lucide-static": "1.78.0"
+  }
+}

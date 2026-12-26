@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// G11 license inventory. Walks the installed dependency trees that the GI packages and the pilot bundle actually
+// G11 license inventory. Walks the installed dependency trees that the GI packages and the web bundles actually
 // ship (production dependencies), plus the development tooling, and reads each package's declared license.
 // An unknown or non-allowlisted license in a distributed tree FAILS the gate; tooling is inventoried and flagged.
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -12,7 +12,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const evidenceDir = process.env.GI_EVIDENCE_DIR ? resolvePath(process.env.GI_EVIDENCE_DIR) : join(root, 'acceptance/evidence');
 // Permissive or weak-copyleft licenses with no fee. MPL-2.0 only for unmodified files; OFL-1.1 for fonts.
 export const ALLOWED = new Set(['MIT', 'ISC', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD', 'CC0-1.0', 'BlueOak-1.0.0', 'OFL-1.1', 'MPL-2.0', 'Python-2.0', 'CC-BY-4.0', 'Unlicense']);
-const OWN = /^(@gi\/|gi-pilot$|gi-design-system$)/;
+const OWN = /^(@gi\/|gi-pilot$|gi-shell-web$|gi-design-system$)/;
 
 const licenseOf = (pkg) => {
   const l = pkg.license ?? pkg.licenses;
@@ -50,20 +50,22 @@ export function closure(pkgJson, top) {
 
 export function inventory() {
   const distributed = {};
-  for (const p of ['dtcg', 'theme-build', 'tokens', 'theme-engine', 'components', 'branding']) distributed[`@gi/${p}`] = closure(join(root, 'packages', p, 'package.json'), root);
-  // The pilot bundle is distributed too: without its installed tree the inventory is incomplete, which is a FAIL.
+  for (const p of ['dtcg', 'theme-build', 'tokens', 'theme-engine', 'components', 'branding', 'shell']) distributed[`@gi/${p}`] = closure(join(root, 'packages', p, 'package.json'), root);
+  // The web bundles (pilot, Shell) are distributed too: without their installed tree the inventory is incomplete (FAIL).
   const problems = [];
-  const pilot = join(root, 'apps/pilot/package.json');
-  if (existsSync(join(root, 'apps/pilot/node_modules'))) distributed['apps/pilot (bundle)'] = closure(pilot, join(root, 'apps/pilot'));
-  else problems.push('apps/pilot: dependencies not installed (run npm run build:pilot); the bundle tree cannot be inventoried');
-  // Every third-party package in the pilot bundle ships its full license text next to the bundle.
-  for (const x of distributed['apps/pilot (bundle)'] ?? []) {
-    if (!x.own && !existsSync(join(root, 'apps/pilot/dist/licenses', `${x.name.replace('/', '__')}.LICENSE.txt`))) problems.push(`apps/pilot: no license text for ${x.name} in dist/licenses`);
+  for (const [app, build] of [['pilot', 'build:pilot'], ['shell', 'build:shell']]) {
+    const dir = join(root, 'apps', app);
+    if (!existsSync(join(dir, 'node_modules'))) { problems.push(`apps/${app}: dependencies not installed (run npm run ${build}); the bundle tree cannot be inventoried`); continue; }
+    distributed[`apps/${app} (bundle)`] = closure(join(dir, 'package.json'), dir);
+    // Every third-party package in a bundle ships its full license text next to it.
+    for (const x of distributed[`apps/${app} (bundle)`]) {
+      if (!x.own && !existsSync(join(dir, 'dist/licenses', `${x.name.replace('/', '__')}.LICENSE.txt`))) problems.push(`apps/${app}: no license text for ${x.name} in dist/licenses`);
+    }
   }
   const tooling = [];
   const rootPkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   const devNames = new Set(Object.keys(rootPkg.devDependencies ?? {}));
-  for (const p of ['dtcg', 'theme-build', 'tokens', 'theme-engine', 'components', 'branding']) for (const d of Object.keys(JSON.parse(readFileSync(join(root, 'packages', p, 'package.json'), 'utf8')).devDependencies ?? {})) devNames.add(d);
+  for (const p of ['dtcg', 'theme-build', 'tokens', 'theme-engine', 'components', 'branding', 'shell']) for (const d of Object.keys(JSON.parse(readFileSync(join(root, 'packages', p, 'package.json'), 'utf8')).devDependencies ?? {})) devNames.add(d);
   for (const n of [...devNames].sort()) {
     if (OWN.test(n)) continue;
     const f = resolve(n, root, root);

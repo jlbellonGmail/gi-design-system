@@ -1,0 +1,178 @@
+{
+  "design": "DESIGN-04",
+  "target": "local",
+  "identity": "branding (local Supabase)",
+  "reference": "GI-COMMON-REFERENCE API",
+  "ranAt": "2026-12-24T22:14:41.709Z",
+  "commit": "2ef316d5a565eb64abf9d6ec9d9653bde15e7cfd",
+  "status": "PASS",
+  "failures": [],
+  "results": [
+    {
+      "who": "admin.a",
+      "check": "login",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "who": "admin.a",
+      "check": "context",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "who": "admin.a",
+      "check": "identity source",
+      "expected": "branding",
+      "actual": "branding"
+    },
+    {
+      "who": "admin.a",
+      "check": "reference source",
+      "expected": "http",
+      "actual": "http"
+    },
+    {
+      "who": "admin.a",
+      "check": "own tenant",
+      "expected": "0e300000-0000-4000-8000-00000000000a",
+      "actual": "0e300000-0000-4000-8000-00000000000a"
+    },
+    {
+      "who": "admin.a",
+      "check": "countries status",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "who": "admin.a",
+      "check": "countries count",
+      "expected": 249,
+      "actual": 249
+    },
+    {
+      "who": "admin.a",
+      "check": "other tenant theme",
+      "expected": 403,
+      "actual": 403
+    },
+    {
+      "who": "admin.a",
+      "check": "switch to other tenant",
+      "expected": 403,
+      "actual": 403
+    },
+    {
+      "who": "admin.a",
+      "check": "own theme (404: nothing published)",
+      "actual": 404
+    },
+    {
+      "who": "admin.a",
+      "check": "logout",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "who": "admin.a",
+      "check": "context after logout",
+      "expected": 401,
+      "actual": 401
+    },
+    {
+      "who": "admin.b",
+      "check": "login",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "who": "admin.b",
+      "check": "context",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "who": "admin.b",
+      "check": "identity source",
+      "expected": "branding",
+      "actual": "branding"
+    },
+    {
+      "who": "admin.b",
+      "check": "reference source",
+      "expected": "http",
+      "actual": "http"
+    },
+    {
+      "who": "admin.b",
+      "check": "own tenant",
+      "expected": "0e300000-0000-4000-8000-00000000000b",
+      "actual": "0e300000-0000-4000-8000-00000000000b"
+    },
+    {
+      "who": "admin.b",
+      "check": "countries status",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "who": "admin.b",
+      "check": "countries count",
+      "expected": 249,
+      "actual": 249
+    },
+    {
+      "who": "admin.b",
+      "check": "other tenant theme",
+      "expected": 403,
+      "actual": 403
+    },
+    {
+      "who": "admin.b",
+      "check": "switch to other tenant",
+      "expected": 403,
+      "actual": 403
+    },
+    {
+      "who": "admin.b",
+      "check": "own theme (404: nothing published)",
+      "actual": 404
+    },
+    {
+      "who": "admin.b",
+      "check": "logout",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "who": "admin.b",
+      "check": "context after logout",
+      "expected": 401,
+      "actual": 401
+    },
+    {
+      "who": "outsider",
+      "check": "login",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "who": "outsider",
+      "check": "context",
+      "expected": 403,
+      "actual": 403
+    },
+    {
+      "who": "outsider",
+      "check": "logout",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "who": "outsider",
+      "check": "context after logout",
+      "expected": 401,
+      "actual": 401
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+/* Countries module: only what the Shell classes and @gi/components do not already cover. The class names
+   countries__code and countries__missing are the ones the vendored table renderer sets. */
+.countries__row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--gi-sys-spacing-md); margin: 0; }
+.countries__control { inline-size: 13rem; max-inline-size: 100%; }
+.countries__control--wide { inline-size: 22rem; }
+.countries__control .gi-input { inline-size: 100%; min-inline-size: 0; }
+.countries__summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--gi-sys-spacing-sm); font: var(--gi-sys-typography-label-md); }
+.countries__secondary { color: var(--gi-sys-color-text-secondary); }
+.countries__table-region { max-block-size: 70vh; overflow: auto; }
+.countries__table thead th { position: sticky; inset-block-start: 0; z-index: 1; background: var(--gi-sys-color-surface-default); }
+.countries__table tbody th { font: var(--gi-sys-typography-body-md); text-align: start; color: var(--gi-sys-color-text-primary); }
+.countries__code { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.countries__missing { color: var(--gi-sys-color-text-secondary); font-style: italic; }
+@media (max-width: 40rem) {
+  .countries__control, .countries__control--wide { inline-size: 100%; }
+}

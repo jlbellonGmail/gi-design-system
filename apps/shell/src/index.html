@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GI Shell</title>
+<link rel="preload" href="/fonts/inter/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/assets/components.css">
+<link rel="stylesheet" href="/assets/shell.css">
+<link rel="stylesheet" href="/assets/countries.css">
+<script type="module" src="/assets/main.js"></script>
+</head>
+<body>
+<div id="app" class="gi-root shell">
+  <a class="shell__skip" href="#main" data-i18n="skip">Saltar al contenido</a>
+  <header class="shell__bar">
+    <div class="shell__identity">
+      <img id="brand-logo" class="shell__logo" alt="" hidden>
+      <a href="/" data-link class="shell__name" id="brand-name">GI</a>
+    </div>
+    <nav id="nav" class="shell__nav" data-i18n-aria="nav.label"></nav>
+    <div class="shell__tools">
+      <div id="ext-favorites" class="shell__slot"></div>
+      <div id="ext-notifications" class="shell__slot"></div>
+      <div id="ext-header" class="shell__slot"></div>
+      <form class="shell__tenant" id="tenant-field" hidden>
+        <div class="gi-field">
+          <label class="gi-field__label" for="tenant" data-i18n="tenant.label">Organización</label>
+          <select class="gi-input" id="tenant"></select>
+        </div>
+        <button type="submit" class="gi-button gi-button--secondary" data-i18n="tenant.apply">Cambiar</button>
+      </form>
+      <details class="shell__prefs" id="prefs">
+        <summary class="gi-button gi-button--secondary" data-i18n="prefs.title">Preferencias</summary>
+        <form class="shell__prefs-panel" id="prefs-form">
+          <div class="gi-field"><label class="gi-field__label" for="pref-locale" data-i18n="prefs.locale">Idioma</label>
+            <select class="gi-input" id="pref-locale" name="locale"><option value="es" lang="es">Español</option><option value="en" lang="en">English</option></select></div>
+          <div class="gi-field"><label class="gi-field__label" for="pref-scheme" data-i18n="prefs.scheme">Tema</label>
+            <select class="gi-input" id="pref-scheme" name="scheme"><option value="system" data-i18n="opt.system">Sistema</option><option value="light" data-i18n="opt.light">Claro</option><option value="dark" data-i18n="opt.dark">Oscuro</option></select></div>
+          <div class="gi-field"><label class="gi-field__label" for="pref-contrast" data-i18n="prefs.contrast">Contraste</label>
+            <select class="gi-input" id="pref-contrast" name="contrast"><option value="system" data-i18n="opt.system">Sistema</option><option value="standard" data-i18n="opt.standard">Estándar</option><option value="high" data-i18n="opt.high">Alto</option></select></div>
+          <div class="gi-field"><label class="gi-field__label" for="pref-motion" data-i18n="prefs.motion">Movimiento</label>
+            <select class="gi-input" id="pref-motion" name="motion"><option value="system" data-i18n="opt.system">Sistema</option><option value="reduced" data-i18n="opt.reduced">Reducido</option></select></div>
+          <div class="gi-field"><label class="gi-field__label" for="pref-density" data-i18n="prefs.density">Densidad</label>
+            <select class="gi-input" id="pref-density" name="density"><option value="comfortable" data-i18n="opt.comfortable">Cómoda</option><option value="compact" data-i18n="opt.compact">Compacta</option></select></div>
+        </form>
+      </details>
+      <button type="button" class="gi-button gi-button--secondary" id="sign-out" hidden data-i18n="session.signOut">Cerrar sesión</button>
+    </div>
+  </header>
+  <p class="shell__notice" id="examples" hidden></p>
+  <main class="shell__main" id="main" tabindex="-1">
+    <div id="view" class="shell__view"></div>
+  </main>
+  <footer class="shell__footer">
+    <p id="account"></p>
+    <p id="brand-status" role="status"></p>
+  </footer>
+</div>
+<noscript><p>GI Shell necesita JavaScript.</p></noscript>
+</body>
+</html>
