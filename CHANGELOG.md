@@ -22,10 +22,10 @@ Primera versión con tag del GI Design System, aprobada por José Luis exclusiva
   - El servidor de desarrollo responde 404 ante un `%` mal formado en una ruta estática.
   - La API de branding es un **servicio de desarrollo** (`x-gi-service: gi-branding-api; stage=development`) hasta DESIGN-04 a 06.
 - **Primer consumidor (E4).** La pantalla de Países de GI-COMMON-REFERENCE consume los tarballs empaquetados (`pack:consumer`). Sobre `d2cf6f6` se comprobó que son idénticos byte a byte al vendor integrado en el consumidor (`acceptance/evidence/design-03-integration.json`). Las fuentes de esos paquetes no cambiaron desde entonces hasta la candidata: el `git diff` está vacío.
-- **Adaptadores nativos (E5, parcial).** Kotlin/Compose y Swift en Linux. iOS/SwiftUI necesita un Mac (DESIGN-13).
+- **Adaptadores nativos (E5, parcial).** Kotlin/Compose y Swift en Linux. iOS/SwiftUI necesita un Mac (DESIGN-13; renumerado DESIGN-15 el 26/12/2026).
 
 ### No incluye
-- iOS/SwiftUI en un Mac (G08 BLOCKED, DESIGN-13).
+- iOS/SwiftUI en un Mac (G08 BLOCKED, DESIGN-13; renumerado DESIGN-15 el 26/12/2026).
 - Comparación con una versión previa publicada (G09 PARTIAL, DESIGN-14).
 - El control `product` de AI-NATIVE en GI-COMMON-REFERENCE: sigue en FAIL hasta adoptar ai-native#200, que espera a #190.
 - La publicación de paquetes en un registro. Los paquetes son `private` y se distribuyen como tarballs con SHA256SUMS.
