@@ -60,12 +60,15 @@ export function createShellServer({
   };
   const expired = (res) => send(res, 401, { error: 'no session' }, { 'set-cookie': cookie('', 0) });
 
-  const readJson = (req, limit = 4096) => new Promise((ok, fail) => {
+  // Over the limit the rest is read and discarded, so the client gets the 413; far over it, the connection is cut.
+  const readJson = (req, limit = 4096, hardLimit = 1_048_576) => new Promise((ok, fail) => {
     const chunks = [];
     let size = 0;
-    req.on('data', (c) => { size += c.length; if (size > limit) { fail(Object.assign(new Error('too large'), { status: 413 })); req.destroy(); } else chunks.push(c); });
+    req.on('data', (c) => { size += c.length; if (size > hardLimit) req.destroy(); else if (size <= limit) chunks.push(c); });
     req.on('error', fail);
+    req.on('close', () => fail(new Error('request closed')));
     req.on('end', () => {
+      if (size > limit) return fail(Object.assign(new Error('too large'), { status: 413 }));
       let v;
       try { v = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch { v = null; }
       if (v === null || typeof v !== 'object' || Array.isArray(v)) fail(Object.assign(new Error('invalid JSON body'), { status: 400 }));
@@ -167,8 +170,10 @@ export function createShellServer({
     let m = /^\/api\/shell\/themes\/([^/]+)\/(.+)$/.exec(path);
     if (m) {
       const [, tenantId, rest] = m;
-      const session = store.get(sessionId(req));
-      if (!session) return expired(res);
+      // Membership is read again here too: the guarantee does not rest on each provider remembering it.
+      const auth = await authorize(req, res);
+      if (!auth) return;
+      const { session } = auth;
       if (!TENANT.test(tenantId) || !THEME_PATH.test(rest)) return send(res, 404, { error: 'not found' });
       if (tenantId !== session.tenantId) return send(res, 403, { error: 'not the active tenant' });
       const t = await provider.theme(session.credential, tenantId, rest);

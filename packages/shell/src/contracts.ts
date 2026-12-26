@@ -2,7 +2,7 @@
 // only what the backend says is available to the session, and the backend authorizes every operation again.
 
 /** Contract version a module or extension is written against. A different major is refused. */
-export const SHELL_CONTRACT_VERSION = '1.0';
+export const SHELL_CONTRACT_VERSION = '1.1';
 
 export const SHELL_LOCALES = ['es', 'en'] as const;
 export type ShellLocale = (typeof SHELL_LOCALES)[number];
@@ -58,6 +58,19 @@ export interface ShellModule {
   load(): Promise<ModuleView>;
 }
 
+export const MODULE_PLATFORMS = ['web', 'android', 'ios'] as const;
+export type ModulePlatform = (typeof MODULE_PLATFORMS)[number];
+
+/** What a module declares to the catalog (DESIGN-05): data only; its code is built into each platform. */
+export interface ModuleManifest extends Omit<ShellModule, 'load'> {
+  platforms: readonly ModulePlatform[];
+  dependencies: readonly { id: string; minVersion: string }[];
+  /** What can be done with the module and which tenant roles may do it. */
+  actions: readonly { id: string; roles: '*' | readonly string[] }[];
+  /** State of a module nobody has switched yet; a new module is off. */
+  defaultEnabled?: boolean;
+}
+
 /** Places where optional extensions plug in. DESIGN-10 (favorites) and DESIGN-11 (notifications) fill the last two. */
 export const EXTENSION_SLOTS = ['header', 'home', 'favorites', 'notifications'] as const;
 export type ExtensionSlot = (typeof EXTENSION_SLOTS)[number];
@@ -91,6 +104,8 @@ export interface SessionContext {
   /** Changes with every sign-in and tenant change; data requests carry it and a stale one is refused. */
   contextId: string;
   expiresAt: number;
+  /** A GI superadmin may switch modules on and off. The server decides it again on every request. */
+  superadmin?: boolean;
   /** Where identity and reference data come from, so the page can say when they are examples. */
   sources: { identity: 'fixtures' | 'branding'; reference: 'fixtures' | 'http' };
 }

@@ -46,6 +46,9 @@ let sources: SessionContext['sources'] | undefined;
 /** Tenant of the last session context shown by this page: its filters are not carried to another one. */
 let lastTenant: string | undefined;
 let brand: Brand | undefined;
+/** Settles when the brand engine exists (or cannot): a session applied before then would be left without its brand. */
+let brandReady: () => void;
+const branding = new Promise<void>((r) => { brandReady = r; });
 let brandState: BrandState = { kind: 'gi' };
 /** Aborted whenever the session context ends or changes: nothing requested under it may still be applied. */
 let scope = new AbortController();
@@ -255,6 +258,8 @@ async function applyContext(context: SessionContext, { focus = false } = {}) {
   // The brand does not wait for the module's code. It is requested in the same task as the teardown, so an older
   // context can never apply its brand after a newer one.
   const rendering = renderRoute({ focus });
+  await branding;
+  if (signal.aborted) return;
   const state = (await brand?.apply(context.tenant.tenantId)) ?? { kind: 'unavailable' as const };
   if (signal.aborted) return;
   brandState = state;
@@ -392,8 +397,16 @@ function wire() {
     if (view.module?.setLocale) { view.module.setLocale(next.locale); document.title = `${$('view').querySelector('h1')?.textContent ?? ''} — GI Shell`; }
     else void renderRoute();
   });
-  // Escape closes the preferences and gives the focus back to their button.
-  $('prefs').addEventListener('keydown', (e) => { if (e.key === 'Escape') { $<HTMLDetailsElement>('prefs').open = false; $('prefs').querySelector('summary')!.focus(); } });
+  // The preferences panel never stays over another control: it closes when the focus goes elsewhere and with Escape
+  // wherever the focus is, giving it back to its button if it was inside.
+  const panel = $<HTMLDetailsElement>('prefs');
+  document.addEventListener('focusin', (e) => { if (!panel.contains(e.target as Node)) panel.open = false; });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !panel.open) return;
+    const inside = panel.contains(document.activeElement) || document.activeElement === document.body;
+    panel.open = false;
+    if (inside) panel.querySelector('summary')!.focus();
+  });
   channel?.addEventListener('message', () => void resync());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void checkSession(); });
   setInterval(() => void checkSession(), 15_000);
@@ -404,6 +417,7 @@ async function main() {
   chrome();
   $('view').replaceChildren(el('p', { role: 'status' }, tr('loading')));
   try { brand = await createBrand($('app'), $<HTMLImageElement>('brand-logo'), prefs.theme); } catch (e) { console.error('[gi-shell] theme', e); }
+  brandReady();
   // A preference chosen while the theme was loading is applied now.
   await brand?.setPreferences(prefs.theme);
   await resync();

@@ -244,3 +244,22 @@ test('[RF-16] without a session the context still says where identity and data c
   assert.equal(r.status, 401);
   assert.deepEqual((await r.json()).sources, { identity: 'fixtures', reference: 'fixtures' });
 });
+
+test('[RF-17] a body over the limit gets a 413, not a cut connection', async () => {
+  const r = await call('/api/shell/login', { method: 'POST', body: JSON.stringify({ email: 'a'.repeat(200_000), password: 'x' }) });
+  assert.equal(r.status, 413);
+});
+
+test('[RF-16] the theme of a revoked membership is refused even if the provider would serve it', async () => {
+  const inner = fixturesProvider({ themesDir: themes, password });
+  const careless = { ...inner, theme: async () => ({ status: 200, type: 'application/json', body: Buffer.from('{}') }) };
+  const s2 = createShellServer({ provider: careless, reference: fixturesReference(), distDir: dist, log: () => {} });
+  const at = await listen(s2);
+  try {
+    const s = await signIn('admin@gi.example', at);
+    const theme = () => call('/api/shell/themes/fixture-teal/active', { cookie: s.cookie, at });
+    assert.equal((await theme()).status, 200);
+    delete inner.memberships.get('admin@gi.example')['fixture-teal'];
+    assert.equal((await theme()).status, 403);
+  } finally { s2.closeAllConnections(); s2.close(); }
+});
