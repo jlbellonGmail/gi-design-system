@@ -19,7 +19,14 @@ export interface Registry {
   get(id: string): ShellModule | undefined;
 }
 
-const isShortcuts = (v: unknown) => v === undefined || (Array.isArray(v) && v.every((s) => typeof s?.path === 'string' && isText(s.title)));
+/** Resolved as the browser resolves it: dot segments or backslashes must not lead out of `/m/<id>`. */
+const inside = (id: string, path: string) => {
+  const root = moduleHref(id);
+  const { pathname } = new URL(moduleHref(id, path), 'http://shell.invalid');
+  return pathname === root || pathname.startsWith(`${root}/`);
+};
+export const isShortcuts = (id: string, v: unknown) =>
+  v === undefined || (Array.isArray(v) && v.every((s) => typeof s?.path === 'string' && inside(id, s.path) && isText(s.title)));
 
 /** A bad module is left out and reported; it never stops the Shell. */
 export function createRegistry(candidates: readonly ShellModule[]): Registry {
@@ -27,7 +34,7 @@ export function createRegistry(candidates: readonly ShellModule[]): Registry {
   const rejected: Rejected[] = [];
   for (const m of candidates) {
     const id = typeof m?.id === 'string' ? m.id : '?';
-    if (!ID.test(id) || !isText(m.title) || !isText(m.description) || typeof m.load !== 'function' || !isShortcuts(m.shortcuts)) rejected.push({ id, reason: 'invalid' });
+    if (!ID.test(id) || !isText(m.title) || !isText(m.description) || typeof m.load !== 'function' || !isShortcuts(id, m.shortcuts)) rejected.push({ id, reason: 'invalid' });
     else if (!isCompatible(m.contract)) rejected.push({ id, reason: 'incompatible' });
     else if (accepted.has(id)) rejected.push({ id, reason: 'duplicate' });
     else accepted.set(id, m);

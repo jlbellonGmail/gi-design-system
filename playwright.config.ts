@@ -14,7 +14,7 @@ export default defineConfig({
   webServer: [
     { command: 'node scripts/dev-server.mjs --port 4173', url: 'http://127.0.0.1:4173/e2e/engine.html', reuseExistingServer: !process.env.CI, timeout: 30_000 },
     // Never reused: a running demo has another password.
-    { command: 'node apps/shell/server/main.mjs --port 4175', url: 'http://127.0.0.1:4175/', reuseExistingServer: false, timeout: 30_000, env: { GI_SHELL_FIXTURE_PASSWORD: 'e2e-fixture-only' } },
+    { command: 'node apps/shell/server/main.mjs --port 4175', url: 'http://127.0.0.1:4175/', reuseExistingServer: false, timeout: 30_000, env: { GI_SHELL_FIXTURE_PASSWORD: 'e2e-fixture-only', GI_SHELL_MODULES_STATE: ':memory:' } },
   ],
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },

@@ -10,9 +10,9 @@ Estados: **Hecha** (la salida verificable de DESIGN-03 tiene evidencia ejecutada
 | --- | --- |
 | Etapa actual | **DESIGN-04 — GI Shell web** (posterior a E0–E5): terminado para desarrollo. Aprobado por José Luis e integrado en `develop` el 25/12/2026 (PR #9, `e89af6e`); no está en `main` ni en una release (ver «DESIGN-04»). **Cierre web de DESIGN-03: terminado.** Integrados en `develop` con merge commit el 14/12/2026: este repositorio (PR #3, que incluye el PR #2, `6dc222d`) y el consumidor (gi-common-reference#20, `27189dc`); después, el PR #4 (`e52c51a`) y el PR #5 (`27a3194`) ([integración](../acceptance/evidence/design-03-integration.json)). Release [`v0.1.0`](https://github.com/jlbellonGmail/gi-design-system/releases/tag/v0.1.0) publicada desde `main` el 24/12/2026, solo para desarrollo. |
 | Hechas | E0, E1, E2 y E3 (4 de 6). |
-| Parciales | E4: solo falta el consumidor de una versión previa publicada (G09), diferido a DESIGN-14. E5: falta validar iOS/SwiftUI en un Mac, diferido a DESIGN-13. |
-| Próximo paso | DESIGN-05, empezando por los seis hallazgos bajos de DESIGN-04. Las revisiones formales, con su veredicto y la revisión cubierta, están en `specs/002-implementacion-e1-e5/reviews.jsonl` (las de DESIGN-04, en `specs/003-design-04-shell/reviews.jsonl`). |
-| Bloqueos reales | El control `product` de AI-NATIVE en GI-COMMON-REFERENCE depende de publicar el PR de plataforma jlbellonGmail/ai-native#200 en una versión estable y adoptarla; ese PR espera a que #190 (v4.1.0) entre en `develop`, porque el check `ai-native/trusted-acceptance` lo exige. iOS (DESIGN-13) y la comparación entre releases (DESIGN-14) quedan diferidos. Ver «Modelo de ramas» para AI-NATIVE. |
+| Parciales | E4: solo falta el consumidor de una versión previa publicada (G09), diferido a DESIGN-14. E5: falta validar iOS/SwiftUI en un Mac, diferido a DESIGN-15. |
+| Próximo paso | DESIGN-05 en curso en `feature/design-05-modules` (`specs/004-design-05-modules/`, plan aprobado por José Luis el 25/12/2026), incluidos los seis hallazgos bajos de DESIGN-04. Las revisiones formales, con su veredicto y la revisión cubierta, están en `specs/002-implementacion-e1-e5/reviews.jsonl` (las de DESIGN-04, en `specs/003-design-04-shell/reviews.jsonl`). |
+| Bloqueos reales | El control `product` de AI-NATIVE en GI-COMMON-REFERENCE depende de publicar el PR de plataforma jlbellonGmail/ai-native#200 en una versión estable y adoptarla; ese PR espera a que #190 (v4.1.0) entre en `develop`, porque el check `ai-native/trusted-acceptance` lo exige. iOS (DESIGN-15) y la comparación entre releases (DESIGN-14) quedan diferidos. Ver «Modelo de ramas» para AI-NATIVE. |
 | Último commit de referencia | Se consulta con `git log -1`; no se copia aquí para no desactualizarlo. |
 
 ## Tres planos que no se mezclan
@@ -174,7 +174,7 @@ Mediciones locales sobre `4b5e042` (árbol limpio; Windows 11, Node 26.12.1; [ga
 | G05 | PASS (55/55) | PASS (55/55) |
 | G06 | **FAIL 38/41**: 1 timeout; 2 omisiones de forced colors fuera de Chromium | PASS (39/41, las 2 omisiones de forced colors) |
 | G07 | **FAIL 45/47**: 2 timeouts (47 pruebas: 4 nuevas del validador de logos) | PASS (53/53 sobre `05b9354`; 51/51 sobre `d90c42f`; 50/50 sobre `e3848f1`) |
-| G08 | **BLOCKED: falta iOS/SwiftUI en un Mac** (DESIGN-13). Kotlin, Compose y Swift en Linux pasan. | — |
+| G08 | **BLOCKED: falta iOS/SwiftUI en un Mac** (DESIGN-15). Kotlin, Compose y Swift en Linux pasan. | — |
 | G09 | **PARTIAL: no hay versión previa publicada para comparar** (DESIGN-14). Esta release será esa base. | — |
 | G12 | BLOCKED: solo por la aprobación humana; la parte técnica pasa 19/19 y el árbol estaba limpio | — |
 
@@ -240,7 +240,7 @@ Dos corridas anteriores sobre el mismo commit, con más carga (stack Supabase y 
 | Pendiente | Etapa | Nota |
 | --- | --- | --- |
 | Consumidor de una versión previa | E4 (G09) | Diferido a DESIGN-14. La primera release quedará como base de comparación. |
-| Mac autorizado | E5 (G08) | Diferido a DESIGN-13 para `swift test` en macOS, SwiftUI y el simulador iOS. |
+| Mac autorizado | E5 (G08) | Diferido a DESIGN-15 para `swift test` en macOS, SwiftUI y el simulador iOS. |
 | Release de AI-NATIVE con `develop` | — | Ver «Modelo de ramas». |
 | Texto íntegro de DESIGN-01 | — | Fuente estratégica original (AGENTS.md). La paleta ya no depende de él. |
 | Style Dictionary | — | No se adoptó: 99/220 en Format y sin Resolver. La matriz completa la cubre `@gi/dtcg`. |
@@ -266,16 +266,26 @@ Especificación y contratos en [DESIGN-04](design/DESIGN-04.md); requisitos y ta
 | Revisión independiente | **APPROVED** sobre `eb77af5`, sin hallazgos altos ni medios, tras cinco rondas CHANGES_REQUESTED y una BLOCKED por falta de CI ([registro](../specs/003-design-04-shell/reviews.jsonl)). |
 | Suite de navegador | **Decidido por José Luis el 25/12/2026:** el CI Linux es el entorno oficial de las pruebas web de este hito. Se conserva el FAIL local sobre `8336550`: 196 pasan, 1 falla (WebKit, `failing services`), con 20 pausas de loopback registradas; repetida sola, 8/8. **La causa no está demostrada.** |
 | CI | Verde antes del merge sobre la mezcla de `6382b3b` con `develop` ([run 51874567409](https://github.com/jlbellonGmail/gi-design-system/actions/runs/51874567409)) y después sobre `e89af6e` ([run 51875270494](https://github.com/jlbellonGmail/gi-design-system/actions/runs/51875270494)): cinco jobs, `npm test` 425/425, Playwright 221 PASS y 7 omitidas. |
-| Hallazgo bajo: mensaje de otra pestaña durante el arranque | Sexta revisión, lectura de código, sin reproducir: la organización podría quedar sin su marca hasta que cambie la sesión (`apps/shell/src/main.ts`). No bloquea. Aceptado por José Luis el 25/12/2026 como pendiente de desarrollo. **DESIGN-05.** |
-| Hallazgo bajo: foco tras un reintento fallido en Países | Sexta revisión: si la consulta vuelve a fallar, el foco se pierde (`apps/shell/src/modules/countries.ts`). No bloquea. Aceptado por José Luis el 25/12/2026 como pendiente de desarrollo. **DESIGN-05.** |
-| Hallazgo bajo: aviso de datos de ejemplo sin prueba propia | Sexta revisión: la prueba de navegador se satisface con el aviso de identidad. No bloquea. Aceptado por José Luis el 25/12/2026 como pendiente de desarrollo. **DESIGN-05.** |
-| Hallazgo bajo: panel de preferencias abierto al salir el foco | El panel puede tapar un control enfocado (WCAG 2.2, 2.4.11) y Escape solo lo cierra con el foco dentro (`apps/shell/src/main.ts`). No bloquea. Aceptado por José Luis el 25/12/2026 como pendiente de desarrollo. **DESIGN-05.** |
-| Hallazgo bajo: membresía revocada sin prueba en la ruta de temas | La ruta delega la comprobación en el proveedor y RF-4 se cumple; falta la prueba que impida que un proveedor nuevo la pierda (`apps/shell/server/app.mjs`). No bloquea. Aceptado por José Luis el 25/12/2026 como pendiente de desarrollo. **DESIGN-05.** |
-| Hallazgo bajo: cuerpo demasiado grande sin respuesta 413 | Con más de 4096 bytes se corta la conexión antes de responder (`apps/shell/server/app.mjs`). No bloquea. Aceptado por José Luis el 25/12/2026 como pendiente de desarrollo. **DESIGN-05.** |
+| Hallazgo bajo: mensaje de otra pestaña durante el arranque | Sexta revisión, lectura de código, sin reproducir: la organización podría quedar sin su marca hasta que cambie la sesión (`apps/shell/src/main.ts`). No bloquea. Aceptado por José Luis el 25/12/2026 como pendiente de desarrollo. **Resuelto en DESIGN-05** (`feature/design-05-modules`), con prueba; pendiente de integrar. |
+| Hallazgo bajo: foco tras un reintento fallido en Países | Sexta revisión: si la consulta vuelve a fallar, el foco se pierde (`apps/shell/src/modules/countries.ts`). No bloquea. Aceptado por José Luis el 25/12/2026 como pendiente de desarrollo. **Resuelto en DESIGN-05** (`feature/design-05-modules`), con prueba; pendiente de integrar. |
+| Hallazgo bajo: aviso de datos de ejemplo sin prueba propia | Sexta revisión: la prueba de navegador se satisface con el aviso de identidad. No bloquea. Aceptado por José Luis el 25/12/2026 como pendiente de desarrollo. **Resuelto en DESIGN-05** (`feature/design-05-modules`), con prueba; pendiente de integrar. |
+| Hallazgo bajo: panel de preferencias abierto al salir el foco | El panel puede tapar un control enfocado (WCAG 2.2, 2.4.11) y Escape solo lo cierra con el foco dentro (`apps/shell/src/main.ts`). No bloquea. Aceptado por José Luis el 25/12/2026 como pendiente de desarrollo. **Resuelto en DESIGN-05** (`feature/design-05-modules`), con prueba; pendiente de integrar. |
+| Hallazgo bajo: membresía revocada sin prueba en la ruta de temas | La ruta delega la comprobación en el proveedor y RF-4 se cumple; falta la prueba que impida que un proveedor nuevo la pierda (`apps/shell/server/app.mjs`). No bloquea. Aceptado por José Luis el 25/12/2026 como pendiente de desarrollo. **Resuelto en DESIGN-05** (`feature/design-05-modules`), con prueba; pendiente de integrar. |
+| Hallazgo bajo: cuerpo demasiado grande sin respuesta 413 | Con más de 4096 bytes se corta la conexión antes de responder (`apps/shell/server/app.mjs`). No bloquea. Aceptado por José Luis el 25/12/2026 como pendiente de desarrollo. **Resuelto en DESIGN-05** (`feature/design-05-modules`), con prueba; pendiente de integrar. |
 | Riesgos antes de producción | DESIGN-04 §4: TLS y cookie `Secure`, sesiones y límite de intentos en memoria, redirecciones de `pgsql-http`, custodia de la contraseña de la API. El Shell es un servicio de desarrollo. |
 | Países como módulo publicado por su repositorio | Hoy se integra una copia verificada de sus módulos de dominio (`apps/shell/vendor`). |
 | Identidad y datos reales en el Shell | Ejecutado en local el 24/12/2026 sobre `2ef316d`, antes de las correcciones posteriores, y no repetido (Supabase local y API de Reference, 249 países): ingreso, rechazo de tema y cambio a un tenant ajeno (403), usuario sin membresía (403) y cierre de sesión (401). Evidencia: [corrida real local](../acceptance/evidence/design-04-real-local.json) (`scripts/shell/check-real.mjs`). Sin ejecutar: `gi-dev` y la marca publicada de un tenant real en el Shell (los de prueba no tenían publicación y el tema respondió 404). |
 | `--reference real` desde un entorno detenido | BLOCKED por el entorno hermano: el `.venv` de Reference no tiene instalado su paquete y el release de `gi-common-reference-prep` no declara `subdivisions`, así que la carga falla. La demo reutiliza la API si ya responde en `:55480`. No se modificaron los repositorios hermanos. |
+
+## DESIGN-05 — Módulos enchufables
+
+Contratos en [DESIGN-05](design/DESIGN-05.md); requisitos y tareas en `specs/004-design-05-modules/`.
+
+| Pendiente | Nota |
+| --- | --- |
+| Integración | **Pendiente.** Requiere la revisión independiente, el CI en verde y la aprobación de José Luis. Solo desarrollo. |
+| Decisiones de José Luis (25/12/2026) | Superadmin GI por lista del operador (`GI_SHELL_SUPERADMINS`); habilitaciones y auditoría en un archivo local. |
+| Antes de producción | DESIGN-05 §5: estado en base de datos, varias instancias, protección y rotación de la auditoría, gestión de superadmins. |
 
 ## Cierre de DESIGN-03
 
@@ -296,7 +306,7 @@ Cada núcleo se diseña como paquete versionado con contrato público, puntos de
 | Diseño | Núcleo | Funciones y primera entrega verificable |
 | --- | --- | --- |
 | **DESIGN-04** | **Shell** | Marco web común con inicio de sesión, sesión y selector de tenant, cabecera, página de inicio, rutas y accesos directos. Aplica marca, idioma y opciones de accesibilidad. Define dónde se integran módulos, menú, favoritos y notificaciones. Entrega: un portal que carga Países y sigue operativo sin extensiones opcionales. |
-| **DESIGN-05** | **Módulos enchufables** | Catálogo, manifiesto versionado, rutas, contribuciones, dependencias, compatibilidad y disponibilidad por plataforma. El superadmin GI habilita globalmente y por tenant; el rol del usuario restringe acciones. Auditoría y reactivación sin pérdida de datos. Entrega: activar y desactivar un módulo en dos tenants y comprobar menú, rutas directas y operaciones protegidas. |
+| **DESIGN-05** | **Módulos enchufables** | Catálogo, manifiesto versionado, rutas, contribuciones, dependencias, compatibilidad y disponibilidad por plataforma. El superadmin GI habilita globalmente y por tenant; el rol del usuario restringe acciones. Auditoría, desactivación y reactivación sin pérdida de datos ni preferencias. Incluye los seis hallazgos bajos de DESIGN-04 (ver «DESIGN-04»). Entrega: activar y desactivar un módulo en dos tenants y comprobar menú, rutas directas y operaciones protegidas. |
 | **DESIGN-06** | **Menú y navegación** | Núcleo consumido por el Shell. Grupos, niveles, títulos, íconos, orden, opción activa, estado colapsado, accesibilidad con teclado y variantes para pantalla chica. Genera navegación a partir del catálogo permitido y localiza sus textos. Entrega: cambiar la presentación del menú desde una sola implementación y comprobar que las rutas y permisos se conservan. |
 | **DESIGN-07** | **GI DataGrid** | Búsqueda global y por columna, filtros simples y avanzados, filtros guardados, orden simple y múltiple, agrupación, paginación, visibilidad, reordenamiento, tamaño y fijación de columnas. Cada usuario configura sus columnas y vistas por tenant y grilla, con restauración de valores iniciales. Contemplar totalizadores, formato condicional, estados de carga/error/vacío, teclado, RTL y grandes volúmenes. Contrato de consulta por capacidades del origen y estado portable para Exportar. Entrega: Países de solo consulta, con vistas que se restauran y se mantienen aisladas por usuario y tenant. |
 | **DESIGN-08** | **Formularios dinámicos** | Campos declarativos, secciones, valores iniciales, dependencias y visibilidad condicional, validación de campo y cruzada, errores del servidor, campos de solo lectura y permisos. Componentes accesibles, focalización de errores, i18n y disposición adaptable. Entrega: formulario de filtros o detalle de Países y prueba de un formulario editable en un dominio con permisos de escritura. |
@@ -304,8 +314,47 @@ Cada núcleo se diseña como paquete versionado con contrato público, puntos de
 | **DESIGN-10** | **Favoritos** | Guardar accesos a páginas o vistas, nombrar, reordenar y quitar. Alcance por usuario y tenant. Resolver cada destino según los módulos y permisos vigentes. Entrega: se conserva el favorito al desactivar un módulo, se oculta mientras no tenga acceso y se recupera al rehabilitarlo. |
 | **DESIGN-11** | **Notificaciones** | Bandeja, contador de no leídas, acciones para marcar leídas, preferencias, origen por módulo, enlaces con acceso verificado y estados del servicio. Respetar usuario, tenant y permisos de destino. Entrega: el Shell muestra eventos de módulos habilitados y abre solo destinos autorizados. |
 | **DESIGN-12** | **Personalización de marca blanca** | Interfaz común para logos, colores permitidos, variantes de tema, contraste, densidad y movimiento. Distinguir la configuración por tenant de las preferencias personales. Usa el servicio E3 para borrador, vista previa, publicación, historial, restauración y auditoría. Entrega: un administrador modifica una marca y se refleja en Shell, menú, grilla y formularios del tenant. |
+| **DESIGN-13** | **Referencia visual y experiencia GI Shell** | Diseñar y presentar a José Luis, para su aprobación, una referencia visual integral y profesional del Shell con Países como ejemplo; será la guía de la evolución centralizada de UI/UX de GI. Ver «DESIGN-13». Entrega: referencia presentada y aprobada o devuelta por José Luis. |
 
 Secuencia propuesta: cerrar E3/E4 con Países. Luego diseñar Shell, módulos y menú como un conjunto de contratos y entregar su primera composición. Evolucionar esa pantalla con DataGrid y Exportar, añadir el primer caso de formularios dinámicos y después integrar favoritos, notificaciones y el panel completo de marca blanca. Los números identifican especificaciones y permiten implementar en paralelo lo que ya tenga contratos compatibles.
+
+### DESIGN-13 — Referencia visual y experiencia GI Shell
+
+Agregado por decisión de José Luis (26/12/2026). Sin empezar; su momento de ejecución no está definido.
+
+La referencia contempla:
+
+- menú lateral expandible y reducido, con íconos, grupos y búsqueda;
+- cabecera con organización o tenant, avatar y preferencias;
+- navegación y área de trabajo;
+- login profesional, con espacios previstos para recuperación de contraseña y proveedores de identidad, sujetos a definición funcional;
+- espacios previstos para favoritos, notificaciones y chatbot;
+- marca blanca, accesibilidad, teclado y adaptación a móvil;
+- componentes y contratos reutilizables para los módulos.
+
+Es una referencia visual: DESIGN-13 no implementa las funciones asignadas a DESIGN-06 a DESIGN-12. Se mantienen las decisiones aprobadas (GI Crimson, Inter y Geist Sans, Noto como respaldo, accesibilidad y marca blanca) y no se agregan licencias ni componentes pagos.
+
+**Herramientas a evaluar** (mencionadas en el PDF del video y una adicional propuesta, según José Luis). Ninguna evaluación ni adopción está hecha:
+
+| Herramienta | Para qué se evalúa |
+| --- | --- |
+| Taste | Composición, jerarquía y referencias visuales. |
+| Impeccable | Criterios de diseño y revisión de UI/UX. |
+| Skills de Emil Kowalski | Animaciones y microinteracciones útiles. |
+| Scroll Craft | Pertinencia para desplazamiento y movimiento. |
+| Playwright | Recorridos, capturas y revisión visual en navegador. Hoy `@playwright/test` 1.65.2 (Apache-2.0) ya se usa en desarrollo y CI para pruebas funcionales y de accesibilidad en Chromium, Firefox y WebKit; no se usan capturas ni revisión visual. |
+| Frontend Design de Anthropic | Criterios de composición y diseño. |
+
+Antes de adoptar cada una se verifican fuente exacta, versión, licencia compatible con uso comercial y marca blanca, instrucciones, scripts, compatibilidad y costos. La evaluación es acotada y documenta cuáles conviene adoptar y por qué.
+
+### Necesidades pendientes de especificación y asignación
+
+Sin diseño asignado ni decisiones de implementación:
+
+- login avanzado;
+- recuperación de contraseña;
+- proveedores de identidad;
+- chatbot con IA.
 
 Referencias visuales: [Shell WorkWithPlus](https://example.workwithplus.com/LiveDemo_Murray/com.demo.home) y [grilla WorkWithPlus](https://example.workwithplus.com/LiveDemo_Murray/com.demo.personww?3).
 
@@ -313,8 +362,8 @@ Referencias visuales: [Shell WorkWithPlus](https://example.workwithplus.com/Live
 
 | Diseño | Pendiente de DESIGN-03 | Cuándo retomarlo |
 | --- | --- | --- |
-| **DESIGN-13 — Validación nativa iOS** | E5 / G08: SwiftUI, XCTest y simulador en macOS. | Cuando se habilite el entorno Mac. La evidencia Android y Swift en Linux sigue registrada dentro de su alcance. |
 | **DESIGN-14 — Compatibilidad entre versiones publicadas** | E4 / G09: probar un consumidor instalado sobre una versión publicada anterior y comparar contratos y comportamiento con el candidato. | Cuando una segunda versión candidata pueda compararse con la primera release publicada. |
+| **DESIGN-15 — Validación nativa iOS** | E5 / G08: SwiftUI, XCTest y simulador en macOS. Hasta el 26/12/2026 se numeraba DESIGN-13. | Cuando se habilite el entorno Mac. La evidencia Android y Swift en Linux sigue registrada dentro de su alcance. |
 
 G08 y G09 conservan sus resultados históricos y los pendientes diferidos.
 

@@ -1,10 +1,11 @@
-// GI Shell web (DESIGN-04): session, tenant, brand, routes and composition of the available modules. Everything
+// GI Shell web (DESIGN-04, DESIGN-05): session, tenant, brand, routes and composition of the available modules. Everything
 // shown of a tenant is torn down before the next state appears; the server authorizes every request on its own.
 import { createRegistry, matchRoute, moduleHref, mountExtensions, navigation, safeReturnPath, type ModuleInstance, type MountedExtensions, type SessionContext, type ShellLocale, type ShellModule } from '@gi/shell';
 import type { UserPreferences } from '@gi/theme-engine';
 import globe from 'lucide-static/icons/globe.svg';
 import house from 'lucide-static/icons/house.svg';
 import box from 'lucide-static/icons/box.svg';
+import type { AdminInstance } from './admin.ts';
 import { createBrand, type Brand, type BrandState } from './brand.ts';
 import { translate, type Key } from './i18n.ts';
 import { moduleFetch } from './module-fetch.ts';
@@ -39,6 +40,10 @@ const tr = (k: Key, v?: Record<string, string | number>) => translate(prefs.loca
 
 // ------------------------------------------------------------------------------------------------ state
 const registry = createRegistry(MODULES);
+/** Module administration: a route of the Shell itself, offered only to a superadmin. */
+const ADMIN_PATH = '/admin/modules';
+/** The organization the operator was administering, so a remount of the view does not move them to another one. */
+let administering: { email: string; tenantId: string } | undefined;
 for (const r of registry.rejected) console.error(`[gi-shell] module ${r.id} rejected: ${r.reason}`);
 let session: SessionContext | undefined;
 /** Where identity and reference data come from: known before signing in, to say when they are examples. */
@@ -46,6 +51,9 @@ let sources: SessionContext['sources'] | undefined;
 /** Tenant of the last session context shown by this page: its filters are not carried to another one. */
 let lastTenant: string | undefined;
 let brand: Brand | undefined;
+/** Settles when the brand engine exists (or cannot): a session applied before then would be left without its brand. */
+let brandReady: () => void;
+const branding = new Promise<void>((r) => { brandReady = r; });
 let brandState: BrandState = { kind: 'gi' };
 /** Aborted whenever the session context ends or changes: nothing requested under it may still be applied. */
 let scope = new AbortController();
@@ -91,11 +99,15 @@ function chrome() {
   for (const e of document.querySelectorAll<HTMLElement>('[data-i18n-aria]')) e.setAttribute('aria-label', tr(e.dataset.i18nAria as Key));
   const route = matchRoute(location.pathname);
   const link = (href: string, label: string, iconName: string, current: boolean) => el('a', { href, 'data-link': true, 'aria-current': current ? 'page' : false }, icon(iconName), label);
+  // The links are rebuilt: the one that has the focus keeps it.
+  const focused = $('nav').contains(document.activeElement) ? document.activeElement!.getAttribute('href') : null;
   $('nav').replaceChildren(...(session ? [
     link('/', tr('nav.home'), 'house', route.name === 'home'),
     ...navigation(registry.available(session.modules), prefs.locale).map((n) => link(n.href, n.label, n.icon, route.name === 'module' && route.moduleId === n.id)),
+    ...(session.superadmin ? [link(ADMIN_PATH, tr('nav.admin'), 'box', location.pathname === ADMIN_PATH)] : []),
   ] : []));
   $('nav').hidden = !session;
+  if (focused) $('nav').querySelector<HTMLAnchorElement>(`a[href="${focused}"]`)?.focus();
   const tenant = $<HTMLSelectElement>('tenant');
   // Rebuilt only for another context: a repaint must not discard a choice that has not been confirmed yet.
   if (tenant.dataset.context !== (session?.contextId ?? '')) {
@@ -181,7 +193,11 @@ async function renderRoute({ focus = false } = {}) {
   } else {
     const route = matchRoute(location.pathname);
     const module = route.name === 'module' ? registry.available(session.modules).find((m) => m.id === route.moduleId) : undefined;
-    if (route.name === 'home') {
+    if (location.pathname === ADMIN_PATH && session.superadmin) {
+      title = tr('admin.title');
+      await showAdmin(focus);
+      if (mine !== view) return;
+    } else if (route.name === 'home') {
       show(...homeView(registry.available(session.modules)));
       title = tr('home.title');
     } else if (route.name === 'module' && module) {
@@ -198,6 +214,60 @@ async function renderRoute({ focus = false } = {}) {
   document.title = `${title} — GI Shell`;
   if (focus) host.querySelector<HTMLElement>('h1')?.focus();
   if (session && matchRoute(location.pathname).name === 'home') await mountSlot('home', () => { const d = el('div'); host.append(d); return d; });
+}
+
+async function showAdmin(focus: boolean) {
+  const mine = view;
+  const host = el('div', { class: 'shell__view' });
+  $('view').replaceChildren(el('p', { role: 'status' }, tr('loading')));
+  try {
+    const { mountAdmin } = await import('./admin.ts');
+    if (mine !== view) return;
+    $('view').replaceChildren(host);
+    const { email } = session!.user;
+    mine.module = mountAdmin({
+      host, locale: prefs.locale, tenantId: administering?.email === email ? administering.tenantId : session!.tenant.tenantId,
+      signal: mine.abort.signal, expire, resync, picked: (tenantId) => { administering = { email, tenantId }; },
+      // Also answered after the view was left: the other tabs and, if it is open again, the new view are told.
+      changed: async () => {
+        channel?.postMessage('changed');
+        await refreshAccess();
+        if (mine !== view && location.pathname === ADMIN_PATH) (view.module as AdminInstance | undefined)?.refresh();
+      },
+    });
+    if (focus) host.querySelector<HTMLElement>('h1')?.focus();
+  } catch (e) {
+    if (mine !== view) return;
+    console.error('[gi-shell] administration', e);
+    $('view').replaceChildren(panel(tr('module.failed.title'), tr('module.failed.body'), button(tr('error.retry'), () => location.reload())));
+    if (focus) $('view').querySelector<HTMLElement>('h1')?.focus();
+  }
+}
+
+/** The modules of the same context may have changed: the navigation follows without remounting the view. */
+async function refreshAccess() {
+  const at = scope;
+  const { context } = await readContext();
+  if (at !== scope || !session || !context || context.contextId !== session.contextId) return;
+  // Only the modules are absorbed here: a role or an organization that changed with them takes the full path.
+  if (!sameAccess(session, { ...context, modules: session.modules })) return resync();
+  const before = session.modules;
+  session = context;
+  // Left the administration while this was asked: a view that shows what changed was painted with the modules of
+  // before. Any other one stays as it is, with its focus and what was typed in it.
+  const route = matchRoute(location.pathname);
+  const stale = route.name === 'home' ? before.join() !== context.modules.join()
+    : route.name === 'module' && before.includes(route.moduleId) !== context.modules.includes(route.moduleId);
+  if (stale) await keepingFocus((focus) => renderRoute({ focus })); else await keepingFocus(async () => chrome());
+}
+
+/** Repaints without leaving the focus nowhere: what it was on may be gone, and then the page heading takes it. */
+async function keepingFocus(repaint: (focus: boolean) => Promise<unknown>) {
+  const at = document.activeElement;
+  const inView = $('view').contains(at);
+  const held = inView || $('nav').contains(at);
+  await repaint(inView);
+  if (held && document.activeElement === document.body) $('view').querySelector<HTMLElement>('h1')?.focus();
 }
 
 async function mountModule(module: ShellModule, subpath: string, focus: boolean) {
@@ -255,6 +325,8 @@ async function applyContext(context: SessionContext, { focus = false } = {}) {
   // The brand does not wait for the module's code. It is requested in the same task as the teardown, so an older
   // context can never apply its brand after a newer one.
   const rendering = renderRoute({ focus });
+  await branding;
+  if (signal.aborted) return;
   const state = (await brand?.apply(context.tenant.tenantId)) ?? { kind: 'unavailable' as const };
   if (signal.aborted) return;
   brandState = state;
@@ -281,11 +353,21 @@ async function resync({ focus = false } = {}) {
   if (at !== scope) return;
   if (context) {
     if (session && sameAccess(session, context)) return;
+    // Only the modules changed while administering them: the view stays and reads the catalog again.
+    if (session && location.pathname === ADMIN_PATH && context.superadmin && sameAccess(session, { ...context, modules: session.modules })) {
+      session = context;
+      chrome();
+      (view.module as AdminInstance | undefined)?.refresh();
+      return;
+    }
     notice = undefined;
+    // Only what the same context may see has changed: the focus is not dropped by repainting it.
+    const same = session?.contextId === context.contextId;
     // Signing in returns to the route that asked for it, only if it is a path of this origin.
     const target = safeReturnPath(location.pathname + location.search);
     history.replaceState(null, '', target);
-    await applyContext(context, { focus });
+    if (same) await keepingFocus((held) => applyContext(context, { focus: focus || held }));
+    else await applyContext(context, { focus });
     return;
   }
   if (status === 401) {
@@ -301,7 +383,7 @@ async function resync({ focus = false } = {}) {
 
 /** Same context, role, organizations and modules: what is painted is still what the server would show. */
 const sameAccess = (a: SessionContext, b: SessionContext) =>
-  a.contextId === b.contextId && a.tenant.role === b.tenant.role && a.modules.join() === b.modules.join()
+  a.contextId === b.contextId && a.tenant.role === b.tenant.role && a.modules.join() === b.modules.join() && a.superadmin === b.superadmin
   && a.tenants.map((t) => t.tenantId).join() === b.tenants.map((t) => t.tenantId).join();
 
 async function signOut() {
@@ -392,8 +474,17 @@ function wire() {
     if (view.module?.setLocale) { view.module.setLocale(next.locale); document.title = `${$('view').querySelector('h1')?.textContent ?? ''} — GI Shell`; }
     else void renderRoute();
   });
-  // Escape closes the preferences and gives the focus back to their button.
-  $('prefs').addEventListener('keydown', (e) => { if (e.key === 'Escape') { $<HTMLDetailsElement>('prefs').open = false; $('prefs').querySelector('summary')!.focus(); } });
+  // The preferences panel never stays over another control: it closes when the focus goes elsewhere and with Escape
+  // wherever the focus is, giving it back to its button if it was inside.
+  const panel = $<HTMLDetailsElement>('prefs');
+  // A press on something that takes no focus leaves the panel too.
+  for (const type of ['focusin', 'pointerdown']) document.addEventListener(type, (e) => { if (!panel.contains(e.target as Node)) panel.open = false; });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !panel.open) return;
+    const inside = panel.contains(document.activeElement) || document.activeElement === document.body;
+    panel.open = false;
+    if (inside) panel.querySelector('summary')!.focus();
+  });
   channel?.addEventListener('message', () => void resync());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void checkSession(); });
   setInterval(() => void checkSession(), 15_000);
@@ -404,6 +495,7 @@ async function main() {
   chrome();
   $('view').replaceChildren(el('p', { role: 'status' }, tr('loading')));
   try { brand = await createBrand($('app'), $<HTMLImageElement>('brand-logo'), prefs.theme); } catch (e) { console.error('[gi-shell] theme', e); }
+  brandReady();
   // A preference chosen while the theme was loading is applied now.
   await brand?.setPreferences(prefs.theme);
   await resync();

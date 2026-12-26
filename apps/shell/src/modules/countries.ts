@@ -176,6 +176,7 @@ function mount(context: ModuleContext): ModuleInstance {
   $('c-retry').addEventListener('click', async () => {
     // The button disappears with the error: the focus moves to the results, never to the page.
     if (await load()) ($('c-region-table').hidden ? $('c-count') : $('c-region-table')).focus();
+    else if (!$('c-error').hidden) $('c-retry').focus();
   });
   void load();
 

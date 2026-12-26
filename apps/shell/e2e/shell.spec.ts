@@ -537,3 +537,52 @@ test('the sign-in page says the identity is example data', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
   await expect(page.locator('#examples')).toContainText('usuarios y organizaciones de ejemplo');
 });
+
+test('a message from another tab during startup does not leave the tenant without its brand', async ({ page }) => {
+  await signIn(page);
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'fixture-teal');
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/themes/gi/manifest.json', async (route) => { await held; await route.continue(); });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const asked = page.waitForResponse('**/api/shell/context', { timeout: 3000 }).catch(() => undefined);
+  await page.evaluate(() => new BroadcastChannel('gi-shell').postMessage('changed'));
+  await asked;
+  release();
+  await expect(theme(page)).toHaveAttribute('data-gi-theme', 'fixture-teal');
+  await expect(page.locator('#brand-status')).toContainText('revisión publicada');
+});
+
+test('a retry that fails again keeps the focus on the retry button', async ({ page }) => {
+  await signIn(page);
+  await page.route('**/api/modules/countries/**', (r) => r.fulfill({ status: 502, contentType: 'application/json', body: '{}' }));
+  await page.getByRole('navigation').getByRole('link', { name: 'Países' }).click();
+  const retry = page.getByRole('button', { name: 'Reintentar' });
+  await expect(retry).toBeVisible();
+  await retry.focus();
+  const answered = page.waitForResponse('**/api/modules/countries/**');
+  await retry.press('Enter');
+  await answered;
+  await expect(page.locator('#c-error')).toBeVisible();
+  await expect(retry).toBeFocused();
+});
+
+test('the preferences panel closes when the focus leaves it and with Escape from anywhere', async ({ page }) => {
+  await signIn(page);
+  await openPrefs(page);
+  await page.locator('#pref-density').focus();
+  await page.locator('#sign-out').focus();
+  await expect(page.locator('#prefs-form')).toBeHidden();
+  await openPrefs(page);
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#prefs-form')).toBeHidden();
+  await openPrefs(page);
+  await page.locator('#account').click();
+  await expect(page.locator('#prefs-form')).toBeHidden();
+});
+
+test('the page says the country data is example data', async ({ page }) => {
+  await signIn(page);
+  await expect(page.locator('#examples')).toContainText('los datos de países son de ejemplo');
+});

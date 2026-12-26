@@ -4,10 +4,13 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { connect } from 'node:net';
 import { after, before, test } from 'node:test';
-import { createRateLimit, createShellServer, staticAvailability } from '../server/app.mjs';
+import { createRateLimit, createShellServer } from '../server/app.mjs';
+import { createMemoryStore } from '../server/module-store.mjs';
+import { createModuleService } from '../server/modules.mjs';
 import { Unavailable, brandingProvider, fixturesProvider } from '../server/providers.mjs';
-import { allowedReference, fixturesReference, httpReference } from '../server/reference.mjs';
+import { fixturesReference, httpReference, referenceRoute } from '../server/reference.mjs';
 import { createSessionStore } from '../server/sessions.mjs';
 
 const root = mkdtempSync(join(tmpdir(), 'gi-shell-'));
@@ -29,13 +32,13 @@ writeFileSync(join(themes, 'index.json'), JSON.stringify(index));
 let clock = Date.now();
 const password = 'test-only-password';
 const provider = fixturesProvider({ themesDir: themes, password });
-const availability = staticAvailability({ countries: { tenants: ['fixture-teal', 'fixture-sun'], roles: '*' } });
+const modules = createModuleService({ store: createMemoryStore({ switches: { tenants: { 'fixture-empty': { countries: false } } } }) });
 const sessions = createSessionStore({ idleSeconds: 100, now: () => clock, onExpire: (s) => void provider.signOut(s.credential) });
 const listen = (s) => new Promise((ok) => s.listen(0, '127.0.0.1', () => ok(`http://127.0.0.1:${s.address().port}`)));
 let server;
 let base;
 before(async () => {
-  server = createShellServer({ provider, reference: fixturesReference(), distDir: dist, availability, sessions, rateLimit: createRateLimit({ max: 3 }), ipLimit: createRateLimit({ max: 1000 }), log: () => {} });
+  server = createShellServer({ provider, reference: fixturesReference(), distDir: dist, modules, sessions, rateLimit: createRateLimit({ max: 3 }), ipLimit: createRateLimit({ max: 1000 }), log: () => {} });
   base = await listen(server);
 });
 after(() => { server.closeAllConnections(); server.close(); rmSync(root, { recursive: true, force: true }); });
@@ -59,7 +62,7 @@ const countries = (s, query = '', contextId = s.context.contextId) => call(`/api
 test('[RF-1] sign-in gives an opaque HttpOnly session and the page never receives a provider token', async () => {
   const { cookie, context } = await signIn();
   assert.match(cookie, /^gi_shell=[A-Za-z0-9_-]{43}$/);
-  assert.deepEqual(Object.keys(context).sort(), ['contextId', 'expiresAt', 'modules', 'sources', 'tenant', 'tenants', 'user']);
+  assert.deepEqual(Object.keys(context).sort(), ['contextId', 'expiresAt', 'modules', 'sources', 'superadmin', 'tenant', 'tenants', 'user']);
   assert.equal(context.tenant.tenantId, 'fixture-teal');
   assert.deepEqual(context.tenants.map((t) => t.tenantId), ['fixture-teal', 'fixture-sun', 'fixture-empty']);
   assert.deepEqual(context.modules, ['countries']);
@@ -131,7 +134,7 @@ test('module API: only the read-only allowlist', async () => {
   }
   assert.equal((await call('/api/modules/countries/v1/countries', { method: 'DELETE', cookie: s.cookie, headers: h })).status, 405);
   assert.equal((await call('/api/modules/other/v1/countries', { cookie: s.cookie, headers: h })).status, 403);
-  assert.equal(allowedReference('/v1/countries', new URLSearchParams('status=all')), true);
+  assert.equal(referenceRoute('/v1/countries', new URLSearchParams('status=all'))?.action, 'read');
 });
 
 test('[RF-6] cross-site, non-JSON and unexpected-host requests are refused', async () => {
@@ -243,4 +246,40 @@ test('[RF-16] without a session the context still says where identity and data c
   const r = await call('/api/shell/context');
   assert.equal(r.status, 401);
   assert.deepEqual((await r.json()).sources, { identity: 'fixtures', reference: 'fixtures' });
+});
+
+test('[RF-17] a body over the limit gets a 413, not a cut connection', async () => {
+  const r = await call('/api/shell/login', { method: 'POST', body: JSON.stringify({ email: 'a'.repeat(200_000), password: 'x' }) });
+  assert.equal(r.status, 413);
+  // Far over it too.
+  assert.equal((await call('/api/shell/login', { method: 'POST', body: JSON.stringify({ email: 'a'.repeat(3_000_000) }) })).status, 413);
+});
+
+test('[RF-17] a client that leaves in the middle of its body is not logged as a server error', async () => {
+  const logged = [];
+  const s2 = createShellServer({ provider, reference: fixturesReference(), distDir: dist, log: (...m) => logged.push(m) });
+  const at = new URL(await listen(s2));
+  try {
+    const socket = connect(Number(at.port), at.hostname);
+    await new Promise((ok) => socket.on('connect', ok));
+    socket.write(`POST /api/shell/login HTTP/1.1\r\nHost: ${at.host}\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{"email":`);
+    await new Promise((r) => setTimeout(r, 200));
+    socket.destroy();
+    await new Promise((r) => setTimeout(r, 300));
+    assert.deepEqual(logged, []);
+  } finally { s2.closeAllConnections(); s2.close(); }
+});
+
+test('[RF-16] the theme of a revoked membership is refused even if the provider would serve it', async () => {
+  const inner = fixturesProvider({ themesDir: themes, password });
+  const careless = { ...inner, theme: async () => ({ status: 200, type: 'application/json', body: Buffer.from('{}') }) };
+  const s2 = createShellServer({ provider: careless, reference: fixturesReference(), distDir: dist, log: () => {} });
+  const at = await listen(s2);
+  try {
+    const s = await signIn('admin@gi.example', at);
+    const theme = () => call('/api/shell/themes/fixture-teal/active', { cookie: s.cookie, at });
+    assert.equal((await theme()).status, 200);
+    delete inner.memberships.get('admin@gi.example')['fixture-teal'];
+    assert.equal((await theme()).status, 403);
+  } finally { s2.closeAllConnections(); s2.close(); }
 });
